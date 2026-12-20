@@ -1,0 +1,9 @@
+node_modules/
+
+# Secret credentials
+**/.env
+**/.env.*
+!**/.env.example
+
+# ESP8266 Wi-Fi and MQTT credentials
+hardware/config.py
