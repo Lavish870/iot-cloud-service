@@ -199,6 +199,66 @@ function clearAuthCookie(res) {
     path: "/",
   });
 }
+/* =========================================
+   JWT AUTHENTICATION MIDDLEWARE
+========================================= */
+
+async function requireAuth(req, res, next) {
+  const token = req.cookies?.[AUTH_COOKIE];
+
+  // No JWT cookie
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      message: "Authentication required. Please sign in.",
+    });
+  }
+
+  let decoded;
+
+  // Verify JWT signature and expiry
+  try {
+    decoded = jwt.verify(token, AUTH_TOKEN_SECRET, {
+      issuer: "cura-api",
+      algorithms: ["HS256"],
+    });
+
+    if (typeof decoded.sub !== "string" || !decoded.sub) {
+      throw new Error("Invalid token subject");
+    }
+  } catch (error) {
+    clearAuthCookie(res);
+
+    return res.status(401).json({
+      success: false,
+      message: "Session expired or invalid. Please sign in again.",
+    });
+  }
+
+  // Confirm that the user still exists in MongoDB
+  try {
+    const userExists = await User.exists({
+      _id: decoded.sub,
+    });
+
+    if (!userExists) {
+      clearAuthCookie(res);
+
+      return res.status(401).json({
+        success: false,
+        message: "User account no longer exists.",
+      });
+    }
+
+    req.auth = {
+      userId: decoded.sub,
+    };
+
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+}
 
 function publicUser(user) {
   return {
@@ -368,22 +428,10 @@ app.post("/api/auth/signin", authLimiter, async (req, res, next) => {
 });
 
 // CURRENT USER
-app.get("/api/auth/me", async (req, res) => {
+// CURRENT AUTHENTICATED USER
+app.get("/api/auth/me", requireAuth, async (req, res, next) => {
   try {
-    const token = req.cookies[AUTH_COOKIE];
-
-    if (!token) {
-      return res.status(401).json({
-        success: false,
-        message: "Not authenticated.",
-      });
-    }
-
-    const decoded = jwt.verify(token, AUTH_TOKEN_SECRET, {
-      issuer: "cura-api",
-    });
-
-    const user = await User.findById(decoded.sub);
+    const user = await User.findById(req.auth.userId);
 
     if (!user) {
       clearAuthCookie(res);
@@ -399,12 +447,7 @@ app.get("/api/auth/me", async (req, res) => {
       user: publicUser(user),
     });
   } catch (error) {
-    clearAuthCookie(res);
-
-    return res.status(401).json({
-      success: false,
-      message: "Session expired. Please sign in again.",
-    });
+    next(error);
   }
 });
 
@@ -500,7 +543,7 @@ function startMqtt() {
 }
 
 // Latest sensor readings
-app.get("/api/readings", (req, res) => {
+app.get("/api/readings", requireAuth, (req, res) => {
   res.json({
     success: true,
     count: latestReadings.size,
@@ -509,7 +552,7 @@ app.get("/api/readings", (req, res) => {
 });
 
 // Individual device reading
-app.get("/api/readings/:deviceId", (req, res) => {
+app.get("/api/readings/:deviceId", requireAuth, (req, res) => {
   const reading = latestReadings.get(req.params.deviceId);
 
   if (!reading) {
