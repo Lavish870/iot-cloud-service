@@ -667,64 +667,139 @@ export default function LoginPage() {
     );
   };
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    if (submitDisabled) return;
+  const handleSubmit = async (event) => {
+  event.preventDefault();
 
-    setIsSubmitting(true);
+  if (submitDisabled) return;
+
+  const isSignup = mode === "signup";
+  const startedAt = Date.now();
+
+  setIsSubmitting(true);
+
+  setSpeech(
+    isSignup
+      ? "Checking your details... one moment!"
+      : "Checking your sign-in details... hang on!"
+  );
+
+  pulseRef.current("nod", 320);
+  pulseRef.current("jingle", 600);
+
+  // Clear any previous processing timers.
+  submitTimersRef.current.forEach((timer) => {
+    window.clearTimeout(timer);
+  });
+
+  // Keep Mochi reacting while the real API request is running.
+  const statusTimers = [
+    window.setTimeout(() => {
+      setSpeech(
+        isSignup
+          ? "Making sure everything looks good..."
+          : "Checking your credentials..."
+      );
+      pulseRef.current("twitch", 460);
+    }, 450),
+
+    window.setTimeout(() => {
+      setSpeech("Almost there! Just a moment...");
+      pulseRef.current("nod", 320);
+    }, 900),
+  ];
+
+  submitTimersRef.current = statusTimers;
+
+  const clearStatusTimers = () => {
+    statusTimers.forEach((timer) => window.clearTimeout(timer));
+    submitTimersRef.current = [];
+  };
+
+  try {
+    const API_URL = (
+      process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+    ).replace(/\/+$/, "");
+
+    const endpoint = isSignup ? "signup" : "signin";
+
+    const response = await fetch(
+      `${API_URL}/api/auth/${endpoint}`,
+      {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
+      }
+    );
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(
+        result.message || "Authentication failed. Please try again."
+      );
+    }
+
+    // Keep the processing animation visible for a minimum duration.
+    const remainingTime = Math.max(
+      0,
+      1100 - (Date.now() - startedAt)
+    );
+
+    if (remainingTime > 0) {
+      await new Promise((resolve) => {
+        window.setTimeout(resolve, remainingTime);
+      });
+    }
+
+    clearStatusTimers();
 
     setSpeech(
-      mode === "signup"
-        ? "Checking your details... one moment!"
-        : "Checking your sign-in details... hang on!"
+      isSignup
+        ? "Yay! Your account is ready. Welcome to CURA!"
+        : "Welcome back! It's so good to see you again!"
     );
 
-    pulseRef.current("nod", 320);
+    pulseRef.current("celebrate", 1500);
+    pulseRef.current("happy", 1500);
     pulseRef.current("jingle", 600);
 
-    submitTimersRef.current.forEach((timer) => {
-      window.clearTimeout(timer);
+    showToast(
+      isSignup
+        ? "Account created successfully!"
+        : "Signed in successfully!"
+    );
+
+    // Backend has set the HttpOnly cookie.
+    await new Promise((resolve) => {
+      window.setTimeout(resolve, 900);
     });
 
-    submitTimersRef.current = [];
+    window.location.assign("/dashboard");
+  } catch (error) {
+    clearStatusTimers();
 
-    const isSignup = mode === "signup";
+    const message =
+      error instanceof TypeError
+        ? "Can't reach CURA server. Please make sure the backend is running."
+        : error.message;
 
-    submitTimersRef.current.push(
-      window.setTimeout(() => {
-        setSpeech(
-          isSignup
-            ? "Making sure everything looks good..."
-            : "Preparing a secure sign-in..."
-        );
-
-        pulseRef.current("twitch", 460);
-      }, 450)
+    setSpeech(
+      "Oops! Something went wrong. Let's try that again."
     );
 
-    submitTimersRef.current.push(
-      window.setTimeout(() => {
-        setSpeech("Almost there! Just a moment...");
-        pulseRef.current("nod", 320);
-      }, 950)
-    );
-
-    submitTimersRef.current.push(
-      window.setTimeout(() => {
-        setIsSubmitting(false);
-
-        setSpeech(
-          "I've finished my part! The backend needs to be connected next."
-        );
-
-        pulseRef.current("happy", 1100);
-
-        showToast(
-          "UI preview only — backend authentication is not connected."
-        );
-      }, 1650)
-    );
-  };
+    pulseRef.current("twitch", 460);
+    showToast(message);
+  } finally {
+    clearStatusTimers();
+    setIsSubmitting(false);
+  }
+};
 
   const moodClass =
     mode === "signup"
