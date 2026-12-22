@@ -8006,3 +8006,454 @@ p {
         padding-bottom: 110px;
     }
 }
+
+/* =========================================================
+   CURA LOGIN — RESPONSIVE ALIGNMENT FIX
+   Append at the END of globals.css
+   Existing JSX and functionality remain unchanged.
+========================================================= */
+
+/* ---------- Base desktop alignment ---------- */
+
+.mochi-auth {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+
+  display: grid;
+  place-items: center;
+  align-content: safe center;
+
+  padding: clamp(16px, 3vw, 32px);
+  overflow-x: clip;
+}
+
+.mochi-auth .card {
+  width: min(960px, 100%);
+  min-width: 0;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+
+  gap: 12px;
+  padding: 14px;
+}
+
+.mochi-auth .stage,
+.mochi-auth .panel {
+  min-width: 0;
+  width: 100%;
+}
+
+.mochi-auth .stage {
+  min-height: 560px;
+  padding: 54px 24px 28px;
+}
+
+.mochi-auth .buddy {
+  display: block;
+  width: min(240px, 82%);
+  max-width: 100%;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.mochi-auth .speech {
+  width: min(260px, 100%);
+  max-width: 100%;
+}
+
+.mochi-auth .panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  padding: clamp(22px, 3vw, 34px);
+}
+
+.mochi-auth .panel > header,
+.mochi-auth .panel > form {
+  width: 100%;
+  max-width: 440px;
+  margin-inline: auto;
+}
+
+.mochi-auth form {
+  min-width: 0;
+}
+
+.mochi-auth .field,
+.mochi-auth .input-wrap {
+  width: 100%;
+  min-width: 0;
+}
+
+.mochi-auth .input-wrap input {
+  min-width: 0;
+}
+
+
+/* ---------- Tablet layout ---------- */
+
+@media (max-width: 860px) {
+
+  .mochi-auth {
+    place-items: start center;
+    align-content: start;
+
+    padding: 22px 18px;
+  }
+
+  .mochi-auth .card {
+    width: min(560px, 100%);
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+
+    gap: 9px;
+    padding: 11px;
+
+    border-radius: 28px;
+  }
+
+  .mochi-auth .stage {
+    width: 100%;
+    min-height: clamp(250px, 35vw, 310px);
+
+    padding: 48px 20px 17px;
+    gap: 10px;
+
+    border-radius: 21px;
+  }
+
+  .mochi-auth .buddy {
+    width: clamp(170px, 24vw, 205px);
+    max-width: 75%;
+  }
+
+  .mochi-auth .speech {
+    min-height: 40px;
+    width: min(280px, 90%);
+    font-size: 12.5px;
+  }
+
+  .mochi-auth .stage-chip {
+    top: 13px;
+    left: 13px;
+  }
+
+  .mochi-auth .panel {
+    width: 100%;
+    padding: 25px clamp(18px, 5vw, 34px) 27px;
+  }
+
+  .mochi-auth .panel > header,
+  .mochi-auth .panel > form {
+    max-width: 460px;
+  }
+}
+
+
+/* ---------- Mobile layout ---------- */
+
+@media (max-width: 560px) {
+
+  .mochi-auth {
+    min-height: 100vh;
+    min-height: 100svh;
+
+    padding: 14px 12px max(20px, env(safe-area-inset-bottom));
+
+    place-items: start center;
+    align-content: start;
+  }
+
+  .mochi-auth .card {
+    width: 100%;
+    padding: 8px;
+
+    gap: 8px;
+    border-radius: 24px;
+  }
+
+  /* Mochi section */
+
+  .mochi-auth .stage {
+    min-height: clamp(220px, 52vw, 270px);
+
+    padding: 43px 14px 14px;
+    gap: 8px;
+
+    border-radius: 19px;
+  }
+
+  .mochi-auth .stage-chip {
+    top: 11px;
+    left: 11px;
+
+    padding: 5px 10px;
+    font-size: 10px;
+  }
+
+  .mochi-auth .stage-chip i {
+    width: 8px;
+    height: 8px;
+  }
+
+  .mochi-auth .buddy {
+    width: clamp(150px, 42vw, 185px);
+    max-width: 68%;
+  }
+
+  .mochi-auth .speech {
+    width: min(260px, 94%);
+    min-height: 38px;
+
+    padding: 8px 12px;
+    border-radius: 14px;
+
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+
+  .mochi-auth .deco {
+    width: 19px;
+    height: 19px;
+  }
+
+  .mochi-auth .deco-2 {
+    width: 16px;
+    height: 16px;
+  }
+
+  .mochi-auth .deco-3 {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* Form panel */
+
+  .mochi-auth .panel {
+    padding: 19px 12px 17px;
+  }
+
+  .mochi-auth .panel > header,
+  .mochi-auth .panel > form {
+    width: 100%;
+  }
+
+  .mochi-auth h1 {
+    font-size: clamp(23px, 6.5vw, 28px);
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+  }
+
+  .mochi-auth .sub {
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+
+  .mochi-auth .badge {
+    font-size: 10px;
+  }
+
+  /* Inputs */
+
+  .mochi-auth form {
+    gap: 12px;
+    margin-top: 19px;
+  }
+
+  .mochi-auth .field label {
+    font-size: 12px;
+  }
+
+  .mochi-auth .input-wrap {
+    height: 48px;
+    gap: 8px;
+    padding: 0 8px 0 12px;
+    border-radius: 13px;
+  }
+
+  .mochi-auth .input-wrap input {
+    min-width: 0;
+    width: 100%;
+    font-size: 16px;
+  }
+
+  .mochi-auth .toggle {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+  }
+
+  .mochi-auth .link-btn {
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+
+  .mochi-auth .field-head {
+    gap: 8px;
+  }
+
+  /* Password strength */
+
+  .mochi-auth .meter-info {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .mochi-auth .meter-label {
+    font-size: 12px;
+  }
+
+  .mochi-auth .meter-crack {
+    font-size: 10px;
+    text-align: left;
+  }
+
+  .mochi-auth .rules {
+    gap: 8px 10px;
+    padding: 0 2px;
+  }
+
+  .mochi-auth .rules li {
+    font-size: 11px;
+    gap: 7px;
+  }
+
+  .mochi-auth .tick {
+    flex-shrink: 0;
+    width: 17px;
+    height: 17px;
+  }
+
+  /* Submit button */
+
+  .mochi-auth .submit {
+    width: 100%;
+    min-height: 48px;
+    font-size: 14px;
+  }
+
+  .mochi-auth .signin {
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  /* Toast */
+
+  .mochi-auth .toast {
+    left: 12px;
+    right: 12px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+
+    width: auto;
+    max-width: 500px;
+    margin-inline: auto;
+
+    justify-content: center;
+    padding: 11px 15px;
+    font-size: 12px;
+  }
+
+  .mochi-auth .toast.show {
+    transform: translateY(0);
+  }
+}
+
+
+/* ---------- Small phones ---------- */
+
+@media (max-width: 420px) {
+
+  .mochi-auth {
+    padding-inline: 9px;
+  }
+
+  .mochi-auth .card {
+    padding: 7px;
+    border-radius: 21px;
+  }
+
+  .mochi-auth .stage {
+    min-height: 215px;
+    padding-inline: 10px;
+    border-radius: 16px;
+  }
+
+  .mochi-auth .buddy {
+    width: 158px;
+    max-width: 65%;
+  }
+
+  .mochi-auth .panel {
+    padding: 17px 9px 15px;
+  }
+
+  .mochi-auth .rules {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+
+  .mochi-auth .rules li {
+    font-size: 11.5px;
+  }
+
+  .mochi-auth .input-wrap {
+    height: 46px;
+  }
+
+  .mochi-auth .meter-track {
+    gap: 5px;
+  }
+
+  .mochi-auth .meter-info {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+
+/* ---------- Very short screens / landscape phones ---------- */
+
+@media (max-height: 700px) {
+
+  .mochi-auth {
+    place-items: start center;
+    align-content: start;
+    padding-block: 14px;
+  }
+
+  .mochi-auth .card {
+    margin-block: 0;
+  }
+
+  .mochi-auth .stage {
+    min-height: 0;
+    padding-block: 42px 18px;
+  }
+
+  .mochi-auth .buddy {
+    width: min(190px, 65%);
+  }
+
+  .mochi-auth .panel {
+    padding-block: 20px;
+  }
+}
+
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .mochi-auth *,
+  .mochi-auth *::before,
+  .mochi-auth *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
