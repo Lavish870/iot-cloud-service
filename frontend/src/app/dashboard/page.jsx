@@ -314,7 +314,6 @@ function DashboardCard({ title, subtitle, action, children, className = "" }) {
 }
 
 export default function DashboardOverview() {
-  const [isSigningOut, setIsSigningOut] = useState(false);
   const [activeNav, setActiveNav] = useState("Overview");
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
@@ -323,6 +322,43 @@ export default function DashboardOverview() {
   const [chartRange, setChartRange] = useState("24 Hours");
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("");
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  // REAL JWT LOGOUT
+  async function handleLogout() {
+    if (isSigningOut) return;
+
+    setIsSigningOut(true);
+
+    try {
+      const API_URL = (
+        process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+      ).replace(/\/+$/, "");
+
+      const response = await fetch(API_URL + "/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          result.message || "Unable to sign out. Please try again."
+        );
+      }
+
+      window.location.replace("/login");
+    } catch (error) {
+      const message =
+        error instanceof TypeError
+          ? "Unable to reach the CURA server. Please try again."
+          : error.message || "Sign out failed.";
+
+      setNotice(message);
+      setIsSigningOut(false);
+    }
+  }
 
   const filteredDevices = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -352,33 +388,6 @@ export default function DashboardOverview() {
       window.setTimeout(() => setNotice(""), 3000);
     } else {
       setNotice("");
-    }
-  }
-  async function handleLogout() {
-    if (isSigningOut) return;
-
-    setIsSigningOut(true);
-
-    try {
-      const API_URL = (
-        process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
-      ).replace(/\/+$/, "");
-
-      const response = await fetch(`${API_URL}/api/auth/logout`, {
-        method: "POST",
-        credentials: "include",
-      });
-
-      const result = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(result.message || "Unable to sign out.");
-      }
-
-      window.location.replace("/login");
-    } catch (error) {
-      setNotice(error.message || "Sign out failed. Please try again.");
-      setIsSigningOut(false);
     }
   }
 
@@ -469,10 +478,13 @@ export default function DashboardOverview() {
 
         <div className="db-sidebar-footer">
           <span>v2.4.1 Cloud · Demo Mode</span>
-          <button type="button" onClick={handleLogout}
-            disabled={isSigningOut}>
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={isSigningOut}
+          >
             <Icon name="logout" size={15} />
-            Sign out
+            {isSigningOut ? "Signing out..." : "Sign out"}
           </button>
         </div>
       </aside>
@@ -571,10 +583,13 @@ export default function DashboardOverview() {
                     <Icon name="users" size={16} />
                     Workspace Members
                   </button>
-                  <button type="button" onClick={handleLogout}
-                    disabled={isSigningOut}>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    disabled={isSigningOut}
+                  >
                     <Icon name="logout" size={16} />
-                    {isSigningOut ? "Signing out..." : "Sign out"}
+                    {isSigningOut ? "Signing out..." : "Sign Out"}
                   </button>
                 </div>
               )}

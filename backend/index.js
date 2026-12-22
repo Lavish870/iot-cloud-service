@@ -1,3 +1,4 @@
+
 const path = require("path");
 
 require("dotenv").config({
@@ -173,6 +174,10 @@ function isCommonPassword(password) {
   );
 }
 
+/* =========================================
+   JWT CONFIGURATION
+========================================= */
+
 function createAuthToken(userId) {
   return jwt.sign(
     {},
@@ -199,14 +204,12 @@ function clearAuthCookie(res) {
     path: "/",
   });
 }
-/* =========================================
-   JWT AUTHENTICATION MIDDLEWARE
-========================================= */
 
+// JWT AUTHENTICATION MIDDLEWARE
 async function requireAuth(req, res, next) {
   const token = req.cookies?.[AUTH_COOKIE];
 
-  // No JWT cookie
+  // 1. Check whether token exists
   if (!token) {
     return res.status(401).json({
       success: false,
@@ -216,32 +219,34 @@ async function requireAuth(req, res, next) {
 
   let decoded;
 
-  // Verify JWT signature and expiry
+  // 2. Verify JWT signature and expiry
   try {
     decoded = jwt.verify(token, AUTH_TOKEN_SECRET, {
       issuer: "cura-api",
       algorithms: ["HS256"],
     });
 
-    if (typeof decoded.sub !== "string" || !decoded.sub) {
-      throw new Error("Invalid token subject");
+    if (
+      !decoded ||
+      typeof decoded.sub !== "string" ||
+      !mongoose.isValidObjectId(decoded.sub)
+    ) {
+      throw new Error("Invalid token subject.");
     }
   } catch (error) {
     clearAuthCookie(res);
 
     return res.status(401).json({
       success: false,
-      message: "Session expired or invalid. Please sign in again.",
+      message: "Invalid or expired session. Please sign in again.",
     });
   }
 
-  // Confirm that the user still exists in MongoDB
+  // 3. Verify user still exists in MongoDB
   try {
-    const userExists = await User.exists({
-      _id: decoded.sub,
-    });
+    const user = await User.findById(decoded.sub);
 
-    if (!userExists) {
+    if (!user) {
       clearAuthCookie(res);
 
       return res.status(401).json({
@@ -250,8 +255,11 @@ async function requireAuth(req, res, next) {
       });
     }
 
+    // Attach authenticated user to request
+    req.user = user;
+
     req.auth = {
-      userId: decoded.sub,
+      userId: String(user._id),
     };
 
     return next();
@@ -428,27 +436,11 @@ app.post("/api/auth/signin", authLimiter, async (req, res, next) => {
 });
 
 // CURRENT USER
-// CURRENT AUTHENTICATED USER
-app.get("/api/auth/me", requireAuth, async (req, res, next) => {
-  try {
-    const user = await User.findById(req.auth.userId);
-
-    if (!user) {
-      clearAuthCookie(res);
-
-      return res.status(401).json({
-        success: false,
-        message: "User account not found.",
-      });
-    }
-
-    return res.json({
-      success: true,
-      user: publicUser(user),
-    });
-  } catch (error) {
-    next(error);
-  }
+app.get("/api/auth/me", requireAuth, (req, res) => {
+  return res.json({
+    success: true,
+    user: publicUser(req.user),
+  });
 });
 
 // SIGN OUT
@@ -541,6 +533,10 @@ function startMqtt() {
     console.log("[MQTT] Reconnecting...");
   });
 }
+
+/* =========================================
+   PROTECTED SENSOR ROUTES
+========================================= */
 
 // Latest sensor readings
 app.get("/api/readings", requireAuth, (req, res) => {
