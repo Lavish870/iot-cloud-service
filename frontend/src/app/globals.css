@@ -16579,3 +16579,233 @@ p {
     margin: 0 !important;
   }
 }
+/* ==========================================================
+   CURA — LIVE SENSOR CONNECTION STATES
+========================================================== */
+
+.cura-sensor-empty {
+  min-height: 155px;
+  padding: 18px;
+  gap: 9px;
+}
+
+.cura-sensor-empty-icon {
+  width: 42px;
+  height: 42px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #ff8755;
+
+  background: rgba(255, 79, 0, 0.09);
+  border: 1px solid rgba(255, 79, 0, 0.19);
+  border-radius: 12px;
+}
+
+.cura-sensor-empty > strong {
+  color: #ededf0;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cura-sensor-empty > p {
+  max-width: 310px;
+  color: #92929c;
+  font-size: 9px;
+  line-height: 1.65;
+}
+
+.cura-sensor-last-seen,
+.cura-sensor-reading-time {
+  color: #ffad83;
+  font-size: 8px;
+  font-weight: 600;
+}
+
+/* ==========================================================
+   CONNECTION BADGES
+========================================================== */
+
+.cura-widget-connection-badge {
+  width: fit-content;
+  min-height: 19px;
+  padding: 3px 7px;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  border-radius: 5px;
+
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+}
+
+.cura-widget-connection-badge i {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+
+  display: block;
+  border-radius: 50%;
+}
+
+.cura-widget-connection-badge.is-online {
+  color: #8bdcb0;
+  background: rgba(67, 200, 138, 0.09);
+  border: 1px solid rgba(67, 200, 138, 0.16);
+}
+
+.cura-widget-connection-badge.is-online i {
+  background: #43c88a;
+  box-shadow: 0 0 6px rgba(67, 200, 138, 0.5);
+}
+
+.cura-widget-connection-badge.is-offline {
+  color: #f0a08d;
+  background: rgba(239, 91, 91, 0.08);
+  border: 1px solid rgba(239, 91, 91, 0.15);
+}
+
+.cura-widget-connection-badge.is-offline i {
+  background: #ef6969;
+}
+
+/* ==========================================================
+   SENSOR METRIC CARD
+========================================================== */
+
+.cura-sensor-metric-body {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.cura-sensor-metric-body .cura-widget-large-value {
+  margin-top: 5px;
+}
+
+.cura-widget-device-reference {
+  max-width: 100%;
+  overflow: hidden;
+
+  color: #92929c;
+  font-size: 8px;
+  font-weight: 550;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cura-sensor-reading-time {
+  margin-top: -5px;
+}
+
+/* ==========================================================
+   DEVICE CONNECTIVITY
+========================================================== */
+
+.cura-connectivity-total {
+  align-items: center;
+}
+
+.cura-connectivity-status {
+  margin-top: 7px;
+}
+
+/* ==========================================================
+   DEVICE STATUS
+========================================================== */
+
+.cura-device-status-row {
+  min-width: 0;
+}
+
+.cura-device-status-row .cura-widget-connection-badge {
+  margin-left: auto;
+}
+
+.cura-offline-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+
+  background: #ef6969;
+  border-radius: 50%;
+
+  box-shadow: 0 0 7px rgba(239, 105, 105, 0.28);
+}
+
+/* ==========================================================
+   ACTIVITY TIMELINE
+========================================================== */
+
+.cura-activity-line > i.is-online {
+  background: #43c88a;
+  border-color: #244d38;
+}
+
+.cura-activity-line > i.is-offline {
+  background: #ef6969;
+  border-color: #542c2c;
+}
+
+/* ==========================================================
+   TABLE CONNECTION STATUS
+========================================================== */
+
+.cura-telemetry-table td {
+  vertical-align: middle;
+}
+
+.cura-telemetry-table .cura-widget-connection-badge {
+  white-space: nowrap;
+}
+
+/* ==========================================================
+   PERFORMANCE DATA
+========================================================== */
+
+.cura-performance-list {
+  min-width: 0;
+}
+
+.cura-performance-row {
+  padding: 9px 0;
+  border-bottom: 1px solid #292930;
+}
+
+.cura-performance-row:last-of-type {
+  border-bottom: 0;
+}
+
+/* ==========================================================
+   EMPTY STATE RESPONSIVE
+========================================================== */
+
+@media (max-width: 760px) {
+  .cura-sensor-empty {
+    min-height: 165px;
+    padding: 15px;
+  }
+
+  .cura-sensor-empty > p {
+    max-width: 270px;
+  }
+
+  .cura-telemetry-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .cura-telemetry-table {
+    min-width: 540px;
+  }
+}

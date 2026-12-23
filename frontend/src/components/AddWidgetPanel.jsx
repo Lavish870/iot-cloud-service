@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 
 /* =========================================================
-   SENSOR FIELD DEFINITIONS
+   SUPPORTED SENSOR FIELDS
 ========================================================= */
 
 const sensorFields = [
@@ -56,6 +56,27 @@ const sensorFields = [
     unit: "%",
     symbol: "◌",
   },
+  {
+    key: "health_score",
+    aliases: ["health_score", "device_health"],
+    title: "Health Score",
+    unit: "/100",
+    symbol: "◉",
+  },
+  {
+    key: "battery_percent",
+    aliases: ["battery_percent", "battery_level"],
+    title: "Battery",
+    unit: "%",
+    symbol: "▰",
+  },
+  {
+    key: "signal_strength_dbm",
+    aliases: ["signal_strength_dbm", "rssi"],
+    title: "Signal Strength",
+    unit: "dBm",
+    symbol: "⌁",
+  },
 ];
 
 /* =========================================================
@@ -76,7 +97,7 @@ const staticWidgets = [
     id: "template-circular-gauge",
     type: "circular-gauge",
     title: "Circular Gauge",
-    description: "Visualize a numeric score",
+    description: "Visualize a health score",
     category: "Analytics",
     size: "small",
     symbol: "◉",
@@ -85,7 +106,7 @@ const staticWidgets = [
     id: "template-line-chart",
     type: "line-chart",
     title: "Line Chart",
-    description: "Visualize a series of readings",
+    description: "Sensor trends over time",
     category: "Analytics",
     size: "medium",
     symbol: "⌁",
@@ -94,7 +115,7 @@ const staticWidgets = [
     id: "template-bar-chart",
     type: "bar-chart",
     title: "Bar Chart",
-    description: "Compare values across sensors",
+    description: "Compare sensor readings",
     category: "Analytics",
     size: "medium",
     symbol: "▥",
@@ -139,7 +160,7 @@ const staticWidgets = [
     id: "template-activity-timeline",
     type: "activity-timeline",
     title: "Activity Timeline",
-    description: "Recent device events",
+    description: "Latest device telemetry",
     category: "Devices",
     size: "medium",
     symbol: "◷",
@@ -159,8 +180,9 @@ const staticWidgets = [
    SENSOR HELPERS
 ========================================================= */
 
-function getReadingDeviceId(reading, index) {
+function getReadingId(reading, index) {
   return String(
+    reading.reading_id ||
     reading.device_id ||
     reading.deviceId ||
     reading.sensor_id ||
@@ -171,15 +193,16 @@ function getReadingDeviceId(reading, index) {
   );
 }
 
-function getReadingDeviceName(reading, index) {
+function getReadingName(reading, index) {
   return (
     reading.device_name ||
     reading.deviceName ||
-    reading.sensor_name ||
-    reading.sensorName ||
-    reading.device_id ||
-    reading.deviceId ||
-    reading.sensor ||
+    [
+      reading.device_id || reading.deviceId,
+      reading.sensor,
+    ]
+      .filter(Boolean)
+      .join(" · ") ||
     `Device ${index + 1}`
   );
 }
@@ -192,7 +215,7 @@ function getNumericField(reading, aliases) {
       typeof value === "number" &&
       Number.isFinite(value)
     ) {
-      return { key, value };
+      return value;
     }
   }
 
@@ -200,35 +223,51 @@ function getNumericField(reading, aliases) {
 }
 
 /* =========================================================
-   BUILD DYNAMIC SENSOR WIDGETS
+   BUILD LIVE SENSOR WIDGET OPTIONS
 ========================================================= */
 
 export function buildWidgetLibrary(readings = []) {
   const sensorWidgets = [];
 
-  readings.forEach((reading, index) => {
-    const deviceId = getReadingDeviceId(reading, index);
-    const deviceLabel = getReadingDeviceName(reading, index);
+  const connectedReadings = readings.filter(
+    (reading) => reading.is_connected !== false
+  );
+
+  connectedReadings.forEach((reading, index) => {
+    const readingId = getReadingId(reading, index);
+    const deviceLabel = getReadingName(reading, index);
 
     sensorFields.forEach((field) => {
-      const numericField = getNumericField(
+      const value = getNumericField(
         reading,
         field.aliases
       );
 
-      if (!numericField) return;
+      if (value === null) return;
 
       sensorWidgets.push({
-        id: `sensor-${encodeURIComponent(deviceId)}-${field.key}`,
+        id: `sensor-${encodeURIComponent(readingId)}-${field.key}`,
+
         type: "sensor-metric",
+
         title: field.title,
+
         description: `${deviceLabel} · ${field.unit}`,
-        deviceId,
+
+        readingId,
+
+        deviceId: readingId,
+
         deviceLabel,
-        metricKey: numericField.key,
+
+        metricKey: field.key,
+
         unit: field.unit,
+
         symbol: field.symbol,
+
         category: "Sensors",
+
         size: "small",
       });
     });
@@ -252,8 +291,11 @@ function WidgetThumbnail({ item }) {
     return (
       <div className="cura-library-thumbnail cura-thumbnail-metric">
         <strong>
-          {item.type === "sensor-metric" ? "28.4°" : "123"}
+          {item.type === "sensor-metric"
+            ? item.symbol
+            : "123"}
         </strong>
+
         <span />
       </div>
     );
@@ -358,7 +400,7 @@ function WidgetThumbnail({ item }) {
 }
 
 /* =========================================================
-   ADD WIDGET PANEL
+   LIBRARY PANEL
 ========================================================= */
 
 const categories = [
@@ -412,6 +454,10 @@ export default function AddWidgetPanel({
 
   const sensorCount = items.filter(
     (item) => item.category === "Sensors"
+  ).length;
+
+  const connectedSensorCount = readings.filter(
+    (reading) => reading.is_connected !== false
   ).length;
 
   return (
@@ -539,6 +585,7 @@ export default function AddWidgetPanel({
 
                   <div className="cura-widget-library-item-copy">
                     <span>{item.symbol}</span>
+
                     <strong>{item.title}</strong>
                   </div>
 
@@ -548,17 +595,20 @@ export default function AddWidgetPanel({
             </div>
           ) : (
             <div className="cura-widget-library-empty">
-              {activeCategory === "Sensors" &&
-              sensorCount === 0 ? (
+              {activeCategory === "Sensors" ? (
                 <>
                   <span>⌁</span>
 
-                  <strong>No live sensors detected</strong>
+                  <strong>
+                    {connectedSensorCount === 0
+                      ? "No sensors connected"
+                      : "No supported metric found"}
+                  </strong>
 
                   <p>
-                    Once CURA receives telemetry from your
-                    connected devices, sensor-specific widgets
-                    will appear here automatically.
+                    {connectedSensorCount === 0
+                      ? "Connect your sensor and make sure it is publishing telemetry to the CURA MQTT topic. Its supported readings will appear here automatically."
+                      : "Connected sensors have not reported any supported numeric fields yet."}
                   </p>
                 </>
               ) : (
@@ -584,7 +634,7 @@ export default function AddWidgetPanel({
           </span>
 
           <span>
-            {sensorCount} sensor widgets available
+            {sensorCount} live metric widgets
           </span>
         </div>
       </aside>

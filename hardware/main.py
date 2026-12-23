@@ -58,7 +58,7 @@ print("[WiFi] ESP8266 IP:", wlan.ifconfig()[0])
 print("[MQTT] Connecting to CURA broker...")
 
 mqtt_client = MQTTClient(
-    client_id=b"cura-esp8266-001",
+    client_id=b"cura-esp8266-002",
     server=MQTT_BROKER,
     port=MQTT_PORT,
     user=MQTT_USERNAME.encode(),

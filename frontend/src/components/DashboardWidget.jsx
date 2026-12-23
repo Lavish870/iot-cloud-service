@@ -1,7 +1,12 @@
 "use client";
 
-function getDeviceId(reading, index) {
+/* =========================================================
+   READING HELPERS
+========================================================= */
+
+function getDeviceId(reading, index = 0) {
   return String(
+    reading.reading_id ||
     reading.device_id ||
     reading.deviceId ||
     reading.sensor_id ||
@@ -12,16 +17,22 @@ function getDeviceId(reading, index) {
   );
 }
 
-function getDeviceName(reading, index) {
+function getDeviceName(reading, index = 0) {
   return (
     reading.device_name ||
     reading.deviceName ||
-    reading.sensor_name ||
-    reading.sensorName ||
-    reading.sensor ||
-    reading.device_id ||
+    [
+      reading.device_id || reading.deviceId,
+      reading.sensor,
+    ]
+      .filter(Boolean)
+      .join(" · ") ||
     `Device ${index + 1}`
   );
+}
+
+function isConnected(reading) {
+  return reading?.is_connected !== false;
 }
 
 function getMetricValue(reading, key) {
@@ -34,30 +45,55 @@ function getMetricValue(reading, key) {
       "temp_c",
       "temp",
     ],
+
     humidity_percent: [
       "humidity_percent",
       "humidity",
       "relative_humidity",
     ],
+
     pressure_hpa: [
       "pressure_hpa",
       "pressure",
-      "pressure_hpa",
     ],
+
     voltage_v: [
       "voltage_v",
       "voltage",
       "battery_voltage",
     ],
+
     air_quality_ppm: [
       "air_quality_ppm",
       "air_quality",
       "co2_ppm",
       "ppm",
     ],
+
+    light_lux: [
+      "light_lux",
+      "light",
+      "illuminance",
+    ],
+
+    soil_moisture_percent: [
+      "soil_moisture_percent",
+      "soil_moisture",
+    ],
+
     health_score: [
       "health_score",
       "device_health",
+    ],
+
+    battery_percent: [
+      "battery_percent",
+      "battery_level",
+    ],
+
+    signal_strength_dbm: [
+      "signal_strength_dbm",
+      "rssi",
     ],
   };
 
@@ -78,7 +114,10 @@ function getMetricValue(reading, key) {
 }
 
 function formatValue(value, maximumFractionDigits = 1) {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
+  if (
+    typeof value !== "number" ||
+    !Number.isFinite(value)
+  ) {
     return "—";
   }
 
@@ -101,23 +140,68 @@ function formatTimestamp(value) {
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
+    second: "2-digit",
   });
 }
 
-function getReadingStatus(reading) {
-  if (!reading) return "Waiting";
+function getLastSeenText(reading) {
+  if (
+    typeof reading?.last_seen_seconds === "number"
+  ) {
+    const seconds = reading.last_seen_seconds;
 
-  const timestamp = reading.received_at
-    ? new Date(reading.received_at).getTime()
-    : null;
+    if (seconds < 60) {
+      return `${seconds}s ago`;
+    }
 
-  if (!timestamp || Number.isNaN(timestamp)) {
-    return "Receiving";
+    const minutes = Math.floor(seconds / 60);
+
+    return `${minutes}m ago`;
   }
 
-  const age = Date.now() - timestamp;
+  return formatTimestamp(reading?.received_at);
+}
 
-  return age <= 60000 ? "Receiving" : "Last reading";
+/* =========================================================
+   CONNECTION MESSAGE
+========================================================= */
+
+function SensorConnectionMessage({
+  title = "Sensor not connected",
+  message = "Connect a compatible sensor to view live data here.",
+  lastSeen,
+}) {
+  return (
+    <div className="cura-widget-empty cura-sensor-empty">
+      <span className="cura-sensor-empty-icon">
+        <svg
+          viewBox="0 0 24 24"
+          width="25"
+          height="25"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="3" y="4" width="18" height="16" rx="3" />
+          <path d="M8 10h8M8 14h5" />
+          <path d="m16 16 4 4m0-4-4 4" />
+        </svg>
+      </span>
+
+      <strong>{title}</strong>
+
+      <p>{message}</p>
+
+      {lastSeen && (
+        <small className="cura-sensor-last-seen">
+          Last received: {lastSeen}
+        </small>
+      )}
+    </div>
+  );
 }
 
 function WidgetGlyph({ type }) {
@@ -141,13 +225,22 @@ function WidgetGlyph({ type }) {
     alerts: "⚠",
   };
 
-  return <span aria-hidden="true">{glyphs[type] || "◈"}</span>;
+  return (
+    <span aria-hidden="true">
+      {glyphs[type] || "◈"}
+    </span>
+  );
 }
 
-function PreviewTag() {
+function ConnectionBadge({ connected }) {
   return (
-    <span className="cura-widget-preview-tag">
-      PREVIEW
+    <span
+      className={`cura-widget-connection-badge ${
+        connected ? "is-online" : "is-offline"
+      }`}
+    >
+      <i />
+      {connected ? "CONNECTED" : "OFFLINE"}
     </span>
   );
 }
@@ -157,182 +250,177 @@ function PreviewTag() {
 ========================================================= */
 
 function LiveTelemetryBody({ readings }) {
+  const connectedReadings = readings.filter(isConnected);
+
   const metrics = [
     {
       key: "temperature_c",
       label: "Temperature",
       unit: "°C",
-      symbol: "♨",
     },
     {
       key: "humidity_percent",
       label: "Humidity",
       unit: "%",
-      symbol: "◌",
     },
     {
       key: "pressure_hpa",
       label: "Pressure",
       unit: "hPa",
-      symbol: "◉",
     },
     {
       key: "voltage_v",
       label: "Voltage",
       unit: "V",
-      symbol: "ϟ",
+    },
+    {
+      key: "air_quality_ppm",
+      label: "Air Quality",
+      unit: "ppm",
+    },
+    {
+      key: "light_lux",
+      label: "Light",
+      unit: "lux",
     },
   ];
 
-  if (readings.length > 0) {
+  if (connectedReadings.length === 0) {
+    const hasOffline = readings.length > 0;
+
     return (
-      <div className="cura-telemetry-list">
-        {readings.slice(0, 4).map((reading, index) => {
-          const availableMetrics = metrics.filter(
-            (metric) =>
-              getMetricValue(reading, metric.key) !== null
-          );
-
-          return (
-            <div
-              className="cura-telemetry-device"
-              key={getDeviceId(reading, index)}
-            >
-              <div className="cura-telemetry-device-heading">
-                <span className="cura-live-dot" />
-
-                <strong>
-                  {getDeviceName(reading, index)}
-                </strong>
-
-                <small>
-                  {getReadingStatus(reading)}
-                </small>
-              </div>
-
-              {availableMetrics.length > 0 ? (
-                <div className="cura-telemetry-metrics">
-                  {availableMetrics.map((metric) => (
-                    <div key={metric.key}>
-                      <span>{metric.label}</span>
-
-                      <strong>
-                        {formatValue(
-                          getMetricValue(reading, metric.key)
-                        )}
-                        {metric.unit}
-                      </strong>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="cura-widget-empty-text">
-                  No supported numeric sensor fields found.
-                </p>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      <SensorConnectionMessage
+        title={
+          hasOffline
+            ? "All sensors are offline"
+            : "No sensors connected"
+        }
+        message="Connect a sensor and start sending MQTT telemetry to see live readings."
+      />
     );
   }
 
-  const previewMetrics = [
-    {
-      label: "Temperature",
-      value: "28.4°C",
-      trend: "+1.2°C",
-      symbol: "♨",
-    },
-    {
-      label: "Humidity",
-      value: "64%",
-      trend: "+3%",
-      symbol: "◌",
-    },
-    {
-      label: "Pressure",
-      value: "1012 hPa",
-      trend: "— 2 hPa",
-      symbol: "◉",
-    },
-    {
-      label: "Voltage",
-      value: "3.7 V",
-      trend: "+0.1 V",
-      symbol: "ϟ",
-    },
-  ];
-
   return (
     <div className="cura-telemetry-list">
-      {previewMetrics.map((metric) => (
-        <div
-          className="cura-telemetry-preview-row"
-          key={metric.label}
-        >
-          <span className="cura-telemetry-symbol">
-            {metric.symbol}
-          </span>
+      {connectedReadings.map((reading, index) => {
+        const availableMetrics = metrics.filter(
+          (metric) =>
+            getMetricValue(reading, metric.key) !== null
+        );
 
-          <div>
-            <span>{metric.label}</span>
-            <strong>{metric.value}</strong>
+        return (
+          <div
+            className="cura-telemetry-device"
+            key={getDeviceId(reading, index)}
+          >
+            <div className="cura-telemetry-device-heading">
+              <span className="cura-live-dot" />
+
+              <strong>
+                {getDeviceName(reading, index)}
+              </strong>
+
+              <ConnectionBadge connected />
+            </div>
+
+            {availableMetrics.length > 0 ? (
+              <div className="cura-telemetry-metrics">
+                {availableMetrics.map((metric) => (
+                  <div key={metric.key}>
+                    <span>{metric.label}</span>
+
+                    <strong>
+                      {formatValue(
+                        getMetricValue(reading, metric.key)
+                      )}
+                      {metric.unit}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="cura-widget-empty-text">
+                This sensor is connected but has not supplied
+                a supported numeric measurement.
+              </p>
+            )}
           </div>
-
-          <small>{metric.trend}</small>
-        </div>
-      ))}
-
-      <PreviewTag />
+        );
+      })}
     </div>
   );
 }
 
 /* =========================================================
-   SENSOR METRIC
+   SENSOR-SPECIFIC METRIC
 ========================================================= */
 
 function SensorMetricBody({ widget, readings }) {
+  const targetReadingId = String(
+    widget.readingId ||
+    widget.deviceId ||
+    ""
+  );
+
   const reading = readings.find(
     (item, index) =>
-      getDeviceId(item, index) === String(widget.deviceId)
+      getDeviceId(item, index) === targetReadingId
   );
+
+  if (!reading) {
+    return (
+      <SensorConnectionMessage
+        title="Sensor not connected"
+        message={`Connect ${widget.deviceLabel || "the selected sensor"} and send telemetry to view ${widget.title.toLowerCase()}.`}
+      />
+    );
+  }
+
+  if (!isConnected(reading)) {
+    return (
+      <SensorConnectionMessage
+        title="Sensor disconnected"
+        message="No recent telemetry has been received. Check the device power, Wi-Fi and MQTT connection."
+        lastSeen={getLastSeenText(reading)}
+      />
+    );
+  }
 
   const value = getMetricValue(
     reading,
     widget.metricKey
   );
 
+  if (value === null) {
+    return (
+      <SensorConnectionMessage
+        title="Reading unavailable"
+        message={`${getDeviceName(reading)} is connected, but it is not currently reporting ${widget.title.toLowerCase()}.`}
+      />
+    );
+  }
+
   return (
     <div className="cura-sensor-metric-body">
-      {value === null ? (
-        <>
-          <strong className="cura-widget-large-value">
-            —
-          </strong>
+      <ConnectionBadge connected />
 
-          <p className="cura-widget-empty-text">
-            Waiting for a reading from {widget.deviceLabel}.
-          </p>
-        </>
-      ) : (
-        <>
-          <strong className="cura-widget-large-value">
-            {formatValue(value)}
-            <small>{widget.unit}</small>
-          </strong>
+      <strong className="cura-widget-large-value">
+        {formatValue(value)}
+        <small>{widget.unit}</small>
+      </strong>
 
-          <div className="cura-widget-live-caption">
-            <i />
-            Latest sensor reading
-          </div>
-        </>
-      )}
+      <div className="cura-widget-live-caption">
+        <i />
+        Live sensor reading
+      </div>
 
       <div className="cura-widget-device-reference">
-        {widget.deviceLabel || widget.deviceId}
+        {getDeviceName(reading)}
       </div>
+
+      <small className="cura-sensor-reading-time">
+        Updated {getLastSeenText(reading)}
+      </small>
     </div>
   );
 }
@@ -342,35 +430,46 @@ function SensorMetricBody({ widget, readings }) {
 ========================================================= */
 
 function SensorDeviationBody({ readings }) {
-  const reading = readings.find(
-    (item) => typeof item.deviation_percent === "number"
+  const connectedReadings = readings.filter(isConnected);
+
+  if (connectedReadings.length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="Sensor not connected"
+        message="Connect a compatible sensor to calculate deviation."
+      />
+    );
+  }
+
+  const reading = connectedReadings.find(
+    (item) =>
+      typeof item.deviation_percent === "number"
   );
 
   if (!reading) {
     return (
-      <div className="cura-deviation-body">
-        <strong className="cura-widget-large-value">
-          —
-        </strong>
-
-        <p className="cura-widget-empty-text">
-          Configure a sensor threshold to calculate deviation.
-        </p>
-
-        {readings.length === 0 && <PreviewTag />}
-      </div>
+      <SensorConnectionMessage
+        title="Threshold not configured"
+        message="A live sensor is connected, but deviation data is not available. Configure a threshold and deviation calculation first."
+      />
     );
   }
 
   return (
     <div className="cura-deviation-body">
+      <ConnectionBadge connected />
+
       <strong className="cura-widget-large-value">
         {formatValue(reading.deviation_percent)}%
       </strong>
 
       <p className="cura-widget-description">
-        Current deviation reported by the sensor.
+        Current sensor threshold deviation.
       </p>
+
+      <span className="cura-widget-device-reference">
+        {getDeviceName(reading)}
+      </span>
     </div>
   );
 }
@@ -380,36 +479,43 @@ function SensorDeviationBody({ readings }) {
 ========================================================= */
 
 function DeviceHealthBody({ readings }) {
-  const healthReading = readings.find(
+  const connectedReadings = readings.filter(isConnected);
+
+  if (connectedReadings.length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="No connected devices"
+        message="Connect a device to start monitoring its health."
+      />
+    );
+  }
+
+  const healthReading = connectedReadings.find(
     (reading) =>
       typeof reading.health_score === "number"
   );
 
-  if (!healthReading && readings.length > 0) {
+  if (!healthReading) {
     return (
-      <div className="cura-health-body">
-        <div className="cura-health-number">
-          {readings.length}
-          <span> reporting sensors</span>
-        </div>
-
-        <p className="cura-widget-empty-text">
-          The current telemetry API does not provide a device
-          health score yet.
-        </p>
-      </div>
+      <SensorConnectionMessage
+        title="Health data unavailable"
+        message="Connected sensors are reporting, but none is providing a health_score value."
+      />
     );
   }
 
-  const score = healthReading
-    ? healthReading.health_score
-    : 92;
+  const score = Math.min(
+    100,
+    Math.max(0, healthReading.health_score)
+  );
 
   return (
     <div className="cura-health-body">
       <div
         className="cura-health-gauge"
-        style={{ "--cura-health-score": `${score}%` }}
+        style={{
+          "--cura-health-score": `${score}%`,
+        }}
       >
         <div className="cura-health-gauge-inner">
           <strong>{formatValue(score, 0)}</strong>
@@ -419,18 +525,26 @@ function DeviceHealthBody({ readings }) {
 
       <div className="cura-health-details">
         {[
-          ["Connectivity", "96%"],
-          ["Battery", "88%"],
-          ["Signal", "91%"],
+          ["Connectivity", healthReading.connectivity_percent],
+          ["Battery", healthReading.battery_percent],
+          ["Signal", healthReading.signal_strength_dbm],
         ].map(([label, value]) => (
           <div key={label}>
             <span>{label}</span>
-            <small>{value}</small>
+            <small>
+              {typeof value === "number"
+                ? `${formatValue(value)}${
+                    label === "Signal" ? " dBm" : "%"
+                  }`
+                : "—"}
+            </small>
           </div>
         ))}
       </div>
 
-      {!healthReading && <PreviewTag />}
+      <div className="cura-widget-device-reference">
+        {getDeviceName(healthReading)}
+      </div>
     </div>
   );
 }
@@ -440,23 +554,26 @@ function DeviceHealthBody({ readings }) {
 ========================================================= */
 
 function DeviceConnectivityBody({ readings }) {
-  const preview = readings.length === 0;
+  if (readings.length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="No devices connected"
+        message="Connect an IoT device and send telemetry to see your device status."
+      />
+    );
+  }
 
-  const count = preview ? 48 : readings.length;
+  const onlineCount = readings.filter(isConnected).length;
+  const offlineCount = readings.length - onlineCount;
 
   return (
     <div className="cura-connectivity-body">
       <div className="cura-connectivity-total">
-        <strong>{count}</strong>
+        <strong>{readings.length}</strong>
 
         <div>
-          <span>
-            {preview ? "Total Devices" : "Reporting Sensors"}
-          </span>
-
-          <small>
-            {preview ? "Preview fleet" : "Latest telemetry available"}
-          </small>
+          <span>Known sensor identities</span>
+          <small>Latest MQTT telemetry</small>
         </div>
       </div>
 
@@ -464,33 +581,24 @@ function DeviceConnectivityBody({ readings }) {
         <div>
           <span>
             <i className="green" />
-            Receiving telemetry
+            Connected
           </span>
-          <strong>{preview ? "42" : readings.length}</strong>
+          <strong>{onlineCount}</strong>
         </div>
 
         <div>
           <span>
             <i className="grey" />
-            Offline status
+            Offline
           </span>
-          <strong>—</strong>
-        </div>
-
-        <div>
-          <span>
-            <i className="yellow" />
-            Needs attention
-          </span>
-          <strong>—</strong>
+          <strong>{offlineCount}</strong>
         </div>
       </div>
 
       <p className="cura-widget-footnote">
-        Offline and warning counts require device-status data.
+        A sensor is marked offline when no MQTT telemetry
+        arrives for 30 seconds.
       </p>
-
-      {preview && <PreviewTag />}
     </div>
   );
 }
@@ -502,49 +610,48 @@ function DeviceConnectivityBody({ readings }) {
 function SensorActivityBody({ readings }) {
   if (readings.length === 0) {
     return (
-      <div className="cura-activity-empty">
-        <div className="cura-activity-line">
-          <i />
-          <div>
-            <strong>Telemetry received</strong>
-            <span>Sample device event</span>
-          </div>
-          <small>Now</small>
-        </div>
-
-        <div className="cura-activity-line">
-          <i />
-          <div>
-            <strong>Sensor heartbeat</strong>
-            <span>Sample device event</span>
-          </div>
-          <small>2m ago</small>
-        </div>
-
-        <PreviewTag />
-      </div>
+      <SensorConnectionMessage
+        title="No sensor activity"
+        message="Connect a sensor to start receiving telemetry events."
+      />
     );
   }
 
+  const sortedReadings = [...readings].sort(
+    (a, b) =>
+      new Date(b.received_at || 0).getTime() -
+      new Date(a.received_at || 0).getTime()
+  );
+
   return (
     <div className="cura-activity-list">
-      {readings.slice(0, 5).map((reading, index) => (
+      {sortedReadings.slice(0, 8).map((reading, index) => (
         <div
           className="cura-activity-line"
           key={getDeviceId(reading, index)}
         >
-          <i />
+          <i
+            className={
+              isConnected(reading)
+                ? "is-online"
+                : "is-offline"
+            }
+          />
 
           <div>
             <strong>
               {getDeviceName(reading, index)}
             </strong>
 
-            <span>Telemetry received</span>
+            <span>
+              {isConnected(reading)
+                ? "Telemetry received"
+                : "Sensor offline"}
+            </span>
           </div>
 
           <small>
-            {formatTimestamp(reading.received_at)}
+            {getLastSeenText(reading)}
           </small>
         </div>
       ))}
@@ -557,59 +664,35 @@ function SensorActivityBody({ readings }) {
 ========================================================= */
 
 function SensorPerformanceBody({ readings }) {
-  if (readings.length === 0) {
+  const connectedReadings = readings.filter(isConnected);
+
+  if (connectedReadings.length === 0) {
     return (
-      <div className="cura-performance-preview">
-        <div className="cura-performance-preview-top">
-          <div>
-            <span>Temperature</span>
-            <strong>28.4°C</strong>
-          </div>
+      <SensorConnectionMessage
+        title="Sensor not connected"
+        message="Connect a temperature or humidity sensor to view live performance readings."
+      />
+    );
+  }
 
-          <div>
-            <span>Humidity</span>
-            <strong>64%</strong>
-          </div>
-        </div>
+  const metricReadings = connectedReadings.filter(
+    (reading) =>
+      getMetricValue(reading, "temperature_c") !== null ||
+      getMetricValue(reading, "humidity_percent") !== null
+  );
 
-        <div className="cura-preview-chart">
-          <svg
-            viewBox="0 0 700 150"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M0 95 C40 70 55 110 95 75 S160 95 205 62 S270 94 310 52 S375 80 420 40 S480 76 530 45 S630 70 700 28"
-              fill="none"
-              stroke="#ffc21a"
-              strokeWidth="3"
-            />
-
-            <path
-              d="M0 120 C45 90 70 130 110 104 S180 120 225 88 S290 124 340 83 S400 116 455 85 S530 110 575 76 S650 108 700 66"
-              fill="none"
-              stroke="#e6e6e8"
-              strokeWidth="2"
-            />
-          </svg>
-
-          <div className="cura-preview-chart-labels">
-            {["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map(
-              (month) => (
-                <span key={month}>{month}</span>
-              )
-            )}
-          </div>
-        </div>
-
-        <PreviewTag />
-      </div>
+  if (metricReadings.length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="Compatible readings unavailable"
+        message="Connected devices are not reporting temperature or humidity values."
+      />
     );
   }
 
   return (
     <div className="cura-performance-list">
-      {readings.slice(0, 6).map((reading, index) => {
+      {metricReadings.slice(0, 8).map((reading, index) => {
         const temperature = getMetricValue(
           reading,
           "temperature_c"
@@ -659,8 +742,9 @@ function SensorPerformanceBody({ readings }) {
       })}
 
       <p className="cura-widget-footnote">
-        Latest readings by device. Historical trends require a
-        time-series data source.
+        Latest live values only. Historical trends are not
+        available because the backend currently stores only
+        each sensor's latest reading.
       </p>
     </div>
   );
@@ -671,23 +755,20 @@ function SensorPerformanceBody({ readings }) {
 ========================================================= */
 
 function GenericMetricBody({ readings }) {
+  if (readings.filter(isConnected).length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="No sensors connected"
+        message="Connect a sensor first, then select its metric from the Sensors category."
+      />
+    );
+  }
+
   return (
-    <div className="cura-generic-metric">
-      <strong className="cura-widget-large-value">
-        {readings.length}
-      </strong>
-
-      <span>
-        {readings.length === 1
-          ? "Reporting sensor"
-          : "Reporting sensors"}
-      </span>
-
-      <div className="cura-widget-live-caption">
-        <i />
-        Latest API snapshot
-      </div>
-    </div>
+    <SensorConnectionMessage
+      title="No metric selected"
+      message="Choose a specific sensor metric from the Sensors category to display its reading here."
+    />
   );
 }
 
@@ -696,103 +777,87 @@ function GenericMetricBody({ readings }) {
 ========================================================= */
 
 function CircularGaugeBody({ readings }) {
-  const reading = readings.find(
-    (item) =>
-      typeof item.health_score === "number"
-  );
+  const connectedReadings = readings.filter(isConnected);
 
-  const value = reading?.health_score;
-
-  if (typeof value !== "number") {
+  if (connectedReadings.length === 0) {
     return (
-      <div className="cura-gauge-unavailable">
-        <div className="cura-gauge-visual">
-          <span>◉</span>
-        </div>
-
-        <strong>
-          {readings.length === 0
-            ? "Preview gauge"
-            : "No gauge metric"}
-        </strong>
-
-        <p className="cura-widget-empty-text">
-          Provide a numeric health_score field to display a
-          live gauge.
-        </p>
-
-        {readings.length === 0 && <PreviewTag />}
-      </div>
+      <SensorConnectionMessage
+        title="Sensor not connected"
+        message="Connect a compatible device to display a live gauge."
+      />
     );
   }
+
+  const reading = connectedReadings.find(
+    (item) => typeof item.health_score === "number"
+  );
+
+  if (!reading) {
+    return (
+      <SensorConnectionMessage
+        title="Gauge data unavailable"
+        message="A connected device must provide a numeric health_score to power this gauge."
+      />
+    );
+  }
+
+  const value = Math.min(
+    100,
+    Math.max(0, reading.health_score)
+  );
 
   return (
     <div className="cura-gauge-unavailable">
       <div
         className="cura-health-gauge"
-        style={{ "--cura-health-score": `${value}%` }}
+        style={{
+          "--cura-health-score": `${value}%`,
+        }}
       >
         <div className="cura-health-gauge-inner">
           <strong>{formatValue(value, 0)}</strong>
           <span>/100</span>
         </div>
       </div>
+
+      <span className="cura-widget-device-reference">
+        {getDeviceName(reading)}
+      </span>
     </div>
   );
 }
 
 /* =========================================================
-   CHART PREVIEW
+   CHART WIDGETS
 ========================================================= */
 
 function ChartPreviewBody({ widget, readings }) {
-  const hasHistory = readings.some(
-    (reading) => Array.isArray(reading.history)
-  );
+  const connectedReadings = readings.filter(isConnected);
+
+  if (connectedReadings.length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="Sensor not connected"
+        message="Connect a compatible sensor to start collecting data for this chart."
+      />
+    );
+  }
 
   return (
-    <div className="cura-chart-widget-body">
-      <div className="cura-chart-widget-visual">
-        {widget.type === "heatmap" ? (
-          <div className="cura-heatmap-preview">
-            {Array.from({ length: 42 }).map((_, index) => (
-              <i
-                key={index}
-                className={`tone-${index % 5}`}
-              />
-            ))}
-          </div>
-        ) : (
-          <svg
-            viewBox="0 0 500 130"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M0 100 L42 80 L84 93 L126 50 L168 68 L210 37 L252 63 L294 25 L336 50 L378 18 L420 35 L500 8"
-              fill="none"
-              stroke="#ff701e"
-              strokeWidth="3"
-            />
+    <div className="cura-widget-empty">
+      <span>⌁</span>
 
-            {widget.type === "area-chart" && (
-              <path
-                d="M0 100 L42 80 L84 93 L126 50 L168 68 L210 37 L252 63 L294 25 L336 50 L378 18 L420 35 L500 8 L500 130 L0 130Z"
-                fill="rgba(255, 79, 0, .18)"
-                stroke="none"
-              />
-            )}
-          </svg>
-        )}
-      </div>
+      <strong>Historical data unavailable</strong>
 
-      <div className="cura-chart-preview-caption">
-        {hasHistory
-          ? "Historical samples detected"
-          : "Historical data source not available yet"}
-      </div>
+      <p>
+        Live sensors are connected, but CURA currently stores
+        only the latest readings. Historical charts require
+        time-series storage.
+      </p>
 
-      {!hasHistory && <PreviewTag />}
+      <small className="cura-widget-source-count">
+        {connectedReadings.length} connected sensor(s)
+      </small>
     </div>
   );
 }
@@ -804,31 +869,35 @@ function ChartPreviewBody({ widget, readings }) {
 function DeviceStatusBody({ readings }) {
   if (readings.length === 0) {
     return (
-      <div className="cura-device-status-empty">
-        <span className="cura-live-dot" />
-        <div>
-          <strong>Waiting for sensors</strong>
-          <span>No live telemetry has been received.</span>
-        </div>
-        <PreviewTag />
-      </div>
+      <SensorConnectionMessage
+        title="No devices connected"
+        message="Connect an IoT device and start sending telemetry to see its connection status."
+      />
     );
   }
 
   return (
     <div className="cura-device-status-list">
-      {readings.slice(0, 6).map((reading, index) => (
+      {readings.map((reading, index) => (
         <div
           key={getDeviceId(reading, index)}
           className="cura-device-status-row"
         >
-          <span className="cura-live-dot" />
+          <span
+            className={
+              isConnected(reading)
+                ? "cura-live-dot"
+                : "cura-offline-dot"
+            }
+          />
 
           <strong>
             {getDeviceName(reading, index)}
           </strong>
 
-          <small>{getReadingStatus(reading)}</small>
+          <ConnectionBadge
+            connected={isConnected(reading)}
+          />
         </div>
       ))}
     </div>
@@ -842,11 +911,10 @@ function DeviceStatusBody({ readings }) {
 function TelemetryTableBody({ readings }) {
   if (readings.length === 0) {
     return (
-      <div className="cura-widget-empty">
-        <span>⌁</span>
-        <strong>No telemetry yet</strong>
-        <p>Connect a sensor to populate this table.</p>
-      </div>
+      <SensorConnectionMessage
+        title="No telemetry received"
+        message="Connect a sensor to populate this table with live readings."
+      />
     );
   }
 
@@ -855,38 +923,79 @@ function TelemetryTableBody({ readings }) {
       <table className="cura-telemetry-table">
         <thead>
           <tr>
-            <th>Device</th>
-            <th>Temp.</th>
+            <th>Sensor</th>
+            <th>Temperature</th>
             <th>Humidity</th>
+            <th>Pressure</th>
+            <th>Voltage</th>
+            <th>Status</th>
           </tr>
         </thead>
 
         <tbody>
-          {readings.slice(0, 8).map((reading, index) => (
-            <tr key={getDeviceId(reading, index)}>
-              <td>
-                {getDeviceName(reading, index)}
-              </td>
+          {readings.map((reading, index) => {
+            const online = isConnected(reading);
 
-              <td>
-                {formatValue(
-                  getMetricValue(reading, "temperature_c")
-                )}
-                {getMetricValue(reading, "temperature_c") !== null
-                  ? "°C"
-                  : ""}
-              </td>
+            return (
+              <tr key={getDeviceId(reading, index)}>
+                <td>
+                  {getDeviceName(reading, index)}
+                </td>
 
-              <td>
-                {formatValue(
-                  getMetricValue(reading, "humidity_percent")
-                )}
-                {getMetricValue(reading, "humidity_percent") !== null
-                  ? "%"
-                  : ""}
-              </td>
-            </tr>
-          ))}
+                <td>
+                  {online
+                    ? formatValue(
+                        getMetricValue(reading, "temperature_c")
+                      )
+                    : "—"}
+                  {online &&
+                  getMetricValue(reading, "temperature_c") !== null
+                    ? "°C"
+                    : ""}
+                </td>
+
+                <td>
+                  {online
+                    ? formatValue(
+                        getMetricValue(reading, "humidity_percent")
+                      )
+                    : "—"}
+                  {online &&
+                  getMetricValue(reading, "humidity_percent") !== null
+                    ? "%"
+                    : ""}
+                </td>
+
+                <td>
+                  {online
+                    ? formatValue(
+                        getMetricValue(reading, "pressure_hpa")
+                      )
+                    : "—"}
+                  {online &&
+                  getMetricValue(reading, "pressure_hpa") !== null
+                    ? " hPa"
+                    : ""}
+                </td>
+
+                <td>
+                  {online
+                    ? formatValue(
+                        getMetricValue(reading, "voltage_v")
+                      )
+                    : "—"}
+                  {online &&
+                  getMetricValue(reading, "voltage_v") !== null
+                    ? " V"
+                    : ""}
+                </td>
+
+                <td>
+                  <ConnectionBadge connected={online} />
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -898,36 +1007,53 @@ function TelemetryTableBody({ readings }) {
 ========================================================= */
 
 function ActivityTimelineBody({ readings }) {
+  if (readings.length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="No sensor activity"
+        message="Device telemetry events will appear here after a sensor connects."
+      />
+    );
+  }
+
+  const sorted = [...readings].sort(
+    (a, b) =>
+      new Date(b.received_at || 0).getTime() -
+      new Date(a.received_at || 0).getTime()
+  );
+
   return (
     <div className="cura-activity-list">
-      {readings.length === 0 ? (
-        <div className="cura-widget-empty">
-          <span>◷</span>
-          <strong>No activity events</strong>
-          <p>Device telemetry events will appear here.</p>
-        </div>
-      ) : (
-        readings.slice(0, 6).map((reading, index) => (
-          <div
-            className="cura-activity-line"
-            key={getDeviceId(reading, index)}
-          >
-            <i />
+      {sorted.slice(0, 8).map((reading, index) => (
+        <div
+          className="cura-activity-line"
+          key={getDeviceId(reading, index)}
+        >
+          <i
+            className={
+              isConnected(reading)
+                ? "is-online"
+                : "is-offline"
+            }
+          />
 
-            <div>
-              <strong>
-                {getDeviceName(reading, index)}
-              </strong>
+          <div>
+            <strong>
+              {getDeviceName(reading, index)}
+            </strong>
 
-              <span>Latest telemetry received</span>
-            </div>
-
-            <small>
-              {formatTimestamp(reading.received_at)}
-            </small>
+            <span>
+              {isConnected(reading)
+                ? "Latest telemetry received"
+                : "Sensor offline"}
+            </span>
           </div>
-        ))
-      )}
+
+          <small>
+            {formatTimestamp(reading.received_at)}
+          </small>
+        </div>
+      ))}
     </div>
   );
 }
@@ -940,17 +1066,19 @@ function AlertsBody() {
   return (
     <div className="cura-widget-empty">
       <span>⚠</span>
+
       <strong>Alert feed not connected</strong>
+
       <p>
-        Connect an alerts endpoint to display live incidents
-        here.
+        Connect the CURA alerts service to display live
+        incidents here.
       </p>
     </div>
   );
 }
 
 /* =========================================================
-   WIDGET CONTENT SWITCH
+   WIDGET CONTENT ROUTER
 ========================================================= */
 
 function WidgetContent({ widget, readings }) {
@@ -1021,7 +1149,7 @@ function WidgetContent({ widget, readings }) {
 }
 
 /* =========================================================
-   EXPORTED WIDGET
+   EXPORTED DASHBOARD WIDGET
 ========================================================= */
 
 export default function DashboardWidget({
@@ -1047,7 +1175,9 @@ export default function DashboardWidget({
         isDragging ? "is-being-dragged" : "",
         isDropBefore ? "is-drop-before" : "",
         isDropAfter ? "is-drop-after" : "",
-      ].filter(Boolean).join(" ")}
+      ]
+        .filter(Boolean)
+        .join(" ")}
       data-cura-widget-index={index}
     >
       <header className="cura-widget-header">
