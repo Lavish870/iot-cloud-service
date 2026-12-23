@@ -1,15 +1,23 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import AddWidgetPanel from "./AddWidgetPanel";
-import DashboardWidget from "./DashboardWidget";
+import { DashboardWidget } from "./DashboardWidget";
+import WidgetSettingsModal from "./WidgetSettingsModal";
 
 /* =========================================================
    DEFAULT DASHBOARD
 ========================================================= */
 
-const defaultWidgets = [
+export const defaultWidgets = [
   {
     id: "default-live-telemetry",
     type: "live-telemetry",
@@ -54,7 +62,6 @@ const defaultWidgets = [
   },
 ];
 
-const STORAGE_KEY = "cura-dashboard-layout-v1";
 const DRAG_THRESHOLD = 10;
 
 /* =========================================================
@@ -66,9 +73,11 @@ function createWidgetInstance(item) {
 
   return {
     ...config,
+
     id: `widget-${Date.now()}-${Math.random()
       .toString(36)
       .slice(2, 9)}`,
+
     libraryId,
   };
 }
@@ -146,8 +155,22 @@ function WidgetDropSlot({ item, index }) {
    DASHBOARD WORKSPACE
 ========================================================= */
 
-export default function DashboardWorkspace() {
-  const [widgets, setWidgets] = useState(defaultWidgets);
+function DashboardWidget({
+  widget,
+  readings = [],
+  index,
+  isDragging = false,
+  isDropBefore = false,
+  isDropAfter = false,
+  onStartDrag,
+  onRemove,
+  onSettings,
+}) {
+  const [widgets, setWidgets] = useState(
+    Array.isArray(initialWidgets)
+      ? initialWidgets
+      : []
+  );
 
   const [readings, setReadings] = useState([]);
 
@@ -155,72 +178,53 @@ export default function DashboardWorkspace() {
   const [lastUpdated, setLastUpdated] = useState(null);
 
   const [addPanelOpen, setAddPanelOpen] = useState(false);
-  const [layoutLoaded, setLayoutLoaded] = useState(false);
 
   const [dragPreview, setDragPreview] = useState(null);
   const [dropIndex, setDropIndex] = useState(null);
 
+  const [editingWidget, setEditingWidget] = useState(null);
+
   const gridRef = useRef(null);
   const dragRef = useRef(null);
+
   const widgetsRef = useRef(widgets);
   const dropIndexRef = useRef(null);
 
   const suppressLibraryClickRef = useRef(false);
 
+  // Prevent externally loaded dashboard layouts from
+  // being reported back as fresh user edits.
+  const skipWidgetNotificationRef = useRef(true);
+
+  /* =====================================================
+     SYNC DASHBOARD WIDGETS
+  ===================================================== */
+
+  useEffect(() => {
+    skipWidgetNotificationRef.current = true;
+
+    setWidgets(
+      Array.isArray(initialWidgets)
+        ? initialWidgets
+        : []
+    );
+  }, [initialWidgets]);
+
   /* =====================================================
      KEEP LATEST WIDGETS IN REF
+     NOTIFY DASHBOARD MANAGER
   ===================================================== */
 
   useEffect(() => {
     widgetsRef.current = widgets;
-  }, [widgets]);
 
-  /* =====================================================
-     RESTORE LAYOUT
-  ===================================================== */
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-
-      if (saved) {
-        const parsed = JSON.parse(saved);
-
-        if (
-          Array.isArray(parsed) &&
-          parsed.every(
-            (widget) =>
-              widget &&
-              typeof widget.id === "string" &&
-              typeof widget.type === "string"
-          )
-        ) {
-          setWidgets(parsed);
-        }
-      }
-    } catch (error) {
-      console.warn("[CURA] Could not restore layout:", error);
-    } finally {
-      setLayoutLoaded(true);
+    if (skipWidgetNotificationRef.current) {
+      skipWidgetNotificationRef.current = false;
+      return;
     }
-  }, []);
 
-  /* =====================================================
-     SAVE LAYOUT
-  ===================================================== */
-
-  useEffect(() => {
-    if (!layoutLoaded) return;
-
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(widgets)
-      );
-    } catch (error) {
-      console.warn("[CURA] Could not save layout:", error);
-    }
-  }, [widgets, layoutLoaded]);
+    onWidgetsChange?.(widgets);
+  }, [widgets, onWidgetsChange]);
 
   /* =====================================================
      FLIP ANIMATION
@@ -251,6 +255,7 @@ export default function DashboardWorkspace() {
 
     window.requestAnimationFrame(() => {
       const currentGrid = gridRef.current;
+
       if (!currentGrid) return;
 
       currentGrid
@@ -261,6 +266,7 @@ export default function DashboardWorkspace() {
           );
 
           const first = firstPositions.get(id);
+
           if (!first) return;
 
           const last = element.getBoundingClientRect();
@@ -355,7 +361,9 @@ export default function DashboardWorkspace() {
         if (!active) return;
 
         setReadings(
-          Array.isArray(result.data) ? result.data : []
+          Array.isArray(result.data)
+            ? result.data
+            : []
         );
 
         setApiStatus("online");
@@ -420,6 +428,7 @@ export default function DashboardWorkspace() {
           );
 
           next.splice(index, 0, newWidget);
+
           return next;
         });
 
@@ -467,6 +476,26 @@ export default function DashboardWorkspace() {
   );
 
   /* =====================================================
+     WIDGET SETTINGS
+  ===================================================== */
+
+  function handleWidgetSettings(widget) {
+    setEditingWidget(widget);
+  }
+
+  function handleSaveWidgetSettings(updatedWidget) {
+    setWidgets((current) =>
+      current.map((widget) =>
+        widget.id === updatedWidget.id
+          ? updatedWidget
+          : widget
+      )
+    );
+
+    setEditingWidget(null);
+  }
+
+  /* =====================================================
      EXISTING WIDGET REORDER
   ===================================================== */
 
@@ -490,6 +519,7 @@ export default function DashboardWorkspace() {
           );
 
           next.splice(index, 0, movingWidget);
+
           return next;
         });
       });
@@ -578,6 +608,7 @@ export default function DashboardWorkspace() {
           window.innerWidth - 210
         )
       ),
+
       y: Math.max(
         8,
         Math.min(
@@ -732,7 +763,7 @@ export default function DashboardWorkspace() {
 
     if (!drag.moved) return;
 
-    /* Prevent a drag release from triggering click-to-add. */
+    // Prevent a drag release from triggering click-to-add.
 
     if (drag.source === "library") {
       suppressLibraryClickRef.current = true;
@@ -746,7 +777,7 @@ export default function DashboardWorkspace() {
       ? null
       : findDropLocation(event);
 
-    /* Invalid drop: restore the previous layout. */
+    // Invalid drop: restore the previous layout.
 
     if (targetIndex === null) {
       animateGridUpdate(() => {
@@ -763,7 +794,7 @@ export default function DashboardWorkspace() {
       return;
     }
 
-    /* Add new library widget. */
+    // Add new library widget.
 
     if (drag.source === "library") {
       const newWidget = createWidgetInstance(
@@ -780,6 +811,7 @@ export default function DashboardWorkspace() {
           );
 
           next.splice(index, 0, newWidget);
+
           return next;
         });
 
@@ -793,7 +825,7 @@ export default function DashboardWorkspace() {
       return;
     }
 
-    /* Reposition an existing dashboard widget. */
+    // Reposition existing dashboard widget.
 
     animateGridUpdate(() => {
       setWidgets((current) => {
@@ -813,6 +845,7 @@ export default function DashboardWorkspace() {
         );
 
         next.splice(index, 0, movingWidget);
+
         return next;
       });
 
@@ -930,12 +963,22 @@ export default function DashboardWorkspace() {
   }, [animateGridUpdate, updateDropPosition]);
 
   /* =====================================================
-     RESET LAYOUT
+     RESET CURRENT DASHBOARD LAYOUT
   ===================================================== */
 
   function resetLayout() {
+    const confirmed = window.confirm(
+      "Reset this dashboard to its default widget layout?"
+    );
+
+    if (!confirmed) return;
+
+    const resetWidgets = defaultWidgets.map(
+      (widget) => ({ ...widget })
+    );
+
     animateGridUpdate(() => {
-      setWidgets(defaultWidgets);
+      setWidgets(resetWidgets);
 
       setDragPreview(null);
 
@@ -943,11 +986,37 @@ export default function DashboardWorkspace() {
       setDropIndex(null);
 
       setAddPanelOpen(false);
+      setEditingWidget(null);
     });
   }
 
   /* =====================================================
-     STATUS
+     SAVE STATUS
+  ===================================================== */
+
+  const saveDetails = useMemo(() => {
+    if (saveStatus === "saving") {
+      return {
+        label: "Saving changes...",
+        className: "is-saving",
+      };
+    }
+
+    if (saveStatus === "error") {
+      return {
+        label: "Save failed",
+        className: "is-error",
+      };
+    }
+
+    return {
+      label: "Saved to account",
+      className: "is-saved",
+    };
+  }, [saveStatus]);
+
+  /* =====================================================
+     API STATUS
   ===================================================== */
 
   const statusDetails = useMemo(() => {
@@ -994,6 +1063,7 @@ export default function DashboardWorkspace() {
     <section className="cura-dashboard-builder">
 
       {/* HEADER */}
+
       <header className="cura-builder-header">
         <div className="cura-builder-heading-copy">
           <div className="cura-builder-eyebrow">
@@ -1031,6 +1101,7 @@ export default function DashboardWorkspace() {
       </header>
 
       {/* TOOLBAR */}
+
       <div className="cura-builder-toolbar">
         <div className="cura-builder-toolbar-left">
           <span className="cura-builder-widget-count">
@@ -1043,9 +1114,11 @@ export default function DashboardWorkspace() {
         </div>
 
         <div className="cura-builder-toolbar-right">
-          <span className="cura-builder-save-status">
+          <span
+            className={`cura-builder-save-status ${saveDetails.className}`}
+          >
             <i />
-            Layout auto-saved
+            {saveDetails.label}
           </span>
 
           <button
@@ -1059,6 +1132,7 @@ export default function DashboardWorkspace() {
       </div>
 
       {/* DASHBOARD GRID */}
+
       <div
         ref={gridRef}
         className={`cura-dashboard-widget-grid ${
@@ -1068,13 +1142,17 @@ export default function DashboardWorkspace() {
       >
         {visibleWidgets.map((widget, index) => (
           <Fragment key={widget.id}>
-            {/* Placeholder is a GRID SIBLING, not a child of the card. */}
+
+            {/* DROP PLACEHOLDER */}
+
             {dropIndex === index && dragPreview && (
               <WidgetDropSlot
                 item={dragPreview}
                 index={index}
               />
             )}
+
+            {/* WIDGET CARD */}
 
             <div
               className={`cura-widget-grid-item is-${
@@ -1090,12 +1168,14 @@ export default function DashboardWorkspace() {
                 isDropAfter={false}
                 onStartDrag={startWidgetDrag}
                 onRemove={removeWidget}
+                onSettings={handleWidgetSettings}
               />
             </div>
           </Fragment>
         ))}
 
         {/* END PLACEHOLDER */}
+
         {dropIndex === visibleWidgets.length &&
           dragPreview && (
             <WidgetDropSlot
@@ -1105,6 +1185,7 @@ export default function DashboardWorkspace() {
           )}
 
         {/* EMPTY DASHBOARD */}
+
         {visibleWidgets.length === 0 &&
           !dragPreview && (
             <div className="cura-dashboard-empty">
@@ -1130,6 +1211,7 @@ export default function DashboardWorkspace() {
       </div>
 
       {/* WIDGET LIBRARY */}
+
       <AddWidgetPanel
         open={addPanelOpen}
         readings={readings}
@@ -1138,10 +1220,24 @@ export default function DashboardWorkspace() {
         onStartDrag={startLibraryDrag}
       />
 
+      {/* WIDGET SETTINGS MODAL */}
+
+      {editingWidget && (
+        <WidgetSettingsModal
+          widget={editingWidget}
+          readings={readings}
+          onClose={() => setEditingWidget(null)}
+          onSave={handleSaveWidgetSettings}
+        />
+      )}
+
       {/* FLOATING DRAG GHOST */}
+
       <FloatingDragPreview
         dragPreview={dragPreview}
       />
     </section>
   );
 }
+export { DashboardWidget };
+export default DashboardWidget;

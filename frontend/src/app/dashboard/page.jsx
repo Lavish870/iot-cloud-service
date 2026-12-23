@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import CuraDashboardSidebar from "../../components/CuraDashboardSidebar";
-import DashboardWorkspace from "../../components/DashboardWorkspace";
+import DashboardWorkspaceManager from "../../components/DashboardWorkspaceManager";
 
 /* =========================================================
    TOPBAR ICONS
@@ -338,7 +338,7 @@ export default function DashboardOverview() {
         </header>
 
         {/* CUSTOMIZABLE DASHBOARD */}
-        <DashboardWorkspace />
+        <DashboardWorkspaceManager />
 
       </div>
 

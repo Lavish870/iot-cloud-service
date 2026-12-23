@@ -15,6 +15,7 @@ const cookieParser = require("cookie-parser");
 const { rateLimit } = require("express-rate-limit");
 
 const User = require("./models/user");
+const dashboardRoutes = require("./routes/dashboardRoutes");
 
 const app = express();
 const server = http.createServer(app);
@@ -281,6 +282,15 @@ function publicUser(user) {
     createdAt: user.createdAt,
   };
 }
+// --------------------------------------------------
+// DASHBOARD ROUTES
+// --------------------------------------------------
+
+app.use(
+  "/api/dashboards",
+  requireAuth,
+  dashboardRoutes
+);
 
 // --------------------------------------------------
 // MQTT telemetry configuration

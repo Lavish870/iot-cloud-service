@@ -3,291 +3,323 @@ const mongoose = require("mongoose");
 
 const Dashboard = require("../models/dashboard");
 
-function serializeDashboard(dashboard) {
-  return {
-    id: String(dashboard._id),
-    name: dashboard.name,
-    widgets: dashboard.widgets || [],
-    isDefault: dashboard.isDefault,
-    createdAt: dashboard.createdAt,
-    updatedAt: dashboard.updatedAt,
-  };
-}
+const router = express.Router();
 
-function isValidWidgets(widgets) {
+const MAX_WIDGETS = 60;
+const MAX_NAME_LENGTH = 60;
+
+// --------------------------------------------------
+// Validation
+// --------------------------------------------------
+
+function validateDashboardName(name) {
   return (
-    Array.isArray(widgets) &&
-    widgets.length <= 60 &&
-    widgets.every(
-      (widget) =>
-        widget &&
-        typeof widget === "object" &&
-        !Array.isArray(widget) &&
-        typeof widget.id === "string" &&
-        typeof widget.type === "string"
-    )
+    typeof name === "string" &&
+    name.trim().length >= 1 &&
+    name.trim().length <= MAX_NAME_LENGTH
   );
 }
 
-module.exports = function createDashboardRoutes(requireAuth) {
-  const router = express.Router();
+function validateWidgets(widgets) {
+  if (!Array.isArray(widgets)) {
+    return false;
+  }
 
-  /* GET ALL DASHBOARDS */
+  if (widgets.length > MAX_WIDGETS) {
+    return false;
+  }
 
-  router.get("/", requireAuth, async (req, res, next) => {
-    try {
-      const dashboards = await Dashboard.find({
-        owner: req.auth.userId,
-      }).sort({
-        isDefault: -1,
-        updatedAt: -1,
-      });
+  return widgets.every((widget) => {
+    return (
+      widget &&
+      typeof widget === "object" &&
+      !Array.isArray(widget) &&
+      typeof widget.id === "string" &&
+      widget.id.length > 0 &&
+      typeof widget.type === "string" &&
+      widget.type.length > 0
+    );
+  });
+}
 
-      return res.json({
-        success: true,
-        count: dashboards.length,
-        data: dashboards.map(serializeDashboard),
-      });
-    } catch (error) {
-      next(error);
-    }
+function sendError(res, status, message) {
+  return res.status(status).json({
+    success: false,
+    message,
+  });
+}
+
+// --------------------------------------------------
+// GET ALL DASHBOARDS
+// GET /api/dashboards
+// --------------------------------------------------
+
+router.get("/", async (req, res) => {
+  const dashboards = await Dashboard.find({
+    owner: req.auth.userId,
+  })
+    .sort({
+      isDefault: -1,
+      updatedAt: -1,
+    })
+    .lean();
+
+  return res.json({
+    success: true,
+    count: dashboards.length,
+    data: dashboards,
+  });
+});
+
+// --------------------------------------------------
+// CREATE DASHBOARD
+// POST /api/dashboards
+// --------------------------------------------------
+
+router.post("/", async (req, res) => {
+  const { name, widgets } = req.body;
+
+  if (!validateDashboardName(name)) {
+    return sendError(
+      res,
+      400,
+      "Dashboard name must contain 1–60 characters."
+    );
+  }
+
+  const dashboardWidgets =
+    widgets === undefined ? [] : widgets;
+
+  if (!validateWidgets(dashboardWidgets)) {
+    return sendError(
+      res,
+      400,
+      "Invalid widget configuration."
+    );
+  }
+
+  const existingCount = await Dashboard.countDocuments({
+    owner: req.auth.userId,
   });
 
-  /* CREATE DASHBOARD */
+  try {
+    const dashboard = await Dashboard.create({
+      owner: req.auth.userId,
+      name: name.trim(),
+      widgets: dashboardWidgets,
+      isDefault: existingCount === 0,
+    });
 
-  router.post("/", requireAuth, async (req, res, next) => {
-    try {
-      const name =
-        typeof req.body.name === "string"
-          ? req.body.name.trim()
-          : "";
-
-      const widgets = req.body.widgets;
-
-      if (!name || name.length > 60) {
-        return res.status(400).json({
-          success: false,
-          message: "Dashboard name must be 1–60 characters.",
-        });
-      }
-
-      if (!isValidWidgets(widgets)) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid widget configuration.",
-        });
-      }
-
-      const count = await Dashboard.countDocuments({
-        owner: req.auth.userId,
-      });
-
-      const dashboard = await Dashboard.create({
-        owner: req.auth.userId,
-        name,
-        widgets,
-        isDefault: count === 0,
-      });
-
-      return res.status(201).json({
-        success: true,
-        data: serializeDashboard(dashboard),
-      });
-    } catch (error) {
-      if (error.code === 11000) {
-        return res.status(409).json({
-          success: false,
-          message: "Dashboard name already exists.",
-        });
-      }
-
-      next(error);
+    return res.status(201).json({
+      success: true,
+      message: "Dashboard created successfully.",
+      data: dashboard,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return sendError(
+        res,
+        409,
+        "A dashboard with this name already exists."
+      );
     }
+
+    throw error;
+  }
+});
+
+// --------------------------------------------------
+// UPDATE DASHBOARD
+// PUT /api/dashboards/:dashboardId
+// --------------------------------------------------
+
+router.put("/:dashboardId", async (req, res) => {
+  const { dashboardId } = req.params;
+  const { name, widgets } = req.body;
+
+  if (!mongoose.isValidObjectId(dashboardId)) {
+    return sendError(res, 400, "Invalid dashboard ID.");
+  }
+
+  const updates = {};
+
+  if (name !== undefined) {
+    if (!validateDashboardName(name)) {
+      return sendError(
+        res,
+        400,
+        "Dashboard name must contain 1–60 characters."
+      );
+    }
+
+    updates.name = name.trim();
+  }
+
+  if (widgets !== undefined) {
+    if (!validateWidgets(widgets)) {
+      return sendError(
+        res,
+        400,
+        "Invalid widget configuration."
+      );
+    }
+
+    updates.widgets = widgets;
+  }
+
+  if (Object.keys(updates).length === 0) {
+    return sendError(
+      res,
+      400,
+      "No dashboard changes provided."
+    );
+  }
+
+  try {
+    const dashboard = await Dashboard.findOneAndUpdate(
+      {
+        _id: dashboardId,
+        owner: req.auth.userId,
+      },
+      {
+        $set: updates,
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    if (!dashboard) {
+      return sendError(
+        res,
+        404,
+        "Dashboard not found."
+      );
+    }
+
+    return res.json({
+      success: true,
+      message: "Dashboard saved successfully.",
+      data: dashboard,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return sendError(
+        res,
+        409,
+        "A dashboard with this name already exists."
+      );
+    }
+
+    throw error;
+  }
+});
+
+// --------------------------------------------------
+// SET DEFAULT DASHBOARD
+// PATCH /api/dashboards/:dashboardId/default
+// --------------------------------------------------
+
+router.patch(
+  "/:dashboardId/default",
+  async (req, res) => {
+    const { dashboardId } = req.params;
+    const owner = req.auth.userId;
+
+    if (!mongoose.isValidObjectId(dashboardId)) {
+      return sendError(
+        res,
+        400,
+        "Invalid dashboard ID."
+      );
+    }
+
+    const dashboard = await Dashboard.findOne({
+      _id: dashboardId,
+      owner,
+    });
+
+    if (!dashboard) {
+      return sendError(
+        res,
+        404,
+        "Dashboard not found."
+      );
+    }
+
+    await Dashboard.updateMany(
+      { owner },
+      { $set: { isDefault: false } }
+    );
+
+    dashboard.isDefault = true;
+    await dashboard.save();
+
+    return res.json({
+      success: true,
+      message: "Default dashboard updated.",
+      data: dashboard,
+    });
+  }
+);
+
+// --------------------------------------------------
+// DELETE DASHBOARD
+// DELETE /api/dashboards/:dashboardId
+// --------------------------------------------------
+
+router.delete("/:dashboardId", async (req, res) => {
+  const { dashboardId } = req.params;
+  const owner = req.auth.userId;
+
+  if (!mongoose.isValidObjectId(dashboardId)) {
+    return sendError(
+      res,
+      400,
+      "Invalid dashboard ID."
+    );
+  }
+
+  const dashboard = await Dashboard.findOne({
+    _id: dashboardId,
+    owner,
   });
 
-  /* SET DEFAULT DASHBOARD */
+  if (!dashboard) {
+    return sendError(
+      res,
+      404,
+      "Dashboard not found."
+    );
+  }
 
-  router.patch(
-    "/:dashboardId/default",
-    requireAuth,
-    async (req, res, next) => {
-      try {
-        const { dashboardId } = req.params;
+  const wasDefault = dashboard.isDefault;
 
-        if (!mongoose.isValidObjectId(dashboardId)) {
-          return res.status(400).json({
-            success: false,
-            message: "Invalid dashboard ID.",
-          });
-        }
+  await Dashboard.deleteOne({
+    _id: dashboardId,
+    owner,
+  });
 
-        const dashboard = await Dashboard.findOne({
-          _id: dashboardId,
-          owner: req.auth.userId,
-        });
+  // Select another dashboard as default if required.
+  if (wasDefault) {
+    const nextDashboard = await Dashboard.findOne({
+      owner,
+    }).sort({
+      updatedAt: -1,
+    });
 
-        if (!dashboard) {
-          return res.status(404).json({
-            success: false,
-            message: "Dashboard not found.",
-          });
-        }
-
-        await Dashboard.updateMany(
-          { owner: req.auth.userId },
-          { $set: { isDefault: false } }
-        );
-
-        dashboard.isDefault = true;
-        await dashboard.save();
-
-        return res.json({
-          success: true,
-          data: serializeDashboard(dashboard),
-        });
-      } catch (error) {
-        next(error);
-      }
+    if (nextDashboard) {
+      nextDashboard.isDefault = true;
+      await nextDashboard.save();
     }
-  );
+  }
 
-  /* UPDATE DASHBOARD */
+  return res.json({
+    success: true,
+    message: "Dashboard deleted successfully.",
+    deletedId: dashboardId,
+  });
+});
 
-  router.put(
-    "/:dashboardId",
-    requireAuth,
-    async (req, res, next) => {
-      try {
-        const { dashboardId } = req.params;
-
-        if (!mongoose.isValidObjectId(dashboardId)) {
-          return res.status(400).json({
-            success: false,
-            message: "Invalid dashboard ID.",
-          });
-        }
-
-        const dashboard = await Dashboard.findOne({
-          _id: dashboardId,
-          owner: req.auth.userId,
-        });
-
-        if (!dashboard) {
-          return res.status(404).json({
-            success: false,
-            message: "Dashboard not found.",
-          });
-        }
-
-        if (req.body.name !== undefined) {
-          const name =
-            typeof req.body.name === "string"
-              ? req.body.name.trim()
-              : "";
-
-          if (!name || name.length > 60) {
-            return res.status(400).json({
-              success: false,
-              message: "Invalid dashboard name.",
-            });
-          }
-
-          dashboard.name = name;
-        }
-
-        if (req.body.widgets !== undefined) {
-          if (!isValidWidgets(req.body.widgets)) {
-            return res.status(400).json({
-              success: false,
-              message: "Invalid widget configuration.",
-            });
-          }
-
-          dashboard.widgets = req.body.widgets;
-        }
-
-        await dashboard.save();
-
-        return res.json({
-          success: true,
-          data: serializeDashboard(dashboard),
-        });
-      } catch (error) {
-        if (error.code === 11000) {
-          return res.status(409).json({
-            success: false,
-            message: "Dashboard name already exists.",
-          });
-        }
-
-        next(error);
-      }
-    }
-  );
-
-  /* DELETE DASHBOARD */
-
-  router.delete(
-    "/:dashboardId",
-    requireAuth,
-    async (req, res, next) => {
-      try {
-        const { dashboardId } = req.params;
-
-        if (!mongoose.isValidObjectId(dashboardId)) {
-          return res.status(400).json({
-            success: false,
-            message: "Invalid dashboard ID.",
-          });
-        }
-
-        const dashboard = await Dashboard.findOne({
-          _id: dashboardId,
-          owner: req.auth.userId,
-        });
-
-        if (!dashboard) {
-          return res.status(404).json({
-            success: false,
-            message: "Dashboard not found.",
-          });
-        }
-
-        const count = await Dashboard.countDocuments({
-          owner: req.auth.userId,
-        });
-
-        if (count <= 1) {
-          return res.status(400).json({
-            success: false,
-            message: "At least one dashboard must remain.",
-          });
-        }
-
-        const wasDefault = dashboard.isDefault;
-
-        await dashboard.deleteOne();
-
-        if (wasDefault) {
-          const replacement = await Dashboard.findOne({
-            owner: req.auth.userId,
-          }).sort({ updatedAt: -1 });
-
-          if (replacement) {
-            replacement.isDefault = true;
-            await replacement.save();
-          }
-        }
-
-        return res.json({
-          success: true,
-          message: "Dashboard deleted successfully.",
-        });
-      } catch (error) {
-        next(error);
-      }
-    }
-  );
-
-  return router;
-};
+module.exports = router;

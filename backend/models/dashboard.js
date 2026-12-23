@@ -17,6 +17,7 @@ const dashboardSchema = new mongoose.Schema(
       maxlength: 60,
     },
 
+    // Complete widget configuration and display order.
     widgets: {
       type: [mongoose.Schema.Types.Mixed],
       default: [],
@@ -32,6 +33,7 @@ const dashboardSchema = new mongoose.Schema(
   }
 );
 
+// Dashboard names must be unique per user.
 dashboardSchema.index(
   { owner: 1, name: 1 },
   { unique: true }

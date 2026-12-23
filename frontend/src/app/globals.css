@@ -16809,3 +16809,375 @@ p {
     min-width: 540px;
   }
 }
+/* =========================================================
+   CURA MULTI DASHBOARD MANAGER
+========================================================= */
+
+.cura-dashboard-manager {
+  width: 100%;
+}
+
+.cura-dashboard-manager-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 15px 18px;
+  margin-bottom: 22px;
+  border: 1px solid rgba(255,255,255,.075);
+  border-radius: 13px;
+  background: #151519;
+}
+
+.cura-dashboard-manager-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 190px;
+}
+
+.cura-manager-eyebrow {
+  color: #85858e;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+
+.cura-dashboard-manager-info select {
+  max-width: 270px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #f5f5f5;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cura-dashboard-manager-info select option {
+  background: #18181c;
+  color: #fff;
+}
+
+.cura-dashboard-manager-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.cura-dashboard-manager-actions button {
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 8px;
+  background: #202025;
+  color: #d8d8dc;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.cura-dashboard-manager-actions button:hover:not(:disabled) {
+  border-color: rgba(255,79,0,.5);
+  color: white;
+  transform: translateY(-1px);
+}
+
+.cura-dashboard-manager-actions button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+.cura-dashboard-manager-actions .cura-manager-create {
+  border-color: #ff4f00;
+  background: #ff4f00;
+  color: white;
+}
+
+.cura-dashboard-manager-actions .cura-manager-create:hover:not(:disabled) {
+  background: #ff6725;
+  border-color: #ff6725;
+}
+
+.cura-dashboard-manager-actions .cura-manager-delete:hover:not(:disabled) {
+  border-color: rgba(255,80,80,.65);
+  color: #ff8888;
+}
+
+.cura-manager-save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: 5px;
+  color: #8e8e98;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.cura-manager-save-state i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #47c98b;
+}
+
+.cura-manager-save-state.is-saving i {
+  background: #f0b44d;
+  box-shadow: 0 0 9px rgba(240,180,77,.5);
+}
+
+.cura-manager-save-state.is-error i {
+  background: #ff5b5b;
+}
+
+.cura-manager-notice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 10px 13px;
+  border: 1px solid rgba(255,85,85,.2);
+  border-radius: 8px;
+  background: rgba(255,85,85,.07);
+  color: #ff9999;
+  font-size: 12px;
+}
+
+.cura-manager-notice button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.cura-dashboard-manager-loading {
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: #a1a1aa;
+}
+
+.cura-manager-loader {
+  width: 27px;
+  height: 27px;
+  border: 2px solid rgba(255,255,255,.12);
+  border-top-color: #ff4f00;
+  border-radius: 50%;
+  animation: cura-manager-spin .75s linear infinite;
+}
+
+@keyframes cura-manager-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* =========================================================
+   WIDGET SETTINGS BUTTON
+========================================================= */
+
+.cura-widget-settings {
+  width: 29px;
+  height: 29px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #8d8d98;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.cura-widget-settings:hover {
+  border-color: rgba(255,79,0,.28);
+  background: rgba(255,79,0,.1);
+  color: #ff7137;
+}
+
+/* =========================================================
+   CONFIGURATION MODALS
+========================================================= */
+
+.cura-config-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0,0,0,.72);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+}
+
+.cura-config-modal {
+  width: min(100%, 470px);
+  max-height: min(90vh, 720px);
+  overflow-y: auto;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 15px;
+  background: #19191e;
+  box-shadow: 0 24px 80px rgba(0,0,0,.55);
+}
+
+.cura-config-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 23px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+
+.cura-config-header span {
+  color: #ff753e;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+
+.cura-config-header h2 {
+  margin: 7px 0 4px;
+  color: #f7f7f8;
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.cura-config-header p {
+  margin: 0;
+  color: #93939e;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.cura-config-header > button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 7px;
+  background: #24242a;
+  color: #aaaab3;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.cura-config-body {
+  display: grid;
+  gap: 17px;
+  padding: 22px 23px;
+}
+
+.cura-config-body label {
+  display: grid;
+  gap: 8px;
+  color: #d5d5da;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.cura-config-body input,
+.cura-config-body select {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  outline: none;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 8px;
+  background: #111115;
+  color: #f5f5f5;
+  font: inherit;
+  font-size: 12px;
+}
+
+.cura-config-body input:focus,
+.cura-config-body select:focus {
+  border-color: rgba(255,79,0,.65);
+  box-shadow: 0 0 0 3px rgba(255,79,0,.08);
+}
+
+.cura-config-body select option {
+  background: #19191e;
+  color: white;
+}
+
+.cura-config-divider {
+  height: 1px;
+  background: rgba(255,255,255,.08);
+}
+
+.cura-config-section-title {
+  color: #ff753e;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.cura-config-hint {
+  margin: 0;
+  color: #a1a1aa;
+  font-size: 11px;
+}
+
+.cura-config-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 15px 23px;
+  border-top: 1px solid rgba(255,255,255,.07);
+}
+
+.cura-config-footer button {
+  min-height: 39px;
+  padding: 0 15px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cura-config-cancel {
+  border: 1px solid rgba(255,255,255,.1);
+  background: #24242a;
+  color: #ccc;
+}
+
+.cura-config-save {
+  border: 1px solid #ff4f00;
+  background: #ff4f00;
+  color: white;
+}
+
+.cura-config-save:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 700px) {
+  .cura-dashboard-manager-bar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .cura-dashboard-manager-actions {
+    justify-content: flex-start;
+  }
+
+  .cura-manager-save-state {
+    width: 100%;
+    margin-bottom: 3px;
+  }
+
+  .cura-dashboard-manager-info select {
+    max-width: 100%;
+  }
+}
