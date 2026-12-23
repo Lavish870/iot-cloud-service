@@ -1,4 +1,5 @@
 const path = require("path");
+const http = require("http");
 
 require("dotenv").config({
   path: path.join(__dirname, ".env"),
@@ -16,6 +17,7 @@ const { rateLimit } = require("express-rate-limit");
 const User = require("./models/user");
 
 const app = express();
+const server = http.createServer(app);
 
 const PORT = Number(process.env.PORT) || 5000;
 
@@ -29,15 +31,16 @@ const {
   MQTT_PASSWORD,
 } = process.env;
 
-/* =========================================================
-   CONFIGURATION
-========================================================= */
+// --------------------------------------------------
+// Configuration
+// --------------------------------------------------
+
+const isProduction = NODE_ENV === "production";
 
 const AUTH_COOKIE = "cura_auth";
 const TOKEN_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 
 const DEVICE_OFFLINE_AFTER_MS = 30 * 1000;
-
 const MQTT_TOPIC = "cura/devices/+/telemetry";
 
 const FRONTEND_ORIGINS = (
@@ -46,8 +49,6 @@ const FRONTEND_ORIGINS = (
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
-
-const isProduction = NODE_ENV === "production";
 
 if (!MONGODB_URI) {
   console.error("[CURA] MONGODB_URI is missing in backend/.env");
@@ -59,15 +60,231 @@ if (
   Buffer.byteLength(AUTH_TOKEN_SECRET) < 32
 ) {
   console.error(
-    "[CURA] AUTH_TOKEN_SECRET must be at least 32 bytes. Generate a secure secret."
+    "[CURA] AUTH_TOKEN_SECRET must be at least 32 bytes."
   );
-
   process.exit(1);
 }
 
-/* =========================================================
-   SUPPORTED TELEMETRY FIELDS
-========================================================= */
+// --------------------------------------------------
+// Middleware
+// --------------------------------------------------
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || FRONTEND_ORIGINS.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Origin not allowed by CORS"));
+    },
+    credentials: true,
+  })
+);
+
+app.use(express.json({ limit: "100kb" }));
+app.use(cookieParser());
+
+// Validate origin for authentication write requests.
+
+app.use("/api/auth", (req, res, next) => {
+  const writeMethods = ["POST", "PUT", "PATCH", "DELETE"];
+  const origin = req.get("origin");
+
+  if (
+    writeMethods.includes(req.method) &&
+    origin &&
+    !FRONTEND_ORIGINS.includes(origin)
+  ) {
+    return res.status(403).json({
+      success: false,
+      message: "Request origin is not allowed.",
+    });
+  }
+
+  next();
+});
+
+// --------------------------------------------------
+// Authentication configuration
+// --------------------------------------------------
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many attempts. Please try again after 15 minutes.",
+  },
+});
+
+const cookieOptions = {
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: "lax",
+  maxAge: TOKEN_MAX_AGE,
+  path: "/",
+};
+
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const commonPasswords = [
+  "password",
+  "passw0rd",
+  "123456",
+  "12345678",
+  "123123",
+  "654321",
+  "111111",
+  "000000",
+  "qwerty",
+  "qwertyuiop",
+  "letmein",
+  "admin",
+  "welcome",
+  "iloveyou",
+  "monkey",
+  "dragon",
+  "abc123",
+  "sunshine",
+  "princess",
+  "login",
+  "master",
+  "hello",
+  "freedom",
+  "shadow",
+  "superman",
+  "batman",
+  "secret",
+];
+
+function isCommonPassword(password) {
+  const leetMap = {
+    0: "o",
+    1: "i",
+    3: "e",
+    4: "a",
+    5: "s",
+    7: "t",
+    "@": "a",
+    $: "s",
+    "!": "i",
+  };
+
+  const lower = password.toLowerCase();
+
+  const plain = lower
+    .replace(/[013457@$!]/g, (character) => leetMap[character])
+    .replace(/[^a-z]/g, "");
+
+  return commonPasswords.some(
+    (word) =>
+      word.length >= password.length * 0.5 &&
+      (lower.includes(word) || (plain && plain.includes(word)))
+  );
+}
+
+// --------------------------------------------------
+// JWT helpers
+// --------------------------------------------------
+
+function createAuthToken(userId) {
+  return jwt.sign({}, AUTH_TOKEN_SECRET, {
+    subject: String(userId),
+    issuer: "cura-api",
+    expiresIn: "7d",
+  });
+}
+
+function setAuthCookie(res, userId) {
+  const token = createAuthToken(userId);
+
+  res.cookie(AUTH_COOKIE, token, cookieOptions);
+}
+
+function clearAuthCookie(res) {
+  res.clearCookie(AUTH_COOKIE, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: "lax",
+    path: "/",
+  });
+}
+
+// --------------------------------------------------
+// Authentication middleware
+// --------------------------------------------------
+
+async function requireAuth(req, res, next) {
+  const token = req.cookies?.[AUTH_COOKIE];
+
+  if (!token) {
+    return res.status(401).json({
+      success: false,
+      message: "Authentication required. Please sign in.",
+    });
+  }
+
+  let decoded;
+
+  try {
+    decoded = jwt.verify(token, AUTH_TOKEN_SECRET, {
+      issuer: "cura-api",
+      algorithms: ["HS256"],
+    });
+
+    if (
+      !decoded ||
+      typeof decoded.sub !== "string" ||
+      !mongoose.isValidObjectId(decoded.sub)
+    ) {
+      throw new Error("Invalid token subject");
+    }
+  } catch (error) {
+    clearAuthCookie(res);
+
+    return res.status(401).json({
+      success: false,
+      message: "Invalid or expired session. Please sign in again.",
+    });
+  }
+
+  try {
+    const user = await User.findById(decoded.sub);
+
+    if (!user) {
+      clearAuthCookie(res);
+
+      return res.status(401).json({
+        success: false,
+        message: "User account no longer exists.",
+      });
+    }
+
+    req.user = user;
+    req.auth = {
+      userId: String(user._id),
+    };
+
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+}
+
+function publicUser(user) {
+  return {
+    id: String(user._id),
+    email: user.email,
+    createdAt: user.createdAt,
+  };
+}
+
+// --------------------------------------------------
+// MQTT telemetry configuration
+// --------------------------------------------------
 
 const SENSOR_FIELD_ALIASES = {
   temperature_c: [
@@ -128,280 +345,13 @@ const SENSOR_FIELD_ALIASES = {
   ],
 };
 
-/* =========================================================
-   MIDDLEWARE
-========================================================= */
-
-app.use(
-  cors({
-    origin(origin, callback) {
-      if (!origin || FRONTEND_ORIGINS.includes(origin)) {
-        return callback(null, true);
-      }
-
-      return callback(
-        new Error("Origin not allowed by CORS")
-      );
-    },
-
-    credentials: true,
-  })
-);
-
-app.use(express.json({ limit: "10kb" }));
-app.use(cookieParser());
-
-/* =========================================================
-   AUTH WRITE REQUEST ORIGIN CHECK
-========================================================= */
-
-app.use("/api/auth", (req, res, next) => {
-  const modifyingMethods = [
-    "POST",
-    "PUT",
-    "PATCH",
-    "DELETE",
-  ];
-
-  const origin = req.get("origin");
-
-  if (
-    modifyingMethods.includes(req.method) &&
-    origin &&
-    !FRONTEND_ORIGINS.includes(origin)
-  ) {
-    return res.status(403).json({
-      success: false,
-      message: "Request origin is not allowed.",
-    });
-  }
-
-  next();
-});
-
-/* =========================================================
-   AUTH CONFIGURATION
-========================================================= */
-
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
-
-  message: {
-    success: false,
-    message:
-      "Too many attempts. Please try again after 15 minutes.",
-  },
-});
-
-const cookieOptions = {
-  httpOnly: true,
-  secure: isProduction,
-  sameSite: "lax",
-  maxAge: TOKEN_MAX_AGE,
-  path: "/",
-};
-
-const emailPattern =
-  /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-const commonPasswords = [
-  "password",
-  "passw0rd",
-  "123456",
-  "12345678",
-  "123123",
-  "654321",
-  "111111",
-  "000000",
-  "qwerty",
-  "qwertyuiop",
-  "letmein",
-  "admin",
-  "welcome",
-  "iloveyou",
-  "monkey",
-  "dragon",
-  "abc123",
-  "sunshine",
-  "princess",
-  "login",
-  "master",
-  "hello",
-  "freedom",
-  "shadow",
-  "superman",
-  "batman",
-  "secret",
-];
-
-function isCommonPassword(password) {
-  const lower = password.toLowerCase();
-
-  const leetMap = {
-    0: "o",
-    1: "i",
-    3: "e",
-    4: "a",
-    5: "s",
-    7: "t",
-    "@": "a",
-    $: "s",
-    "!": "i",
-  };
-
-  const plain = lower
-    .replace(/[013457@$!]/g, (character) => leetMap[character])
-    .replace(/[^a-z]/g, "");
-
-  return commonPasswords.some(
-    (word) =>
-      word.length >= password.length * 0.5 &&
-      (
-        lower.includes(word) ||
-        (plain && plain.includes(word))
-      )
-  );
-}
-
-/* =========================================================
-   JWT CONFIGURATION
-========================================================= */
-
-function createAuthToken(userId) {
-  return jwt.sign(
-    {},
-    AUTH_TOKEN_SECRET,
-    {
-      subject: String(userId),
-      issuer: "cura-api",
-      expiresIn: "7d",
-    }
-  );
-}
-
-function setAuthCookie(res, userId) {
-  const token = createAuthToken(userId);
-
-  res.cookie(
-    AUTH_COOKIE,
-    token,
-    cookieOptions
-  );
-}
-
-function clearAuthCookie(res) {
-  res.clearCookie(AUTH_COOKIE, {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
-    path: "/",
-  });
-}
-
-/* =========================================================
-   JWT AUTHENTICATION
-========================================================= */
-
-async function requireAuth(req, res, next) {
-  const token = req.cookies?.[AUTH_COOKIE];
-
-  if (!token) {
-    return res.status(401).json({
-      success: false,
-      message:
-        "Authentication required. Please sign in.",
-    });
-  }
-
-  let decoded;
-
-  try {
-    decoded = jwt.verify(
-      token,
-      AUTH_TOKEN_SECRET,
-      {
-        issuer: "cura-api",
-        algorithms: ["HS256"],
-      }
-    );
-
-    if (
-      !decoded ||
-      typeof decoded.sub !== "string" ||
-      !mongoose.isValidObjectId(decoded.sub)
-    ) {
-      throw new Error("Invalid token subject.");
-    }
-  } catch (error) {
-    clearAuthCookie(res);
-
-    return res.status(401).json({
-      success: false,
-      message:
-        "Invalid or expired session. Please sign in again.",
-    });
-  }
-
-  try {
-    const user = await User.findById(decoded.sub);
-
-    if (!user) {
-      clearAuthCookie(res);
-
-      return res.status(401).json({
-        success: false,
-        message: "User account no longer exists.",
-      });
-    }
-
-    req.user = user;
-
-    req.auth = {
-      userId: String(user._id),
-    };
-
-    return next();
-  } catch (error) {
-    return next(error);
-  }
-}
-
-function publicUser(user) {
-  return {
-    id: String(user._id),
-    email: user.email,
-    createdAt: user.createdAt,
-  };
-}
-
-/* =========================================================
-   MQTT CLIENT
-========================================================= */
-
 let mqttClient = null;
 
 const latestReadings = new Map();
 
-/* =========================================================
-   TELEMETRY NORMALIZATION
-
-   Supports:
-   - temperature_c
-   - humidity_percent
-   - pressure_hpa
-   - voltage_v
-   - air_quality_ppm
-   - light_lux
-   - soil_moisture_percent
-   - health_score
-   - battery_percent
-   - signal_strength_dbm
-
-   Also supports aliases and nested readings objects.
-========================================================= */
+// --------------------------------------------------
+// Telemetry normalization
+// --------------------------------------------------
 
 function normalizeSensorFields(data) {
   const nestedReadings =
@@ -418,25 +368,21 @@ function normalizeSensorFields(data) {
 
   const normalized = {};
 
-  for (
-    const [canonicalKey, aliases]
-    of Object.entries(SENSOR_FIELD_ALIASES)
-  ) {
-    for (const alias of aliases) {
-      const value = source[alias];
+  for (const [canonicalKey, aliases] of Object.entries(
+    SENSOR_FIELD_ALIASES
+  )) {
+    const matchedAlias = aliases.find(
+      (alias) =>
+        typeof source[alias] === "number" &&
+        Number.isFinite(source[alias])
+    );
 
-      if (
-        typeof value === "number" &&
-        Number.isFinite(value)
-      ) {
-        normalized[canonicalKey] = value;
-        break;
-      }
+    if (matchedAlias) {
+      normalized[canonicalKey] = source[matchedAlias];
     }
   }
 
-  // Optional generic key/value telemetry format.
-  // Example: { metric_key: "temperature_c", value: 25.5 }
+  // Generic metric format support.
 
   if (
     typeof source.metric_key === "string" &&
@@ -445,10 +391,9 @@ function normalizeSensorFields(data) {
   ) {
     const requestedKey = source.metric_key.trim();
 
-    for (
-      const [canonicalKey, aliases]
-      of Object.entries(SENSOR_FIELD_ALIASES)
-    ) {
+    for (const [canonicalKey, aliases] of Object.entries(
+      SENSOR_FIELD_ALIASES
+    )) {
       if (
         canonicalKey === requestedKey ||
         aliases.includes(requestedKey)
@@ -462,35 +407,18 @@ function normalizeSensorFields(data) {
   return normalized;
 }
 
-/* =========================================================
-   SENSOR IDENTITY
-
-   One physical device can publish multiple sensor identities.
-   Example:
-   esp8266-001::DHT11
-   esp8266-001::BMP280
-========================================================= */
-
-function createReadingIdentity(deviceId, sensorIdentity) {
-  return `${deviceId}::${sensorIdentity}`;
-}
-
-/* =========================================================
-   CONNECTION STATUS
-
-   A sensor is considered connected when its latest MQTT
-   heartbeat/telemetry was received within 30 seconds.
-========================================================= */
+// --------------------------------------------------
+// Device connection status
+// --------------------------------------------------
 
 function addConnectionStatus(reading, now = Date.now()) {
-  const timestamp = Date.parse(reading.received_at);
+  const receivedAt = Date.parse(reading.received_at);
 
-  const ageMs = Number.isFinite(timestamp)
-    ? Math.max(0, now - timestamp)
+  const ageMs = Number.isFinite(receivedAt)
+    ? Math.max(0, now - receivedAt)
     : Number.POSITIVE_INFINITY;
 
-  const isConnected =
-    ageMs <= DEVICE_OFFLINE_AFTER_MS;
+  const isConnected = ageMs <= DEVICE_OFFLINE_AFTER_MS;
 
   return {
     ...reading,
@@ -507,9 +435,9 @@ function addConnectionStatus(reading, now = Date.now()) {
   };
 }
 
-/* =========================================================
-   MQTT TELEMETRY PROCESSOR
-========================================================= */
+// --------------------------------------------------
+// MQTT telemetry processor
+// --------------------------------------------------
 
 function processTelemetry(topic, message) {
   const data = JSON.parse(message.toString());
@@ -541,10 +469,7 @@ function processTelemetry(topic, message) {
     topicDeviceId || payloadDeviceId
   ).trim();
 
-  if (
-    !deviceId ||
-    deviceId.length > 128
-  ) {
+  if (!deviceId || deviceId.length > 128) {
     console.warn("[MQTT] Missing or invalid device ID.");
     return;
   }
@@ -555,7 +480,7 @@ function processTelemetry(topic, message) {
     topicDeviceId !== payloadDeviceId
   ) {
     console.warn(
-      `[MQTT] Payload device ID mismatch. Topic ID "${topicDeviceId}" will be used.`
+      `[MQTT] Device ID mismatch. Using topic ID "${topicDeviceId}".`
     );
   }
 
@@ -580,25 +505,17 @@ function processTelemetry(topic, message) {
 
   const sensorValues = normalizeSensorFields(data);
 
-  const hasNumericReading =
-    Object.keys(sensorValues).length > 0;
-
-  if (!hasNumericReading) {
+  if (Object.keys(sensorValues).length === 0) {
     console.warn(
-      `[MQTT] No supported numeric telemetry found for ${deviceId}/${sensorName}.`
+      `[MQTT] No supported numeric telemetry for ${deviceId}/${sensorName}.`
     );
-
     return;
   }
 
-  const readingId = createReadingIdentity(
-    deviceId,
-    sensorIdentity
-  );
+  const readingId = `${deviceId}::${sensorIdentity}`;
 
   const reading = {
     reading_id: readingId,
-
     device_id: deviceId,
 
     device_name:
@@ -617,47 +534,38 @@ function processTelemetry(topic, message) {
 
   latestReadings.set(readingId, reading);
 
-  console.log("\n========== CURA TELEMETRY ==========");
-  console.log("Device:", deviceId);
-  console.log("Sensor:", sensorName);
-  console.log("Reading ID:", readingId);
-  console.log("Measurements:", sensorValues);
-  console.log("Received:", reading.received_at);
-  console.log("====================================\n");
+  console.log("[MQTT] Telemetry received", {
+    device: deviceId,
+    sensor: sensorName,
+    measurements: sensorValues,
+  });
 }
 
-/* =========================================================
-   START MQTT
-========================================================= */
+// --------------------------------------------------
+// MQTT subscriber
+// NOTE: Aedes broker runs separately in broker.js
+// --------------------------------------------------
 
 function startMqtt() {
-  if (
-    !MQTT_URL ||
-    !MQTT_USERNAME ||
-    !MQTT_PASSWORD
-  ) {
+  if (!MQTT_URL || !MQTT_USERNAME || !MQTT_PASSWORD) {
     console.warn(
-      "[MQTT] Configuration missing. MQTT is disabled; authentication will still run."
+      "[MQTT] Missing configuration. Telemetry subscriber is disabled."
     );
-
     return;
   }
 
-  mqttClient = mqtt.connect(
-    MQTT_URL,
-    {
-      username: MQTT_USERNAME,
-      password: MQTT_PASSWORD,
+  mqttClient = mqtt.connect(MQTT_URL, {
+    username: MQTT_USERNAME,
+    password: MQTT_PASSWORD,
 
-      clientId: `cura-backend-${process.pid}`,
+    clientId: `cura-backend-${process.pid}`,
 
-      reconnectPeriod: 3000,
-      connectTimeout: 10000,
-    }
-  );
+    reconnectPeriod: 3000,
+    connectTimeout: 10000,
+  });
 
   mqttClient.on("connect", () => {
-    console.log("[MQTT] Connected to Mosquitto!");
+    console.log("[MQTT] Connected to broker.");
 
     mqttClient.subscribe(
       MQTT_TOPIC,
@@ -668,14 +576,10 @@ function startMqtt() {
             "[MQTT] Subscribe failed:",
             error.message
           );
-
           return;
         }
 
-        console.log(
-          "[MQTT] Subscribed to:",
-          MQTT_TOPIC
-        );
+        console.log(`[MQTT] Subscribed to ${MQTT_TOPIC}`);
       }
     );
   });
@@ -692,10 +596,7 @@ function startMqtt() {
   });
 
   mqttClient.on("error", (error) => {
-    console.error(
-      "[MQTT] Error:",
-      error.message
-    );
+    console.error("[MQTT] Error:", error.message);
   });
 
   mqttClient.on("reconnect", () => {
@@ -703,15 +604,21 @@ function startMqtt() {
   });
 
   mqttClient.on("offline", () => {
-    console.warn("[MQTT] Client is offline.");
+    console.warn("[MQTT] Subscriber is offline.");
   });
 }
 
-/* =========================================================
-   HEALTH CHECK
-========================================================= */
+// --------------------------------------------------
+// Health check
+// --------------------------------------------------
 
 app.get("/api/health", (req, res) => {
+  const onlineCount = Array.from(
+    latestReadings.values()
+  ).filter(
+    (reading) => addConnectionStatus(reading).is_connected
+  ).length;
+
   res.json({
     status: "running",
 
@@ -719,22 +626,18 @@ app.get("/api/health", (req, res) => {
       mongoose.connection.readyState === 1,
 
     mqtt_connected:
-      mqttClient ? mqttClient.connected : false,
+      Boolean(mqttClient?.connected),
 
-    connected_sensors: Array.from(
-      latestReadings.values()
-    ).filter(
-      (reading) => addConnectionStatus(reading).is_connected
-    ).length,
+    connected_sensors: onlineCount,
 
     offline_after_seconds:
       DEVICE_OFFLINE_AFTER_MS / 1000,
   });
 });
 
-/* =========================================================
-   SIGN UP
-========================================================= */
+// --------------------------------------------------
+// Signup
+// --------------------------------------------------
 
 app.post(
   "/api/auth/signup",
@@ -742,12 +645,12 @@ app.post(
   async (req, res, next) => {
     try {
       const email =
-        typeof req.body.email === "string"
+        typeof req.body?.email === "string"
           ? req.body.email.trim().toLowerCase()
           : "";
 
       const password =
-        typeof req.body.password === "string"
+        typeof req.body?.password === "string"
           ? req.body.password
           : "";
 
@@ -771,26 +674,21 @@ app.post(
       if (password.length < 8) {
         return res.status(400).json({
           success: false,
-          message:
-            "Password must contain at least 8 characters.",
+          message: "Password must contain at least 8 characters.",
         });
       }
 
-      if (
-        Buffer.byteLength(password, "utf8") > 72
-      ) {
+      if (Buffer.byteLength(password, "utf8") > 72) {
         return res.status(400).json({
           success: false,
-          message:
-            "Password is too long. Maximum size is 72 UTF-8 bytes.",
+          message: "Password is too long. Maximum size is 72 UTF-8 bytes.",
         });
       }
 
       if (isCommonPassword(password)) {
         return res.status(400).json({
           success: false,
-          message:
-            "Please choose a less common password.",
+          message: "Please choose a less common password.",
         });
       }
 
@@ -801,8 +699,7 @@ app.post(
       if (existingUser) {
         return res.status(409).json({
           success: false,
-          message:
-            "An account with this email already exists.",
+          message: "An account with this email already exists.",
         });
       }
 
@@ -827,19 +724,18 @@ app.post(
       if (error.code === 11000) {
         return res.status(409).json({
           success: false,
-          message:
-            "An account with this email already exists.",
+          message: "An account with this email already exists.",
         });
       }
 
-      next(error);
+      return next(error);
     }
   }
 );
 
-/* =========================================================
-   SIGN IN
-========================================================= */
+// --------------------------------------------------
+// Signin
+// --------------------------------------------------
 
 app.post(
   "/api/auth/signin",
@@ -847,12 +743,12 @@ app.post(
   async (req, res, next) => {
     try {
       const email =
-        typeof req.body.email === "string"
+        typeof req.body?.email === "string"
           ? req.body.email.trim().toLowerCase()
           : "";
 
       const password =
-        typeof req.body.password === "string"
+        typeof req.body?.password === "string"
           ? req.body.password
           : "";
 
@@ -904,14 +800,14 @@ app.post(
         user: publicUser(user),
       });
     } catch (error) {
-      next(error);
+      return next(error);
     }
   }
 );
 
-/* =========================================================
-   CURRENT USER
-========================================================= */
+// --------------------------------------------------
+// Current user
+// --------------------------------------------------
 
 app.get("/api/auth/me", requireAuth, (req, res) => {
   return res.json({
@@ -920,9 +816,9 @@ app.get("/api/auth/me", requireAuth, (req, res) => {
   });
 });
 
-/* =========================================================
-   SIGN OUT
-========================================================= */
+// --------------------------------------------------
+// Logout
+// --------------------------------------------------
 
 app.post("/api/auth/logout", (req, res) => {
   clearAuthCookie(res);
@@ -933,11 +829,11 @@ app.post("/api/auth/logout", (req, res) => {
   });
 });
 
-/* =========================================================
-   PROTECTED SENSOR ROUTES
-========================================================= */
+// --------------------------------------------------
+// Protected sensor routes
+// --------------------------------------------------
 
-// Return latest reading for every known sensor identity.
+// Get latest readings from all sensors.
 
 app.get(
   "/api/readings",
@@ -955,9 +851,6 @@ app.get(
       (reading) => reading.is_connected
     ).length;
 
-    const offlineCount =
-      data.length - connectedCount;
-
     return res.json({
       success: true,
 
@@ -965,7 +858,7 @@ app.get(
 
       connected_count: connectedCount,
 
-      offline_count: offlineCount,
+      offline_count: data.length - connectedCount,
 
       offline_after_seconds:
         DEVICE_OFFLINE_AFTER_MS / 1000,
@@ -977,8 +870,7 @@ app.get(
   }
 );
 
-// Return all sensor identities for one physical device,
-// or one exact reading identity if supplied.
+// Get readings for a specific device or reading ID.
 
 app.get(
   "/api/readings/:deviceId",
@@ -986,8 +878,9 @@ app.get(
   (req, res) => {
     const requestedId = req.params.deviceId;
 
-    const directReading =
-      latestReadings.get(requestedId);
+    const directReading = latestReadings.get(
+      requestedId
+    );
 
     const matches = directReading
       ? [directReading]
@@ -1014,43 +907,47 @@ app.get(
 
       count: data.length,
 
-      data: data.length === 1 ? data[0] : data,
+      data: data.length === 1
+        ? data[0]
+        : data,
     });
   }
 );
 
-/* =========================================================
-   ERROR HANDLER
-========================================================= */
+// --------------------------------------------------
+// Error handler
+// --------------------------------------------------
 
 app.use((error, req, res, next) => {
-  console.error(
-    "[CURA API ERROR]",
-    error.message
-  );
+  console.error("[CURA API ERROR]", error.message);
 
   if (res.headersSent) {
     return next(error);
   }
 
-  return res.status(500).json({
+  const statusCode =
+    error.message === "Origin not allowed by CORS"
+      ? 403
+      : 500;
+
+  return res.status(statusCode).json({
     success: false,
-    message: "Internal server error.",
+    message:
+      statusCode === 403
+        ? "Request origin is not allowed."
+        : "Internal server error.",
   });
 });
 
-/* =========================================================
-   START SERVER
-========================================================= */
+// --------------------------------------------------
+// Start server
+// --------------------------------------------------
 
 async function startServer() {
   try {
-    await mongoose.connect(
-      MONGODB_URI,
-      {
-        serverSelectionTimeoutMS: 10000,
-      }
-    );
+    await mongoose.connect(MONGODB_URI, {
+      serverSelectionTimeoutMS: 10000,
+    });
 
     console.log(
       "[DATABASE] MongoDB connected successfully."
@@ -1063,27 +960,18 @@ async function startServer() {
       );
     });
 
+    // MQTT subscriber only. Broker is started separately.
     startMqtt();
 
-    app.listen(
-      PORT,
-      "0.0.0.0",
-      () => {
-        console.log(
-          `[CURA] Backend running on port ${PORT}`
-        );
+    server.listen(PORT, "0.0.0.0", () => {
+      console.log(`[CURA] API running on port ${PORT}`);
 
-        console.log(
-          "[CURA] Authentication API is ready."
-        );
-
-        console.log(
-          `[CURA] Sensor offline threshold: ${
-            DEVICE_OFFLINE_AFTER_MS / 1000
-          } seconds`
-        );
-      }
-    );
+      console.log(
+        `[CURA] Sensor offline threshold: ${
+          DEVICE_OFFLINE_AFTER_MS / 1000
+        } seconds`
+      );
+    });
   } catch (error) {
     console.error(
       "[CURA] Backend startup failed:",
@@ -1093,5 +981,39 @@ async function startServer() {
     process.exit(1);
   }
 }
+
+// --------------------------------------------------
+// Graceful shutdown
+// --------------------------------------------------
+
+async function shutdown(signal) {
+  console.log(
+    `[CURA] ${signal} received. Shutting down...`
+  );
+
+  if (mqttClient) {
+    mqttClient.end(true);
+  }
+
+  server.close(async () => {
+    try {
+      await mongoose.disconnect();
+
+      console.log("[CURA] Shutdown complete.");
+
+      process.exit(0);
+    } catch (error) {
+      console.error(
+        "[CURA] Shutdown error:",
+        error.message
+      );
+
+      process.exit(1);
+    }
+  });
+}
+
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
 
 startServer();
