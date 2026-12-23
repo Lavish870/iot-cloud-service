@@ -1,469 +1,521 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
-const workspaceOptions = [
-  { value: "plant-alpha", label: "Plant Alpha — North" },
-  { value: "warehouse-b", label: "Warehouse B — Logistics" },
-  { value: "greenhouse", label: "Greenhouse Hub — East" },
+/* =========================================================
+   NAVIGATION
+========================================================= */
+
+const navigationGroups = [
+  {
+    heading: "PLATFORM",
+    items: [
+      {
+        label: "Overview",
+        icon: "layout-dashboard",
+        description: "Custom dashboard workspace",
+      },
+      {
+        label: "AI Anomaly Detection",
+        icon: "brain-circuit",
+        description: "Intelligent sensor monitoring",
+      },
+      {
+        label: "OTA Updates",
+        icon: "cloud-upload",
+        description: "Firmware and device updates",
+      },
+      {
+        label: "API Key Management",
+        icon: "key-round",
+        description: "Manage API credentials",
+      },
+    ],
+  },
 ];
 
-const mainNavigation = [
-  { label: "Overview", icon: "dashboard" },
-  { label: "Devices", icon: "router" },
-  { label: "Live Monitoring", icon: "monitoring" },
-  { label: "Analytics", icon: "analytics" },
-  { label: "Alerts", icon: "notifications", count: 7 },
-  { label: "Automations", icon: "bolt" },
-  { label: "Integrations", icon: "hub" },
+const settingsItems = [
+  {
+    label: "Team & Access",
+    icon: "users-round",
+    description: "Manage workspace members",
+  },
+  {
+    label: "Settings",
+    icon: "settings-2",
+    description: "Workspace preferences",
+  },
 ];
 
-const settingsNavigation = [
-  { label: "Team & Access", icon: "users" },
-  { label: "Settings", icon: "settings" },
-];
+/* =========================================================
+   CONSISTENT LUCIDE-STYLE SVG ICONS
+========================================================= */
 
-function RailIcon({ name, size = 19 }) {
+function SidebarIcon({ name, size = 20 }) {
   const icons = {
-    dashboard: (
+    "layout-dashboard": (
       <>
-        <rect x="3" y="3" width="11" height="11" rx="2" />
-        <rect x="18" y="3" width="11" height="7" rx="2" />
-        <rect x="18" y="14" width="11" height="15" rx="2" />
-        <rect x="3" y="18" width="11" height="11" rx="2" />
+        <rect x="3" y="3" width="8" height="8" rx="1.5" />
+        <rect x="13" y="3" width="8" height="5" rx="1.5" />
+        <rect x="13" y="10" width="8" height="11" rx="1.5" />
+        <rect x="3" y="13" width="8" height="8" rx="1.5" />
       </>
     ),
-    router: (
+
+    "brain-circuit": (
       <>
-        <rect x="4" y="10" width="24" height="13" rx="3" />
-        <path d="M10 10V6m12 4V6M9 17h.01M15 17h.01M21 17h.01" />
+        <path d="M12 4.5a3.5 3.5 0 0 0-6.8 1.2A3.5 3.5 0 0 0 4 12a3.5 3.5 0 0 0 2 6.3A3.5 3.5 0 0 0 12 20" />
+        <path d="M12 4.5a3.5 3.5 0 0 1 6.8 1.2A3.5 3.5 0 0 1 20 12a3.5 3.5 0 0 1-2 6.3A3.5 3.5 0 0 1 12 20" />
+        <path d="M12 4v16" />
+        <path d="M7.5 9h2l1.5 2 1.5-2h3.5" />
+        <path d="M8 15h2l2 2 2-2h2" />
+        <circle cx="8" cy="9" r="1" />
+        <circle cx="16" cy="15" r="1" />
       </>
     ),
-    monitoring: <path d="M3 16h6l3-9 5 18 4-9h8" />,
-    analytics: (
+
+    "cloud-upload": (
       <>
-        <path d="M4 26V4m0 22h25" />
-        <path d="m8 19 6-6 5 3 8-10" />
+        <path d="M20 16.2A5 5 0 0 0 18 6.4a7 7 0 0 0-13.2 2A5 5 0 0 0 6 18h3" />
+        <path d="M12 22V12" />
+        <path d="m8 16 4-4 4 4" />
       </>
     ),
-    notifications: (
+
+    "key-round": (
       <>
-        <path d="M25 12a9 9 0 0 0-18 0c0 9-3 9-3 11h24c0-2-3-2-3-11Z" />
-        <path d="M13 27h6" />
+        <circle cx="8" cy="15" r="5" />
+        <path d="m11.5 11.5 9-9" />
+        <path d="m17 6 3 3" />
+        <path d="m14 9 3 3" />
+        <circle cx="8" cy="15" r="1" />
       </>
     ),
-    bolt: <path d="m18 2-13 17h9l-1 11 14-18h-9V2Z" />,
-    hub: (
+
+    "users-round": (
       <>
-        <circle cx="16" cy="16" r="4" />
-        <circle cx="6" cy="6" r="3" />
-        <circle cx="26" cy="6" r="3" />
-        <circle cx="6" cy="26" r="3" />
-        <circle cx="26" cy="26" r="3" />
-        <path d="m8 8 5 5m11-5-5 5M8 24l5-5m11 5-5-5" />
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.9" />
+        <path d="M16 3.1a4 4 0 0 1 0 7.8" />
       </>
     ),
-    users: (
+
+    "settings-2": (
       <>
-        <circle cx="12" cy="10" r="4" />
-        <path d="M4 27v-3a8 8 0 0 1 16 0v3H4Z" />
-        <path d="M21 6a4 4 0 0 1 0 8m3 4a7 7 0 0 1 4 6v3h-5" />
+        <path d="M20 7h-9" />
+        <path d="M14 17H5" />
+        <circle cx="17" cy="17" r="3" />
+        <circle cx="8" cy="7" r="3" />
       </>
     ),
-    settings: (
+
+    "panel-left-close": (
       <>
-        <circle cx="16" cy="16" r="4" />
-        <path
-          d="m19 3 .8 3.1 2.8 1.2 2.9-1 2.2 3.8-2.2 2.2v3l2.2 2.2-2.2 3.8-2.9-1-2.8 1.2L19 25h-6l-.8-3.2-2.8-1.2-2.9 1L4.3 18l2.2-2.2v-3L4.3 10l2.2-3.8 2.9 1 2.8-1.2L13 3h6Z"
-          transform="translate(0 2) scale(.9)"
-        />
+        <rect x="3" y="3" width="18" height="18" rx="2" />
+        <path d="M9 3v18" />
+        <path d="m16 9-3 3 3 3" />
       </>
     ),
-    more: (
+
+    "panel-left-open": (
       <>
-        <circle cx="6" cy="16" r="1.5" />
-        <circle cx="16" cy="16" r="1.5" />
-        <circle cx="26" cy="16" r="1.5" />
+        <rect x="3" y="3" width="18" height="18" rx="2" />
+        <path d="M9 3v18" />
+        <path d="m13 9 3 3-3 3" />
       </>
     ),
-    close: <path d="m7 7 18 18M25 7 7 25" />,
-    chevron: <path d="m7 11 9 9 9-9" />,
-    logout: (
+
+    "log-out": (
       <>
-        <path d="M13 5H5v22h8" />
-        <path d="M10 16h17m-6-6 6 6-6 6" />
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+        <path d="M16 17l5-5-5-5" />
+        <path d="M21 12H9" />
       </>
+    ),
+
+    "chevron-right": (
+      <path d="m9 18 6-6-6-6" />
+    ),
+
+    "layers-3": (
+      <>
+        <path d="m12 2 9 5-9 5-9-5 9-5Z" />
+        <path d="m3 12 9 5 9-5" />
+        <path d="m3 17 9 5 9-5" />
+      </>
+    ),
+
+    "x": (
+      <path d="m18 6-12 12M6 6l12 12" />
     ),
   };
 
   return (
     <svg
+      className="cura-nav-icon-svg"
       width={size}
       height={size}
-      viewBox="0 0 32 32"
+      viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {icons[name] || <circle cx="16" cy="16" r="10" />}
+      {icons[name] || <circle cx="12" cy="12" r="8" />}
     </svg>
   );
 }
 
-function CuraRailLogo() {
+/* =========================================================
+   CURA BRAND
+========================================================= */
+
+function CuraBrand() {
   return (
-    <svg
-      className="cura-rail-logo"
-      viewBox="0 0 64 64"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M49 13 A26 26 0 1 0 49 51"
-        stroke="currentColor"
-        strokeWidth="5.5"
-      />
-      <path
-        d="M43 19 A19 19 0 1 0 43 45"
-        stroke="currentColor"
-        strokeWidth="5"
-      />
-      <path
-        d="M34 17 A16 16 0 0 1 34 47"
-        stroke="currentColor"
-        strokeWidth="4.5"
-      />
-      <circle cx="32" cy="32" r="5" fill="#FF4F00" />
-    </svg>
+    <div className="cura-nav-brand">
+      <div className="cura-nav-logo">
+        <svg
+          viewBox="0 0 64 64"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M49 13 A26 26 0 1 0 49 51"
+            stroke="currentColor"
+            strokeWidth="5.5"
+          />
+          <path
+            d="M43 19 A19 19 0 1 0 43 45"
+            stroke="currentColor"
+            strokeWidth="5"
+          />
+          <path
+            d="M34 17 A16 16 0 0 1 34 47"
+            stroke="currentColor"
+            strokeWidth="4.5"
+          />
+          <circle cx="32" cy="32" r="5" fill="#FF4F00" />
+        </svg>
+      </div>
+
+      <div className="cura-nav-brand-copy">
+        <strong>CURA</strong>
+        <span>CLOUD PLATFORM</span>
+      </div>
+    </div>
   );
 }
+
+/* =========================================================
+   NAVIGATION ITEM
+========================================================= */
+
+function NavigationItem({
+  item,
+  active,
+  expanded,
+  onClick,
+}) {
+  return (
+    <button
+      type="button"
+      className={`cura-nav-item ${
+        active ? "is-active" : ""
+      }`}
+      onClick={onClick}
+      aria-label={item.label}
+      aria-current={active ? "page" : undefined}
+    >
+      <span className="cura-nav-item-icon">
+        <SidebarIcon name={item.icon} size={20} />
+      </span>
+
+      <span className="cura-nav-item-copy">
+        <strong>{item.label}</strong>
+
+        <small>{item.description}</small>
+      </span>
+
+      {!expanded && (
+        <span className="cura-nav-tooltip">
+          {item.label}
+        </span>
+      )}
+
+      {active && (
+        <span className="cura-nav-active-marker" />
+      )}
+    </button>
+  );
+}
+
+/* =========================================================
+   SIDEBAR COMPONENT
+========================================================= */
 
 export default function CuraDashboardSidebar({
-  activeNav,
-  onNavigate,
-  onLogout,
-  onClose,
+  activeNav = "Overview",
+  onNavigate = () => {},
+  onLogout = () => {},
+  onClose = () => {},
   isSigningOut = false,
   isMobileOpen = false,
 }) {
-  const [openPanel, setOpenPanel] = useState("");
-  const [selectedWorkspace, setSelectedWorkspace] =
-    useState("plant-alpha");
-
-  const sidebarRef = useRef(null);
-
-  const isSettingsActive = settingsNavigation.some(
-    (item) => item.label === activeNav
-  );
+  const [isPinned, setIsPinned] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
 
   useEffect(() => {
-    if (!openPanel && !isMobileOpen) return;
-
-    function handlePointerDown(event) {
-      if (
-        sidebarRef.current &&
-        !sidebarRef.current.contains(event.target)
-      ) {
-        setOpenPanel("");
-      }
+    try {
+      setIsPinned(
+        window.localStorage.getItem(
+          "cura-sidebar-pinned-v1"
+        ) === "true"
+      );
+    } catch {
+      // Use collapsed default.
     }
+  }, []);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        "cura-sidebar-pinned-v1",
+        String(isPinned)
+      );
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [isPinned]);
+
+  useEffect(() => {
     function handleEscape(event) {
-      if (event.key === "Escape") {
-        setOpenPanel("");
+      if (event.key === "Escape" && isMobileOpen) {
+        onClose();
       }
     }
 
-    document.addEventListener(
-      "pointerdown",
-      handlePointerDown
-    );
-
-    document.addEventListener(
-      "keydown",
-      handleEscape
-    );
+    window.addEventListener("keydown", handleEscape);
 
     return () => {
-      document.removeEventListener(
-        "pointerdown",
-        handlePointerDown
-      );
-
-      document.removeEventListener(
+      window.removeEventListener(
         "keydown",
         handleEscape
       );
     };
-  }, [openPanel, isMobileOpen]);
+  }, [isMobileOpen, onClose]);
 
-  function togglePanel(panel) {
-    setOpenPanel((current) =>
-      current === panel ? "" : panel
-    );
-  }
+  const isExpanded =
+    isPinned ||
+    isHovered ||
+    isFocused ||
+    isMobileOpen;
 
-  function navigateTo(label) {
-    setOpenPanel("");
+  function handleNavigation(label) {
     onNavigate(label);
-  }
 
-  function closeMobileSidebar() {
-    setOpenPanel("");
-
-    if (onClose) {
+    if (isMobileOpen) {
       onClose();
     }
   }
 
+  function togglePinned() {
+    setIsPinned((current) => !current);
+    setIsFocused(false);
+  }
+
   return (
     <aside
-      ref={sidebarRef}
-      className={`cura-sidebar-rail ${
+      className={`cura-nav-sidebar ${
+        isExpanded ? "is-expanded" : "is-collapsed"
+      } ${isPinned ? "is-pinned" : ""} ${
         isMobileOpen ? "is-mobile-open" : ""
       }`}
-      aria-label="CURA dashboard sidebar"
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") {
+          setIsHovered(true);
+        }
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === "mouse") {
+          setIsHovered(false);
+        }
+      }}
+      onFocusCapture={() => setIsFocused(true)}
+      onBlurCapture={(event) => {
+        if (
+          !event.currentTarget.contains(
+            event.relatedTarget
+          )
+        ) {
+          setIsFocused(false);
+        }
+      }}
     >
-      <div className="cura-sidebar-track">
-
-        {/* BRAND */}
+      {/* BRAND */}
+      <div className="cura-nav-header">
         <a
           href="/dashboard"
-          className="cura-sidebar-brand"
-          aria-label="CURA Cloud Dashboard"
-          title="CURA Cloud"
+          className="cura-nav-brand-link"
+          aria-label="CURA Overview"
+          onClick={(event) => {
+            event.preventDefault();
+            handleNavigation("Overview");
+          }}
         >
-          <CuraRailLogo />
+          <CuraBrand />
         </a>
 
-        {/* WORKSPACE */}
         <button
           type="button"
-          className={`cura-sidebar-item ${
-            openPanel === "workspace" ? "is-active" : ""
-          }`}
-          onClick={() => togglePanel("workspace")}
-          aria-expanded={openPanel === "workspace"}
-          title="Workspace"
+          className="cura-nav-pin-button"
+          onClick={togglePinned}
+          aria-label={
+            isPinned
+              ? "Collapse sidebar"
+              : "Pin expanded sidebar"
+          }
+          aria-pressed={isPinned}
+          title={
+            isPinned
+              ? "Collapse sidebar"
+              : "Pin sidebar"
+          }
         >
-          <span className="cura-sidebar-item-icon">
-            <RailIcon name="router" />
-          </span>
-
-          <span className="cura-sidebar-item-label">
-            Workspace
-          </span>
-
-          <span className="cura-sidebar-workspace-dot" />
+          <SidebarIcon
+            name={
+              isPinned
+                ? "panel-left-close"
+                : "panel-left-open"
+            }
+            size={18}
+          />
         </button>
 
-        <div className="cura-sidebar-divider" />
-
-        {/* MAIN NAVIGATION */}
-        <nav
-          className="cura-sidebar-navigation"
-          aria-label="Main navigation"
+        <button
+          type="button"
+          className="cura-nav-mobile-close"
+          onClick={onClose}
+          aria-label="Close sidebar"
         >
-          {mainNavigation.map((item) => (
-            <button
-              type="button"
-              key={item.label}
-              className={`cura-sidebar-item ${
-                activeNav === item.label ? "is-active" : ""
-              }`}
-              onClick={() => navigateTo(item.label)}
-              aria-current={
-                activeNav === item.label ? "page" : undefined
-              }
-              title={item.label}
-            >
-              <span className="cura-sidebar-item-icon">
-                <RailIcon name={item.icon} />
-              </span>
-
-              <span className="cura-sidebar-item-label">
-                {item.label}
-              </span>
-
-              {item.count && (
-                <span className="cura-sidebar-count">
-                  {item.count}
-                </span>
-              )}
-            </button>
-          ))}
-        </nav>
-
-        {/* BOTTOM */}
-        <div className="cura-sidebar-bottom">
-          <div className="cura-sidebar-demo-status">
-            <i />
-            <span>DEMO</span>
-          </div>
-
-          <button
-            type="button"
-            className={`cura-sidebar-item ${
-              openPanel === "more" || isSettingsActive
-                ? "is-active"
-                : ""
-            }`}
-            onClick={() => togglePanel("more")}
-            aria-expanded={openPanel === "more"}
-            title="More"
-          >
-            <span className="cura-sidebar-item-icon">
-              <RailIcon name="more" size={21} />
-            </span>
-
-            <span className="cura-sidebar-item-label">
-              More
-            </span>
-          </button>
-        </div>
+          <SidebarIcon name="x" size={18} />
+        </button>
       </div>
 
-      {/* MOBILE CLOSE */}
-      <button
-        type="button"
-        className="cura-sidebar-mobile-close"
-        onClick={closeMobileSidebar}
-        aria-label="Close sidebar"
-      >
-        <RailIcon name="close" size={17} />
-      </button>
+      {/* WORKSPACE */}
+      <div className="cura-nav-workspace">
+        <span className="cura-nav-workspace-icon">
+          <SidebarIcon name="layers-3" size={19} />
+          <i />
+        </span>
 
-      {/* WORKSPACE FLYOUT */}
-      {openPanel === "workspace" && (
-        <div className="cura-sidebar-flyout cura-sidebar-workspace-flyout">
-          <div className="cura-sidebar-flyout-header">
-            <div>
-              <span className="cura-sidebar-flyout-eyebrow">
-                WORKSPACE
-              </span>
-
-              <strong>Select an environment</strong>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setOpenPanel("")}
-              aria-label="Close workspace menu"
-            >
-              <RailIcon name="close" size={16} />
-            </button>
-          </div>
-
-          <div className="cura-sidebar-current-workspace">
-            <span className="cura-sidebar-workspace-symbol">
-              <RailIcon name="router" size={19} />
-            </span>
-
-            <div>
-              <span>ACTIVE WORKSPACE</span>
-
-              <strong>
-                {
-                  workspaceOptions.find(
-                    (workspace) =>
-                      workspace.value === selectedWorkspace
-                  )?.label
-                }
-              </strong>
-            </div>
-          </div>
-
-          <label className="cura-sidebar-workspace-field">
-            <span>SWITCH WORKSPACE</span>
-
-            <select
-              value={selectedWorkspace}
-              onChange={(event) =>
-                setSelectedWorkspace(event.target.value)
-              }
-            >
-              {workspaceOptions.map((workspace) => (
-                <option
-                  key={workspace.value}
-                  value={workspace.value}
-                >
-                  {workspace.label}
-                </option>
-              ))}
-            </select>
-
-            <RailIcon name="chevron" size={14} />
-          </label>
-
-          <div className="cura-sidebar-environment">
-            <i />
-            <span>Demo environment</span>
-            <small>PREVIEW</small>
-          </div>
+        <div className="cura-nav-workspace-copy">
+          <strong>Plant Alpha</strong>
+          <small>North Workspace</small>
         </div>
-      )}
 
-      {/* MORE FLYOUT */}
-      {openPanel === "more" && (
-        <div className="cura-sidebar-flyout cura-sidebar-more-flyout">
-          <div className="cura-sidebar-flyout-header">
-            <div>
-              <span className="cura-sidebar-flyout-eyebrow">
-                CURA CLOUD
-              </span>
+        <span className="cura-nav-workspace-arrow">
+          <SidebarIcon name="chevron-right" size={15} />
+        </span>
 
-              <strong>Workspace settings</strong>
+        {!isExpanded && (
+          <span className="cura-nav-tooltip">
+            Plant Alpha · North Workspace
+          </span>
+        )}
+      </div>
+
+      {/* NAVIGATION */}
+      <nav
+        className="cura-nav-navigation"
+        aria-label="CURA platform navigation"
+      >
+        {navigationGroups.map((group) => (
+          <div
+            className="cura-nav-group"
+            key={group.heading}
+          >
+            <div className="cura-nav-group-label">
+              {group.heading}
             </div>
 
-            <button
-              type="button"
-              onClick={() => setOpenPanel("")}
-              aria-label="Close settings menu"
-            >
-              <RailIcon name="close" size={16} />
-            </button>
-          </div>
-
-          <div className="cura-sidebar-flyout-menu">
-            {settingsNavigation.map((item) => (
-              <button
-                type="button"
+            {group.items.map((item) => (
+              <NavigationItem
                 key={item.label}
-                className={
-                  activeNav === item.label ? "is-active" : ""
+                item={item}
+                active={activeNav === item.label}
+                expanded={isExpanded}
+                onClick={() =>
+                  handleNavigation(item.label)
                 }
-                onClick={() => navigateTo(item.label)}
-              >
-                <RailIcon name={item.icon} size={17} />
-                <span>{item.label}</span>
-                <RailIcon name="chevron" size={13} />
-              </button>
+              />
             ))}
           </div>
+        ))}
 
-          <div className="cura-sidebar-flyout-divider" />
+        <div className="cura-nav-divider" />
 
-          <button
-            type="button"
-            className="cura-sidebar-logout"
-            onClick={onLogout}
-            disabled={isSigningOut}
-          >
-            <RailIcon name="logout" size={17} />
+        <div className="cura-nav-group">
+          <div className="cura-nav-group-label">
+            WORKSPACE
+          </div>
 
-            <span>
-              {isSigningOut ? "Signing out..." : "Sign out"}
-            </span>
-          </button>
+          {settingsItems.map((item) => (
+            <NavigationItem
+              key={item.label}
+              item={item}
+              active={activeNav === item.label}
+              expanded={isExpanded}
+              onClick={() =>
+                handleNavigation(item.label)
+              }
+            />
+          ))}
+        </div>
+      </nav>
 
-          <div className="cura-sidebar-version">
-            CURA CLOUD <span>·</span> v2.4.1
+      {/* FOOTER */}
+      <div className="cura-nav-footer">
+        <div className="cura-nav-account">
+          <div className="cura-nav-avatar">
+            CU
+          </div>
+
+          <div className="cura-nav-account-copy">
+            <strong>Workspace Owner</strong>
+            <small>Administrator</small>
           </div>
         </div>
-      )}
+
+        <button
+          type="button"
+          className="cura-nav-logout"
+          onClick={onLogout}
+          disabled={isSigningOut}
+          aria-label="Sign out"
+        >
+          <span className="cura-nav-item-icon">
+            <SidebarIcon name="log-out" size={19} />
+          </span>
+
+          <span className="cura-nav-logout-copy">
+            {isSigningOut ? "Signing out..." : "Sign out"}
+          </span>
+
+          {!isExpanded && (
+            <span className="cura-nav-tooltip">
+              Sign out
+            </span>
+          )}
+        </button>
+
+        <div className="cura-nav-version">
+          CURA CLOUD <span>·</span> v2.4.1
+        </div>
+      </div>
     </aside>
   );
 }

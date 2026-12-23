@@ -13381,3 +13381,3201 @@ p {
     transition-duration: 0.01ms !important;
   }
 }
+/* ==========================================================
+   CURA CLOUD — COLLAPSIBLE SIDEBAR V2
+========================================================== */
+
+.cura-dashboard {
+  padding-left: 72px;
+}
+
+/* ==========================================================
+   SIDEBAR SHELL
+========================================================== */
+
+.cura-dashboard .cura-dashboard-sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100;
+
+  width: 72px;
+  height: 100dvh;
+
+  display: flex;
+  flex-direction: column;
+
+  overflow: visible;
+
+  color: #f4f4f5;
+
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      rgba(255, 79, 0, 0.055),
+      transparent 38%
+    ),
+    #151518;
+
+  border-right: 1px solid #2c2c33;
+
+  box-shadow: 8px 0 30px rgba(0, 0, 0, 0.12);
+
+  transition:
+    width 260ms cubic-bezier(.22, 1, .36, 1),
+    box-shadow 260ms ease;
+}
+
+.cura-dashboard .cura-dashboard-sidebar.is-expanded {
+  width: 252px;
+
+  box-shadow:
+    16px 0 45px rgba(0, 0, 0, 0.36),
+    0 0 25px rgba(255, 79, 0, 0.025);
+}
+
+.cura-dashboard .cura-dashboard-sidebar.is-pinned {
+  width: 252px;
+}
+
+/* ==========================================================
+   HEADER
+========================================================== */
+
+.cura-sidebar-header {
+  min-height: 76px;
+  padding: 0 13px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  overflow: hidden;
+
+  border-bottom: 1px solid #292930;
+}
+
+.cura-sidebar-brand-link {
+  min-width: 0;
+  flex: 1;
+
+  display: flex;
+  align-items: center;
+
+  overflow: hidden;
+}
+
+.cura-sidebar-brand {
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.cura-sidebar-logo {
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #f7f7f8;
+
+  background: linear-gradient(
+    145deg,
+    #27272e,
+    #1b1b20
+  );
+
+  border: 1px solid #3c3c44;
+  border-radius: 12px;
+
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.06),
+    0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.cura-sidebar-logo svg {
+  width: 29px;
+  height: 29px;
+}
+
+.cura-sidebar-brand-copy {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+
+  white-space: nowrap;
+
+  opacity: 0;
+  transform: translateX(-7px);
+
+  transition:
+    opacity 170ms ease,
+    transform 220ms ease;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-brand-copy {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.cura-sidebar-brand-copy strong {
+  color: #f7f7f8;
+
+  font-family: Manrope, sans-serif;
+  font-size: 17px;
+  font-weight: 850;
+  letter-spacing: 1px;
+  line-height: 1.1;
+}
+
+.cura-sidebar-brand-copy span {
+  color: #888892;
+
+  font-size: 7px;
+  font-weight: 750;
+  letter-spacing: 1.8px;
+}
+
+/* ==========================================================
+   PIN BUTTON
+========================================================== */
+
+.cura-sidebar-pin-button {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #92929c;
+  background: transparent;
+
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  cursor: pointer;
+
+  opacity: 0;
+  pointer-events: none;
+
+  transition:
+    opacity 160ms ease,
+    color 160ms ease,
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-pin-button {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cura-sidebar-pin-button:hover,
+.cura-sidebar-pin-button[aria-pressed="true"] {
+  color: #ff8052;
+  background: rgba(255, 79, 0, 0.09);
+  border-color: rgba(255, 79, 0, 0.2);
+}
+
+/* ==========================================================
+   WORKSPACE INDICATOR
+========================================================== */
+
+.cura-sidebar-workspace {
+  position: relative;
+
+  min-height: 51px;
+  margin: 13px 10px 8px;
+  padding: 0 11px;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  overflow: hidden;
+
+  background: #202025;
+  border: 1px solid #303039;
+  border-radius: 10px;
+
+  transition:
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+.cura-dashboard-sidebar.is-collapsed
+.cura-sidebar-workspace {
+  min-height: 45px;
+  margin-inline: 9px;
+  padding: 0;
+
+  justify-content: center;
+
+  background: transparent;
+  border-color: transparent;
+}
+
+.cura-sidebar-workspace:hover {
+  background: #25252c;
+  border-color: #3d3d46;
+}
+
+.cura-sidebar-workspace-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+
+  background: #43c88a;
+  border-radius: 50%;
+
+  box-shadow: 0 0 9px rgba(67, 200, 138, 0.38);
+}
+
+.cura-sidebar-workspace-copy {
+  min-width: 0;
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  white-space: nowrap;
+
+  opacity: 0;
+  transform: translateX(-5px);
+
+  transition:
+    opacity 170ms ease,
+    transform 200ms ease;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-workspace-copy {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.cura-sidebar-workspace-copy strong {
+  overflow: hidden;
+
+  color: #ededf0;
+  font-size: 10px;
+  font-weight: 700;
+
+  text-overflow: ellipsis;
+}
+
+.cura-sidebar-workspace-copy small {
+  color: #85858f;
+  font-size: 8px;
+}
+
+.cura-sidebar-workspace-chevron {
+  color: #8d8d97;
+  font-size: 19px;
+
+  opacity: 0;
+  transition: opacity 170ms ease;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-workspace-chevron {
+  opacity: 1;
+}
+
+/* ==========================================================
+   NAVIGATION SCROLL AREA
+========================================================== */
+
+.cura-sidebar-navigation {
+  min-height: 0;
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+  gap: 21px;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  padding: 13px 9px 16px;
+
+  scrollbar-width: thin;
+  scrollbar-color: #3c3c45 transparent;
+}
+
+.cura-sidebar-navigation::-webkit-scrollbar {
+  width: 4px;
+}
+
+.cura-sidebar-navigation::-webkit-scrollbar-thumb {
+  background: #41414a;
+  border-radius: 5px;
+}
+
+/* ==========================================================
+   NAVIGATION GROUPS
+========================================================== */
+
+.cura-sidebar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cura-sidebar-group-heading {
+  height: 19px;
+  padding: 0 10px;
+
+  overflow: hidden;
+
+  color: #696973;
+
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1.35px;
+  line-height: 19px;
+  white-space: nowrap;
+
+  opacity: 0;
+
+  transition: opacity 160ms ease;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-group-heading {
+  opacity: 1;
+}
+
+/* ==========================================================
+   NAVIGATION ITEMS
+========================================================== */
+
+.cura-sidebar-nav-item {
+  position: relative;
+
+  width: 100%;
+  min-height: 47px;
+  padding: 0 11px;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  overflow: visible;
+
+  color: #92929d;
+  background: transparent;
+
+  border: 1px solid transparent;
+  border-radius: 10px;
+
+  text-align: left;
+
+  cursor: pointer;
+
+  transition:
+    color 170ms ease,
+    background 170ms ease,
+    border-color 170ms ease,
+    transform 170ms ease;
+}
+
+.cura-dashboard-sidebar.is-collapsed
+.cura-sidebar-nav-item {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.cura-sidebar-nav-item:hover {
+  color: #f1f1f3;
+  background: #232329;
+  border-color: #303039;
+}
+
+.cura-sidebar-nav-item:active {
+  transform: scale(0.97);
+}
+
+.cura-sidebar-nav-item.is-active {
+  color: #ff966f;
+
+  background:
+    linear-gradient(
+      100deg,
+      rgba(255, 79, 0, 0.16),
+      rgba(255, 79, 0, 0.045)
+    );
+
+  border-color: rgba(255, 79, 0, 0.19);
+}
+
+.cura-sidebar-nav-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: currentColor;
+}
+
+.cura-sidebar-nav-item.is-active
+.cura-sidebar-nav-icon {
+  color: #ff7040;
+
+  filter: drop-shadow(
+    0 0 7px rgba(255, 79, 0, 0.22)
+  );
+}
+
+/* Navigation text */
+
+.cura-sidebar-nav-copy {
+  min-width: 0;
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  overflow: hidden;
+  white-space: nowrap;
+
+  opacity: 0;
+  transform: translateX(-6px);
+
+  transition:
+    opacity 160ms ease,
+    transform 200ms ease;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-nav-copy {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.cura-sidebar-nav-copy strong {
+  overflow: hidden;
+
+  color: inherit;
+
+  font-family: Inter, sans-serif;
+  font-size: 10px;
+  font-weight: 650;
+
+  text-overflow: ellipsis;
+}
+
+.cura-sidebar-nav-copy small {
+  overflow: hidden;
+
+  color: #777781;
+  font-size: 8px;
+
+  text-overflow: ellipsis;
+}
+
+/* Active indicator */
+
+.cura-sidebar-active-indicator {
+  position: absolute;
+  top: 11px;
+  bottom: 11px;
+  left: -10px;
+
+  width: 3px;
+
+  background: #ff4f00;
+  border-radius: 0 5px 5px 0;
+
+  box-shadow: 0 0 10px rgba(255, 79, 0, 0.38);
+}
+
+/* ==========================================================
+   COLLAPSED TOOLTIPS
+========================================================== */
+
+.cura-sidebar-tooltip {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 12px);
+  z-index: 130;
+
+  width: max-content;
+  max-width: 230px;
+
+  padding: 9px 12px;
+
+  color: #f5f5f5;
+  background: #24242a;
+
+  border: 1px solid #41414b;
+  border-radius: 8px;
+
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
+
+  font-size: 10px;
+  font-weight: 650;
+
+  white-space: nowrap;
+
+  pointer-events: none;
+
+  opacity: 0;
+  visibility: hidden;
+
+  transform: translate(5px, -50%);
+
+  transition:
+    opacity 130ms ease,
+    transform 130ms ease,
+    visibility 130ms ease;
+}
+
+.cura-dashboard-sidebar.is-collapsed
+.cura-sidebar-nav-item:hover
+.cura-sidebar-tooltip,
+.cura-dashboard-sidebar.is-collapsed
+.cura-sidebar-nav-item:focus-visible
+.cura-sidebar-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+}
+
+.cura-dashboard-sidebar.is-collapsed
+.cura-sidebar-workspace:hover
+.cura-sidebar-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+}
+
+/* ==========================================================
+   DIVIDER
+========================================================== */
+
+.cura-sidebar-divider {
+  height: 1px;
+  margin: 1px 5px;
+
+  background: #303039;
+}
+
+/* ==========================================================
+   FOOTER
+========================================================== */
+
+.cura-sidebar-footer {
+  flex-shrink: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  padding: 12px 9px 13px;
+
+  border-top: 1px solid #2d2d34;
+}
+
+/* Account */
+
+.cura-sidebar-account {
+  min-height: 46px;
+  padding: 5px 4px;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  overflow: hidden;
+}
+
+.cura-sidebar-avatar {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #ff9a73;
+  background: linear-gradient(
+    145deg,
+    #4a2116,
+    #2d1915
+  );
+
+  border: 1px solid rgba(255, 79, 0, 0.28);
+  border-radius: 10px;
+
+  font-family: Manrope, sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.cura-sidebar-account-copy {
+  min-width: 0;
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  overflow: hidden;
+  white-space: nowrap;
+
+  opacity: 0;
+  transform: translateX(-5px);
+
+  transition:
+    opacity 160ms ease,
+    transform 200ms ease;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-account-copy {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.cura-sidebar-account-copy strong {
+  overflow: hidden;
+
+  color: #e8e8eb;
+  font-size: 9px;
+  font-weight: 700;
+
+  text-overflow: ellipsis;
+}
+
+.cura-sidebar-account-copy small {
+  color: #85858f;
+  font-size: 8px;
+}
+
+.cura-sidebar-account-more {
+  width: 27px;
+  height: 27px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #85858f;
+  background: transparent;
+
+  border: 0;
+  border-radius: 7px;
+
+  opacity: 0;
+  pointer-events: none;
+
+  cursor: pointer;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-account-more {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cura-sidebar-account-more:hover {
+  color: #ff8052;
+  background: rgba(255, 79, 0, 0.09);
+}
+
+/* Sign out */
+
+.cura-sidebar-logout {
+  position: relative;
+
+  width: 100%;
+  min-height: 42px;
+  padding: 0 10px;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  color: #a2a2ac;
+  background: transparent;
+
+  border: 1px solid transparent;
+  border-radius: 9px;
+
+  cursor: pointer;
+  transition: all 160ms ease;
+}
+
+.cura-dashboard-sidebar.is-collapsed
+.cura-sidebar-logout {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.cura-sidebar-logout:hover {
+  color: #ff8b72;
+  background: rgba(239, 91, 91, 0.075);
+  border-color: rgba(239, 91, 91, 0.12);
+}
+
+.cura-sidebar-logout:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.cura-sidebar-logout-copy {
+  overflow: hidden;
+
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-logout-copy {
+  opacity: 1;
+}
+
+.cura-sidebar-version {
+  height: 13px;
+
+  overflow: hidden;
+
+  color: #64646e;
+
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-align: center;
+  white-space: nowrap;
+
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-version {
+  opacity: 1;
+}
+
+/* ==========================================================
+   FOCUS ACCESSIBILITY
+========================================================== */
+
+.cura-dashboard-sidebar button:focus-visible,
+.cura-dashboard-sidebar a:focus-visible {
+  outline: 2px solid #ff7545;
+  outline-offset: 3px;
+}
+
+/* ==========================================================
+   MOBILE DRAWER
+========================================================== */
+
+@media (max-width: 760px) {
+  .cura-dashboard {
+    padding-left: 0;
+  }
+
+  .cura-dashboard .cura-dashboard-sidebar {
+    top: 0;
+    bottom: 0;
+    left: 0;
+
+    width: min(285px, 84vw);
+    height: 100dvh;
+
+    overflow: hidden;
+
+    transform: translateX(-105%);
+
+    transition:
+      transform 250ms cubic-bezier(.22, 1, .36, 1);
+
+    box-shadow: 18px 0 50px rgba(0, 0, 0, 0.45);
+  }
+
+  .cura-dashboard .cura-dashboard-sidebar.is-expanded,
+  .cura-dashboard .cura-dashboard-sidebar.is-pinned {
+    width: min(285px, 84vw);
+  }
+
+  .cura-dashboard .cura-dashboard-sidebar.is-mobile-open {
+    transform: translateX(0);
+  }
+
+  /* Always show labels on mobile drawer. */
+
+  .cura-dashboard-sidebar .cura-sidebar-brand-copy,
+  .cura-dashboard-sidebar .cura-sidebar-workspace-copy,
+  .cura-dashboard-sidebar .cura-sidebar-group-heading,
+  .cura-dashboard-sidebar .cura-sidebar-nav-copy,
+  .cura-dashboard-sidebar .cura-sidebar-account-copy,
+  .cura-dashboard-sidebar .cura-sidebar-logout-copy,
+  .cura-dashboard-sidebar .cura-sidebar-version {
+    opacity: 1;
+    transform: none;
+  }
+
+  .cura-dashboard-sidebar .cura-sidebar-pin-button {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .cura-dashboard-sidebar .cura-sidebar-nav-item {
+    justify-content: flex-start;
+    padding-inline: 11px;
+  }
+
+  .cura-dashboard-sidebar .cura-sidebar-workspace {
+    justify-content: flex-start;
+    padding-inline: 11px;
+  }
+
+  .cura-dashboard-sidebar .cura-sidebar-logout {
+    justify-content: flex-start;
+    padding-inline: 10px;
+  }
+
+  .cura-dashboard-sidebar .cura-sidebar-account-more {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .cura-dashboard-sidebar .cura-sidebar-tooltip {
+    display: none;
+  }
+}
+
+/* ==========================================================
+   SMALL PHONES
+========================================================== */
+
+@media (max-width: 380px) {
+  .cura-dashboard .cura-dashboard-sidebar {
+    width: min(280px, 88vw);
+  }
+}
+
+/* ==========================================================
+   REDUCED MOTION
+========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .cura-dashboard .cura-dashboard-sidebar,
+  .cura-dashboard .cura-dashboard-sidebar * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+/* ==========================================================
+   CURA SIDEBAR — COLLAPSED RAIL VISIBILITY FIX
+========================================================== */
+
+.cura-dashboard .cura-dashboard-sidebar {
+  box-sizing: border-box !important;
+
+  position: fixed !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+
+  z-index: 120 !important;
+
+  width: 72px !important;
+  min-width: 72px !important;
+  max-width: 72px !important;
+
+  height: 100dvh !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+
+  overflow: visible !important;
+
+  padding: 0 !important;
+
+  background: #151518 !important;
+  border-right: 1px solid #303039 !important;
+
+  transition:
+    width 260ms cubic-bezier(.22, 1, .36, 1),
+    max-width 260ms cubic-bezier(.22, 1, .36, 1),
+    box-shadow 260ms ease !important;
+}
+
+.cura-dashboard .cura-dashboard-sidebar.is-expanded,
+.cura-dashboard .cura-dashboard-sidebar.is-pinned {
+  width: 252px !important;
+  min-width: 252px !important;
+  max-width: 252px !important;
+}
+
+/* Header: collapsed mode gets vertical layout.
+   No invisible button can squeeze the logo. */
+
+.cura-sidebar-header {
+  box-sizing: border-box !important;
+
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 110px !important;
+  min-height: 110px !important;
+
+  padding: 9px 8px !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+
+  overflow: visible !important;
+
+  border-bottom: 1px solid #292930 !important;
+}
+
+.cura-sidebar-brand-link {
+  box-sizing: border-box !important;
+
+  width: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+
+  height: 44px !important;
+  min-height: 44px !important;
+
+  flex: 0 0 44px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  overflow: visible !important;
+}
+
+.cura-sidebar-brand {
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  overflow: visible !important;
+}
+
+.cura-sidebar-logo {
+  width: 43px !important;
+  min-width: 43px !important;
+  height: 43px !important;
+  min-height: 43px !important;
+
+  flex: 0 0 43px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  color: #f7f7f8 !important;
+
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.cura-sidebar-logo svg {
+  display: block !important;
+
+  width: 29px !important;
+  height: 29px !important;
+
+  opacity: 1 !important;
+  visibility: visible !important;
+  stroke: currentColor !important;
+}
+
+.cura-sidebar-brand-copy {
+  display: none !important;
+}
+
+/* Sidebar toggle remains visible and clickable. */
+
+.cura-sidebar-pin-button {
+  box-sizing: border-box !important;
+
+  width: 29px !important;
+  min-width: 29px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+
+  flex: 0 0 26px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+
+  color: #9999a3 !important;
+  background: transparent !important;
+
+  border: 1px solid transparent !important;
+  border-radius: 7px !important;
+}
+
+/* Workspace indicator */
+
+.cura-sidebar-workspace {
+  box-sizing: border-box !important;
+
+  position: relative !important;
+
+  width: 48px !important;
+  min-width: 48px !important;
+  max-width: 48px !important;
+
+  height: 45px !important;
+  min-height: 45px !important;
+
+  margin: 9px auto 7px !important;
+  padding: 0 !important;
+
+  flex: 0 0 45px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  overflow: visible !important;
+
+  background: #202025 !important;
+  border: 1px solid #303039 !important;
+  border-radius: 10px !important;
+}
+
+.cura-sidebar-workspace-icon {
+  position: relative !important;
+
+  width: 24px !important;
+  height: 24px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  flex: 0 0 24px !important;
+
+  color: #a3a3ad !important;
+}
+
+.cura-sidebar-workspace-icon i {
+  position: absolute !important;
+  top: -2px !important;
+  right: -4px !important;
+
+  width: 7px !important;
+  height: 7px !important;
+
+  display: block !important;
+
+  background: #43c88a !important;
+  border: 1px solid #202025 !important;
+  border-radius: 50% !important;
+}
+
+.cura-sidebar-workspace-copy,
+.cura-sidebar-workspace-chevron {
+  display: none !important;
+}
+
+/* Navigation area */
+
+.cura-sidebar-navigation {
+  box-sizing: border-box !important;
+
+  width: 100% !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+
+  padding: 12px 9px !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+
+  gap: 17px !important;
+
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+.cura-sidebar-group {
+  box-sizing: border-box !important;
+
+  width: 100% !important;
+  min-width: 0 !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+
+  gap: 6px !important;
+}
+
+.cura-sidebar-group-heading {
+  display: none !important;
+}
+
+/* Fixed square icon buttons */
+
+.cura-sidebar-nav-item {
+  box-sizing: border-box !important;
+
+  position: relative !important;
+
+  width: 48px !important;
+  min-width: 48px !important;
+  max-width: 48px !important;
+
+  height: 47px !important;
+  min-height: 47px !important;
+  max-height: 47px !important;
+
+  flex: 0 0 47px !important;
+
+  padding: 0 !important;
+  margin: 0 !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  overflow: visible !important;
+
+  color: #a1a1aa !important;
+  background: transparent !important;
+
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+}
+
+.cura-sidebar-nav-item:hover {
+  color: #f5f5f5 !important;
+  background: #232329 !important;
+}
+
+.cura-sidebar-nav-item.is-active {
+  color: #ff966f !important;
+
+  background: rgba(255, 79, 0, 0.13) !important;
+
+  border: 1px solid rgba(255, 79, 0, 0.23) !important;
+
+  box-shadow: inset 0 0 15px rgba(255, 79, 0, 0.035) !important;
+}
+
+/* Always-visible SVG icon slot */
+
+.cura-sidebar-nav-icon {
+  box-sizing: border-box !important;
+
+  width: 24px !important;
+  min-width: 24px !important;
+  max-width: 24px !important;
+
+  height: 24px !important;
+  min-height: 24px !important;
+
+  flex: 0 0 24px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  opacity: 1 !important;
+  visibility: visible !important;
+
+  color: currentColor !important;
+}
+
+.cura-sidebar-nav-icon svg,
+.cura-sidebar-svg {
+  display: block !important;
+
+  width: 19px !important;
+  height: 19px !important;
+
+  flex: 0 0 19px !important;
+
+  opacity: 1 !important;
+  visibility: visible !important;
+
+  stroke: currentColor !important;
+}
+
+/* Copy is completely removed from collapsed layout. */
+
+.cura-sidebar-nav-copy {
+  display: none !important;
+}
+
+/* Active strip stays within the icon button. */
+
+.cura-sidebar-active-indicator {
+  position: absolute !important;
+
+  top: 10px !important;
+  bottom: 10px !important;
+  left: -1px !important;
+
+  width: 3px !important;
+
+  display: block !important;
+
+  background: #ff4f00 !important;
+  border-radius: 0 5px 5px 0 !important;
+}
+
+/* Divider */
+
+.cura-sidebar-divider {
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 1px !important;
+  min-height: 1px !important;
+
+  margin: 0 auto !important;
+
+  background: #303039 !important;
+}
+
+/* Footer */
+
+.cura-sidebar-footer {
+  box-sizing: border-box !important;
+
+  width: 100% !important;
+  min-width: 0 !important;
+
+  flex: 0 0 auto !important;
+
+  padding: 10px 9px 12px !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 8px !important;
+
+  border-top: 1px solid #2d2d34 !important;
+}
+
+.cura-sidebar-account {
+  width: 48px !important;
+  min-width: 48px !important;
+  min-height: 43px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  padding: 0 !important;
+}
+
+.cura-sidebar-avatar {
+  width: 35px !important;
+  min-width: 35px !important;
+  height: 35px !important;
+
+  flex: 0 0 35px !important;
+}
+
+.cura-sidebar-account-copy {
+  display: none !important;
+}
+
+/* Logout */
+
+.cura-sidebar-logout {
+  position: relative !important;
+
+  width: 48px !important;
+  min-width: 48px !important;
+  max-width: 48px !important;
+
+  height: 42px !important;
+  min-height: 42px !important;
+
+  flex: 0 0 42px !important;
+
+  padding: 0 !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  overflow: visible !important;
+}
+
+.cura-sidebar-logout-copy {
+  display: none !important;
+}
+
+.cura-sidebar-version {
+  display: none !important;
+}
+
+/* Tooltip */
+
+.cura-sidebar-tooltip {
+  position: absolute !important;
+
+  top: 50% !important;
+  left: calc(100% + 12px) !important;
+
+  z-index: 150 !important;
+
+  display: block !important;
+  width: max-content !important;
+
+  padding: 9px 12px !important;
+
+  color: #f5f5f5 !important;
+  background: #25252c !important;
+
+  border: 1px solid #41414b !important;
+  border-radius: 8px !important;
+
+  font-size: 10px !important;
+  font-weight: 650 !important;
+
+  white-space: nowrap !important;
+
+  pointer-events: none !important;
+
+  opacity: 0 !important;
+  visibility: hidden !important;
+
+  transform: translate(5px, -50%) !important;
+
+  transition:
+    opacity 130ms ease,
+    transform 130ms ease,
+    visibility 130ms ease !important;
+}
+
+.cura-dashboard-sidebar.is-collapsed
+.cura-sidebar-nav-item:hover
+.cura-sidebar-tooltip,
+.cura-dashboard-sidebar.is-collapsed
+.cura-sidebar-nav-item:focus-visible
+.cura-sidebar-tooltip,
+.cura-dashboard-sidebar.is-collapsed
+.cura-sidebar-workspace:hover
+.cura-sidebar-tooltip,
+.cura-dashboard-sidebar.is-collapsed
+.cura-sidebar-logout:hover
+.cura-sidebar-tooltip {
+  opacity: 1 !important;
+  visibility: visible !important;
+
+  transform: translate(0, -50%) !important;
+}
+
+/* ==========================================================
+   EXPANDED STATE
+========================================================== */
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-header {
+  height: 76px !important;
+  min-height: 76px !important;
+
+  padding: 0 13px !important;
+
+  flex-direction: row !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-brand-link {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+
+  height: auto !important;
+  flex: 1 1 auto !important;
+
+  justify-content: flex-start !important;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-brand {
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+
+  justify-content: flex-start !important;
+  gap: 10px !important;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-brand-copy {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 1px !important;
+
+  opacity: 1 !important;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-pin-button {
+  width: 31px !important;
+  min-width: 31px !important;
+  height: 31px !important;
+
+  flex: 0 0 31px !important;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-workspace {
+  width: auto !important;
+  max-width: none !important;
+
+  margin: 13px 10px 8px !important;
+  padding: 0 11px !important;
+
+  justify-content: flex-start !important;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-workspace-copy {
+  min-width: 0 !important;
+  flex: 1 !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+
+  opacity: 1 !important;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-workspace-chevron {
+  display: block !important;
+  opacity: 1 !important;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-navigation {
+  align-items: stretch !important;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-group {
+  align-items: stretch !important;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-group-heading {
+  display: block !important;
+
+  height: 19px !important;
+
+  padding: 0 10px !important;
+  margin-bottom: 3px !important;
+
+  opacity: 1 !important;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-nav-item {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+
+  height: 47px !important;
+
+  flex: 0 0 47px !important;
+
+  padding: 0 11px !important;
+
+  justify-content: flex-start !important;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-nav-copy {
+  min-width: 0 !important;
+  flex: 1 !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+
+  opacity: 1 !important;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-account {
+  width: 100% !important;
+  min-width: 0 !important;
+
+  justify-content: flex-start !important;
+  gap: 10px !important;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-account-copy {
+  min-width: 0 !important;
+  flex: 1 !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+
+  opacity: 1 !important;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-logout {
+  width: 100% !important;
+  max-width: none !important;
+
+  justify-content: flex-start !important;
+  padding: 0 10px !important;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-logout-copy {
+  display: block !important;
+  opacity: 1 !important;
+}
+
+.cura-dashboard-sidebar.is-expanded
+.cura-sidebar-version {
+  display: block !important;
+}
+
+/* ==========================================================
+   MOBILE
+========================================================== */
+
+@media (max-width: 760px) {
+  .cura-dashboard {
+    padding-left: 0 !important;
+  }
+
+  .cura-dashboard .cura-dashboard-sidebar,
+  .cura-dashboard .cura-dashboard-sidebar.is-expanded,
+  .cura-dashboard .cura-dashboard-sidebar.is-pinned {
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+
+    width: min(285px, 84vw) !important;
+    min-width: min(285px, 84vw) !important;
+    max-width: min(285px, 84vw) !important;
+
+    height: 100dvh !important;
+
+    transform: translateX(-105%) !important;
+
+    z-index: 120 !important;
+
+    overflow: hidden !important;
+  }
+
+  .cura-dashboard .cura-dashboard-sidebar.is-mobile-open {
+    transform: translateX(0) !important;
+  }
+
+  .cura-dashboard-sidebar .cura-sidebar-header {
+    height: 76px !important;
+    min-height: 76px !important;
+
+    flex-direction: row !important;
+    justify-content: space-between !important;
+
+    padding-inline: 13px !important;
+  }
+
+  .cura-dashboard-sidebar .cura-sidebar-brand-link {
+    width: auto !important;
+    flex: 1 !important;
+  }
+
+  .cura-dashboard-sidebar .cura-sidebar-brand {
+    width: auto !important;
+    justify-content: flex-start !important;
+  }
+
+  .cura-dashboard-sidebar .cura-sidebar-brand-copy,
+  .cura-dashboard-sidebar .cura-sidebar-workspace-copy,
+  .cura-dashboard-sidebar .cura-sidebar-workspace-chevron,
+  .cura-dashboard-sidebar .cura-sidebar-group-heading,
+  .cura-dashboard-sidebar .cura-sidebar-nav-copy,
+  .cura-dashboard-sidebar .cura-sidebar-account-copy,
+  .cura-dashboard-sidebar .cura-sidebar-logout-copy,
+  .cura-dashboard-sidebar .cura-sidebar-version {
+    display: flex !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .cura-dashboard-sidebar .cura-sidebar-workspace {
+    width: auto !important;
+    margin: 13px 10px 8px !important;
+    padding-inline: 11px !important;
+
+    justify-content: flex-start !important;
+  }
+
+  .cura-dashboard-sidebar .cura-sidebar-navigation,
+  .cura-dashboard-sidebar .cura-sidebar-group {
+    align-items: stretch !important;
+  }
+
+  .cura-dashboard-sidebar .cura-sidebar-nav-item {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 11px !important;
+
+    justify-content: flex-start !important;
+  }
+
+  .cura-dashboard-sidebar .cura-sidebar-account {
+    width: 100% !important;
+    justify-content: flex-start !important;
+  }
+
+  .cura-dashboard-sidebar .cura-sidebar-logout {
+    width: 100% !important;
+    max-width: none !important;
+    justify-content: flex-start !important;
+    padding-inline: 10px !important;
+  }
+
+  .cura-dashboard-sidebar .cura-sidebar-tooltip {
+    display: none !important;
+  }
+}
+
+/* ==========================================================
+   REDUCED MOTION
+========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .cura-dashboard .cura-dashboard-sidebar,
+  .cura-dashboard .cura-dashboard-sidebar * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+/* ==========================================================
+   CURA CLOUD — FLUID SIDEBAR V3
+   Consistent icons + spring-like transitions
+========================================================== */
+
+.cura-dashboard {
+  --cura-nav-collapsed: 72px;
+  --cura-nav-expanded: 258px;
+  --cura-nav-bg: #151518;
+  --cura-nav-panel: #202027;
+  --cura-nav-border: #303039;
+  --cura-nav-orange: #ff4f00;
+  --cura-nav-muted: #9696a0;
+}
+
+/* ==========================================================
+   SIDEBAR SHELL
+========================================================== */
+
+.cura-dashboard .cura-nav-sidebar {
+  box-sizing: border-box !important;
+
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 140;
+
+  width: var(--cura-nav-collapsed);
+  height: 100dvh;
+
+  display: flex;
+  flex-direction: column;
+
+  overflow: visible;
+
+  color: #f5f5f5;
+  background:
+    radial-gradient(
+      ellipse at 0% 0%,
+      rgba(255, 79, 0, 0.065),
+      transparent 43%
+    ),
+    linear-gradient(
+      180deg,
+      #17171b 0%,
+      #141417 100%
+    );
+
+  border-right: 1px solid var(--cura-nav-border);
+
+  box-shadow: 6px 0 24px rgba(0, 0, 0, 0.12);
+
+  transition:
+    width 440ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 380ms ease,
+    border-color 300ms ease;
+
+  will-change: width;
+}
+
+.cura-dashboard .cura-nav-sidebar.is-expanded {
+  width: var(--cura-nav-expanded);
+
+  box-shadow:
+    18px 0 50px rgba(0, 0, 0, 0.38),
+    0 0 30px rgba(255, 79, 0, 0.025);
+
+  border-right-color: #41414b;
+}
+
+/* ==========================================================
+   SVG SYSTEM
+========================================================== */
+
+.cura-nav-icon-svg {
+  width: 20px;
+  height: 20px;
+
+  display: block;
+  flex: 0 0 20px;
+
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  overflow: visible;
+
+  opacity: 1;
+  visibility: visible;
+
+  transition:
+    color 220ms ease,
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================
+   HEADER
+========================================================== */
+
+.cura-nav-header {
+  position: relative;
+
+  box-sizing: border-box;
+
+  width: 100%;
+  height: 78px;
+  min-height: 78px;
+  flex: 0 0 78px;
+
+  padding: 0 12px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+/* Brand link */
+
+.cura-nav-brand-link {
+  box-sizing: border-box;
+
+  min-width: 0;
+  height: 46px;
+
+  display: flex;
+  align-items: center;
+
+  overflow: hidden;
+  text-decoration: none;
+
+  flex: 1;
+}
+
+/* Brand layout */
+
+.cura-nav-brand {
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Logo tile */
+
+.cura-nav-logo {
+  width: 43px;
+  height: 43px;
+  min-width: 43px;
+  flex: 0 0 43px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #f7f7f8;
+
+  background: linear-gradient(
+    145deg,
+    #292930,
+    #1b1b20
+  );
+
+  border: 1px solid #3e3e47;
+  border-radius: 12px;
+
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.24),
+    inset 0 1px rgba(255, 255, 255, 0.055);
+
+  transition:
+    background 220ms ease,
+    border-color 260ms ease,
+    box-shadow 300ms ease,
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cura-nav-logo svg {
+  width: 29px;
+  height: 29px;
+
+  display: block;
+
+  stroke: currentColor;
+}
+
+.cura-nav-logo:hover {
+  border-color: rgba(255, 79, 0, 0.42);
+}
+
+/* Brand copy */
+
+.cura-nav-brand-copy {
+  min-width: 0;
+  max-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  overflow: hidden;
+  white-space: nowrap;
+
+  opacity: 0;
+  transform: translateX(-8px);
+
+  transition:
+    max-width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 190ms ease,
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-brand-copy {
+  max-width: 145px;
+
+  opacity: 1;
+  transform: translateX(0);
+
+  transition-delay: 55ms;
+}
+
+.cura-nav-brand-copy strong {
+  color: #f6f6f7;
+
+  font-family: Manrope, sans-serif;
+  font-size: 17px;
+  font-weight: 850;
+  letter-spacing: 1.15px;
+  line-height: 1.1;
+}
+
+.cura-nav-brand-copy span {
+  color: #85858f;
+
+  font-size: 7px;
+  font-weight: 750;
+  letter-spacing: 1.6px;
+}
+
+/* ==========================================================
+   PIN / COLLAPSE BUTTON
+========================================================== */
+
+.cura-nav-pin-button {
+  position: absolute;
+  top: 23px;
+  right: 10px;
+
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #92929c;
+  background: #232329;
+
+  border: 1px solid #36363e;
+  border-radius: 8px;
+
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+
+  transform: translateX(5px) scale(0.94);
+
+  transition:
+    opacity 180ms ease,
+    visibility 180ms ease,
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 160ms ease,
+    background 160ms ease;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-pin-button {
+  position: static;
+
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+
+  transform: translateX(0) scale(1);
+
+  transition-delay: 70ms;
+}
+
+.cura-nav-pin-button:hover {
+  color: #ff8c61;
+  background: rgba(255, 79, 0, 0.1);
+  border-color: rgba(255, 79, 0, 0.3);
+}
+
+.cura-nav-pin-button[aria-pressed="true"] {
+  color: #ff8758;
+  background: rgba(255, 79, 0, 0.12);
+  border-color: rgba(255, 79, 0, 0.25);
+}
+
+/* Mobile close */
+
+.cura-nav-mobile-close {
+  display: none;
+}
+
+/* ==========================================================
+   WORKSPACE CARD
+========================================================== */
+
+.cura-nav-workspace {
+  position: relative;
+
+  box-sizing: border-box;
+
+  width: 48px;
+  min-width: 48px;
+  height: 47px;
+  min-height: 47px;
+
+  margin: 12px auto 9px;
+
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  overflow: visible;
+
+  background: #202027;
+  border: 1px solid #34343d;
+  border-radius: 11px;
+
+  transition:
+    width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 300ms ease,
+    padding 350ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 180ms ease,
+    border-color 180ms ease;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-workspace {
+  width: calc(100% - 20px);
+  min-width: 0;
+
+  margin: 12px 10px 9px;
+
+  padding: 0 11px;
+
+  justify-content: flex-start;
+}
+
+.cura-nav-workspace:hover {
+  background: #25252d;
+  border-color: #41414a;
+}
+
+/* Workspace icon */
+
+.cura-nav-workspace-icon {
+  position: relative;
+
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #a8a8b1;
+}
+
+.cura-nav-workspace-icon > i {
+  position: absolute;
+
+  top: -2px;
+  right: -3px;
+
+  width: 6px;
+  height: 6px;
+
+  background: #43c88a;
+  border: 1px solid #202027;
+  border-radius: 50%;
+}
+
+/* Workspace copy */
+
+.cura-nav-workspace-copy {
+  min-width: 0;
+  max-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  overflow: hidden;
+  white-space: nowrap;
+
+  opacity: 0;
+  transform: translateX(-7px);
+
+  transition:
+    max-width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease,
+    transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-workspace-copy {
+  max-width: 155px;
+
+  opacity: 1;
+  transform: translateX(0);
+
+  transition-delay: 55ms;
+}
+
+.cura-nav-workspace-copy strong {
+  overflow: hidden;
+
+  color: #eeeeF0;
+  font-size: 10px;
+  font-weight: 700;
+
+  text-overflow: ellipsis;
+}
+
+.cura-nav-workspace-copy small {
+  color: #85858f;
+  font-size: 8px;
+}
+
+.cura-nav-workspace-arrow {
+  margin-left: auto;
+
+  color: #868690;
+
+  opacity: 0;
+  transform: translateX(-4px);
+
+  transition:
+    opacity 180ms ease,
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-workspace-arrow {
+  opacity: 1;
+  transform: translateX(0);
+  transition-delay: 90ms;
+}
+
+/* ==========================================================
+   NAVIGATION SCROLL
+========================================================== */
+
+.cura-nav-navigation {
+  box-sizing: border-box;
+
+  min-width: 0;
+  min-height: 0;
+
+  width: 100%;
+  flex: 1 1 auto;
+
+  padding: 12px 9px 15px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 19px;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  scrollbar-width: thin;
+  scrollbar-color: #3b3b44 transparent;
+}
+
+.cura-nav-navigation::-webkit-scrollbar {
+  width: 4px;
+}
+
+.cura-nav-navigation::-webkit-scrollbar-thumb {
+  background: #41414a;
+  border-radius: 6px;
+}
+
+.cura-nav-group {
+  box-sizing: border-box;
+
+  width: 100%;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.cura-nav-group-label {
+  box-sizing: border-box;
+
+  width: 100%;
+  height: 0;
+  max-height: 0;
+
+  padding: 0 10px;
+
+  overflow: hidden;
+
+  color: #71717b;
+
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  white-space: nowrap;
+
+  opacity: 0;
+
+  transition:
+    height 240ms ease,
+    max-height 300ms ease,
+    opacity 160ms ease,
+    margin 250ms ease;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-group-label {
+  height: 20px;
+  max-height: 20px;
+
+  margin-bottom: 3px;
+
+  opacity: 1;
+
+  transition-delay: 55ms;
+}
+
+/* ==========================================================
+   NAVIGATION ITEMS
+========================================================== */
+
+.cura-nav-item {
+  position: relative;
+
+  box-sizing: border-box;
+
+  width: 48px;
+  min-width: 48px;
+  max-width: 48px;
+
+  height: 46px;
+  min-height: 46px;
+  max-height: 46px;
+
+  flex: 0 0 46px;
+
+  margin: 0;
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+
+  overflow: visible;
+
+  color: #9696a0;
+  background: transparent;
+
+  border: 1px solid transparent;
+  border-radius: 10px;
+
+  cursor: pointer;
+  text-align: left;
+
+  transition:
+    width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    max-width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-item {
+  width: 100%;
+  max-width: none;
+
+  padding: 0 10px;
+
+  justify-content: flex-start;
+}
+
+.cura-nav-item:hover {
+  color: #f5f5f6;
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.045);
+}
+
+.cura-nav-item:active {
+  transform: scale(0.965);
+}
+
+/* Active item */
+
+.cura-nav-item.is-active {
+  color: #ff966f;
+
+  background:
+    linear-gradient(
+      100deg,
+      rgba(255, 79, 0, 0.155),
+      rgba(255, 79, 0, 0.055)
+    );
+
+  border-color: rgba(255, 79, 0, 0.21);
+
+  box-shadow: inset 0 0 16px rgba(255, 79, 0, 0.025);
+}
+
+.cura-nav-item.is-active:hover {
+  background:
+    linear-gradient(
+      100deg,
+      rgba(255, 79, 0, 0.2),
+      rgba(255, 79, 0, 0.075)
+    );
+}
+
+/* Icon slot */
+
+.cura-nav-item-icon {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: currentColor;
+
+  transition:
+    color 220ms ease,
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cura-nav-item:hover .cura-nav-item-icon {
+  transform: scale(1.06);
+}
+
+.cura-nav-item.is-active .cura-nav-item-icon {
+  color: #ff7545;
+}
+
+.cura-nav-item.is-active .cura-nav-icon-svg {
+  filter: drop-shadow(0 0 5px rgba(255, 79, 0, 0.22));
+}
+
+/* Item text */
+
+.cura-nav-item-copy {
+  min-width: 0;
+  max-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  overflow: hidden;
+  white-space: nowrap;
+
+  opacity: 0;
+  transform: translateX(-7px);
+
+  transition:
+    max-width 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease,
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-item-copy {
+  max-width: 185px;
+
+  opacity: 1;
+  transform: translateX(0);
+
+  transition-delay: 65ms;
+}
+
+.cura-nav-item-copy strong {
+  overflow: hidden;
+
+  color: inherit;
+
+  font-family: Inter, sans-serif;
+  font-size: 10px;
+  font-weight: 650;
+
+  text-overflow: ellipsis;
+}
+
+.cura-nav-item-copy small {
+  overflow: hidden;
+
+  color: #7e7e88;
+  font-size: 8px;
+
+  text-overflow: ellipsis;
+}
+
+/* Active marker */
+
+.cura-nav-active-marker {
+  position: absolute;
+
+  top: 10px;
+  bottom: 10px;
+  left: -1px;
+
+  width: 3px;
+
+  display: block;
+
+  background: #ff5a1b;
+  border-radius: 0 4px 4px 0;
+
+  box-shadow: 0 0 11px rgba(255, 79, 0, 0.44);
+}
+
+/* ==========================================================
+   TOOLTIP
+========================================================== */
+
+.cura-nav-tooltip {
+  position: absolute;
+
+  top: 50%;
+  left: calc(100% + 12px);
+
+  z-index: 170;
+
+  width: max-content;
+  max-width: 245px;
+
+  padding: 9px 12px;
+
+  color: #f5f5f5;
+  background: #25252c;
+
+  border: 1px solid #40404a;
+  border-radius: 8px;
+
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+
+  font-size: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+
+  pointer-events: none;
+
+  opacity: 0;
+  visibility: hidden;
+
+  transform: translate(6px, -50%);
+
+  transition:
+    opacity 140ms ease,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 140ms ease;
+}
+
+.cura-nav-sidebar.is-collapsed
+.cura-nav-item:hover .cura-nav-tooltip,
+.cura-nav-sidebar.is-collapsed
+.cura-nav-item:focus-visible .cura-nav-tooltip,
+.cura-nav-sidebar.is-collapsed
+.cura-nav-workspace:hover .cura-nav-tooltip {
+  opacity: 1;
+  visibility: visible;
+
+  transform: translate(0, -50%);
+}
+
+/* ==========================================================
+   DIVIDER
+========================================================== */
+
+.cura-nav-divider {
+  width: 34px;
+  height: 1px;
+  min-height: 1px;
+
+  margin: 0 auto;
+
+  background: #303039;
+
+  transition:
+    width 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 200ms ease;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-divider {
+  width: 100%;
+}
+
+/* ==========================================================
+   FOOTER
+========================================================== */
+
+.cura-nav-footer {
+  box-sizing: border-box;
+
+  width: 100%;
+  min-width: 0;
+
+  flex: 0 0 auto;
+
+  padding: 11px 9px 13px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  border-top: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+/* Account */
+
+.cura-nav-account {
+  width: 48px;
+  min-width: 48px;
+  min-height: 44px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  overflow: hidden;
+
+  transition:
+    width 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    justify-content 200ms ease;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-account {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0 3px;
+}
+
+.cura-nav-avatar {
+  width: 35px;
+  height: 35px;
+  flex: 0 0 35px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #ff9b77;
+  background: linear-gradient(
+    145deg,
+    #4a2419,
+    #2b1915
+  );
+
+  border: 1px solid rgba(255, 79, 0, 0.27);
+  border-radius: 10px;
+
+  font-family: Manrope, sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.cura-nav-account-copy {
+  min-width: 0;
+  max-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  overflow: hidden;
+  white-space: nowrap;
+
+  opacity: 0;
+  transform: translateX(-7px);
+
+  transition:
+    max-width 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease,
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-account-copy {
+  max-width: 160px;
+
+  opacity: 1;
+  transform: translateX(0);
+
+  transition-delay: 65ms;
+}
+
+.cura-nav-account-copy strong {
+  overflow: hidden;
+
+  color: #e9e9ed;
+  font-size: 9px;
+  font-weight: 700;
+
+  text-overflow: ellipsis;
+}
+
+.cura-nav-account-copy small {
+  color: #85858f;
+  font-size: 8px;
+}
+
+/* Sign out */
+
+.cura-nav-logout {
+  position: relative;
+
+  box-sizing: border-box;
+
+  width: 48px;
+  min-width: 48px;
+  max-width: 48px;
+
+  height: 42px;
+  min-height: 42px;
+  flex: 0 0 42px;
+
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+
+  color: #9a9aa4;
+  background: transparent;
+
+  border: 1px solid transparent;
+  border-radius: 9px;
+
+  cursor: pointer;
+
+  transition:
+    width 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 180ms ease,
+    background 180ms ease,
+    border-color 180ms ease;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-logout {
+  width: 100%;
+  max-width: none;
+
+  padding: 0 10px;
+
+  justify-content: flex-start;
+}
+
+.cura-nav-logout:hover {
+  color: #ff947b;
+  background: rgba(239, 91, 91, 0.075);
+  border-color: rgba(239, 91, 91, 0.13);
+}
+
+.cura-nav-logout:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.cura-nav-logout .cura-nav-item-icon {
+  flex: 0 0 26px;
+}
+
+.cura-nav-logout-copy {
+  max-width: 0;
+
+  overflow: hidden;
+
+  color: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  opacity: 0;
+
+  transition:
+    max-width 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-logout-copy {
+  max-width: 130px;
+  opacity: 1;
+  transition-delay: 65ms;
+}
+
+/* Version */
+
+.cura-nav-version {
+  max-height: 0;
+
+  overflow: hidden;
+
+  color: #6d6d77;
+
+  font-size: 7px;
+  font-weight: 750;
+  letter-spacing: 0.9px;
+  white-space: nowrap;
+
+  opacity: 0;
+
+  transition:
+    max-height 250ms ease,
+    opacity 160ms ease;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-version {
+  max-height: 14px;
+  opacity: 1;
+  transition-delay: 90ms;
+}
+
+.cura-nav-version span {
+  color: #ff7545;
+}
+
+/* ==========================================================
+   ACCESSIBILITY
+========================================================== */
+
+.cura-nav-sidebar button:focus-visible,
+.cura-nav-sidebar a:focus-visible {
+  outline: 2px solid #ff784a;
+  outline-offset: 3px;
+}
+
+/* ==========================================================
+   MOBILE DRAWER
+========================================================== */
+
+@media (max-width: 760px) {
+  .cura-dashboard .cura-nav-sidebar {
+    top: 0;
+    bottom: 0;
+    left: 0;
+
+    z-index: 150;
+
+    width: min(270px, 86vw);
+    height: 100dvh;
+
+    transform: translateX(-105%);
+
+    overflow: hidden;
+
+    box-shadow: 18px 0 50px rgba(0, 0, 0, 0.42);
+
+    transition:
+      transform 400ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cura-dashboard .cura-nav-sidebar.is-expanded,
+  .cura-dashboard .cura-nav-sidebar.is-pinned {
+    width: min(270px, 86vw);
+  }
+
+  .cura-dashboard .cura-nav-sidebar.is-mobile-open {
+    transform: translateX(0);
+  }
+
+  .cura-nav-header {
+    padding: 0 13px;
+    justify-content: flex-start;
+  }
+
+  .cura-nav-brand-copy,
+  .cura-nav-workspace-copy,
+  .cura-nav-item-copy,
+  .cura-nav-account-copy {
+    max-width: none !important;
+
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .cura-nav-brand-link {
+    flex: 1;
+    width: auto;
+  }
+
+  .cura-nav-pin-button {
+    display: none !important;
+  }
+
+  .cura-nav-mobile-close {
+    width: 31px;
+    height: 31px;
+    flex: 0 0 31px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    color: #aaaab3;
+    background: #25252c;
+
+    border: 1px solid #3c3c45;
+    border-radius: 8px;
+
+    cursor: pointer;
+  }
+
+  .cura-nav-mobile-close:hover {
+    color: #ff9167;
+    border-color: rgba(255, 79, 0, 0.35);
+  }
+
+  .cura-nav-workspace {
+    width: calc(100% - 20px);
+    margin: 12px 10px 9px;
+    padding: 0 11px;
+
+    justify-content: flex-start;
+  }
+
+  .cura-nav-navigation,
+  .cura-nav-group {
+    align-items: stretch;
+  }
+
+  .cura-nav-group-label {
+    height: 20px;
+    max-height: 20px;
+    opacity: 1;
+    margin-bottom: 3px;
+  }
+
+  .cura-nav-item {
+    width: 100%;
+    max-width: none;
+
+    padding: 0 10px;
+
+    justify-content: flex-start;
+  }
+
+  .cura-nav-item-copy {
+    display: flex;
+  }
+
+  .cura-nav-account {
+    width: 100%;
+    justify-content: flex-start;
+    padding-inline: 3px;
+  }
+
+  .cura-nav-logout {
+    width: 100%;
+    max-width: none;
+    justify-content: flex-start;
+    padding-inline: 10px;
+  }
+
+  .cura-nav-logout-copy {
+    max-width: 130px;
+    opacity: 1;
+  }
+
+  .cura-nav-version {
+    max-height: 14px;
+    opacity: 1;
+  }
+
+  .cura-nav-tooltip {
+    display: none;
+  }
+}
+
+/* ==========================================================
+   REDUCED MOTION
+========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .cura-nav-sidebar,
+  .cura-nav-sidebar *,
+  .cura-nav-sidebar *::before,
+  .cura-nav-sidebar *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+/* ==========================================================
+   CURA SIDEBAR — FINAL ICON ALIGNMENT CORRECTION
+========================================================== */
+
+/* BRAND: hidden copy must not consume flex space */
+
+.cura-nav-brand {
+  position: relative !important;
+  justify-content: center !important;
+  gap: 0 !important;
+}
+
+.cura-nav-brand-copy {
+  position: absolute !important;
+  left: calc(100% + 10px) !important;
+
+  width: max-content !important;
+  max-width: 145px !important;
+
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+
+  transform: translateX(-7px) !important;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-brand {
+  justify-content: flex-start !important;
+  gap: 10px !important;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-brand-copy {
+  position: static !important;
+
+  max-width: 145px !important;
+
+  opacity: 1 !important;
+  visibility: visible !important;
+
+  transform: translateX(0) !important;
+}
+
+/* WORKSPACE: centre the icon in collapsed mode */
+
+.cura-nav-workspace {
+  position: relative !important;
+  justify-content: center !important;
+  gap: 0 !important;
+}
+
+.cura-nav-workspace-copy {
+  position: absolute !important;
+  left: calc(100% + 9px) !important;
+
+  width: max-content !important;
+  max-width: 160px !important;
+
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+
+  transform: translateX(-6px) !important;
+}
+
+.cura-nav-workspace-arrow {
+  display: none !important;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-workspace {
+  justify-content: flex-start !important;
+  gap: 10px !important;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-workspace-copy {
+  position: static !important;
+  max-width: 155px !important;
+
+  opacity: 1 !important;
+  visibility: visible !important;
+
+  transform: translateX(0) !important;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-workspace-arrow {
+  display: flex !important;
+}
+
+/* NAVIGATION: exact horizontal centering */
+
+.cura-nav-item {
+  justify-content: center !important;
+  gap: 0 !important;
+}
+
+.cura-nav-item-icon {
+  width: 26px !important;
+  min-width: 26px !important;
+  flex: 0 0 26px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  margin: 0 auto !important;
+}
+
+.cura-nav-item-copy {
+  position: absolute !important;
+  left: calc(100% + 8px) !important;
+
+  width: max-content !important;
+  max-width: 185px !important;
+
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+
+  transform: translateX(-7px) !important;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-item {
+  justify-content: flex-start !important;
+  gap: 12px !important;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-item-icon {
+  margin: 0 !important;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-item-copy {
+  position: static !important;
+
+  max-width: 185px !important;
+
+  opacity: 1 !important;
+  visibility: visible !important;
+
+  transform: translateX(0) !important;
+
+  pointer-events: auto !important;
+}
+
+/* FOOTER ACCOUNT: centre avatar */
+
+.cura-nav-account {
+  position: relative !important;
+  justify-content: center !important;
+  gap: 0 !important;
+}
+
+.cura-nav-account-copy {
+  position: absolute !important;
+  left: calc(100% + 8px) !important;
+
+  width: max-content !important;
+  max-width: 160px !important;
+
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+
+  transform: translateX(-6px) !important;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-account {
+  justify-content: flex-start !important;
+  gap: 10px !important;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-account-copy {
+  position: static !important;
+
+  max-width: 160px !important;
+
+  opacity: 1 !important;
+  visibility: visible !important;
+
+  transform: translateX(0) !important;
+}
+
+/* LOGOUT: centre icon */
+
+.cura-nav-logout {
+  justify-content: center !important;
+  gap: 0 !important;
+}
+
+.cura-nav-logout .cura-nav-item-icon {
+  margin: 0 auto !important;
+}
+
+.cura-nav-logout-copy {
+  position: absolute !important;
+  left: calc(100% + 8px) !important;
+
+  width: max-content !important;
+  max-width: 130px !important;
+
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-logout {
+  justify-content: flex-start !important;
+  gap: 11px !important;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-logout .cura-nav-item-icon {
+  margin: 0 !important;
+}
+
+.cura-nav-sidebar.is-expanded .cura-nav-logout-copy {
+  position: static !important;
+
+  max-width: 130px !important;
+
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* Keep the same icon centre throughout expansion */
+
+.cura-nav-logo,
+.cura-nav-workspace-icon,
+.cura-nav-item-icon,
+.cura-nav-avatar {
+  flex-shrink: 0 !important;
+}
+
+/* Smooth label reveal */
+
+.cura-nav-brand-copy,
+.cura-nav-workspace-copy,
+.cura-nav-item-copy,
+.cura-nav-account-copy,
+.cura-nav-logout-copy {
+  transition:
+    opacity 220ms ease,
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    max-width 380ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Mobile: always show labels */
+
+@media (max-width: 760px) {
+  .cura-nav-brand-copy,
+  .cura-nav-workspace-copy,
+  .cura-nav-item-copy,
+  .cura-nav-account-copy,
+  .cura-nav-logout-copy {
+    position: static !important;
+
+    max-width: 100% !important;
+
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+  }
+
+  .cura-nav-workspace-arrow {
+    display: flex !important;
+  }
+
+  .cura-nav-item {
+    justify-content: flex-start !important;
+    gap: 12px !important;
+  }
+
+  .cura-nav-item-icon {
+    margin: 0 !important;
+  }
+}

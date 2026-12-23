@@ -113,7 +113,7 @@ export default function DashboardOverview() {
       if (!response.ok) {
         throw new Error(
           result.message ||
-            "Unable to sign out. Please try again."
+          "Unable to sign out. Please try again."
         );
       }
 
@@ -221,9 +221,8 @@ export default function DashboardOverview() {
             <div className="db-menu-container">
               <button
                 type="button"
-                className={`db-icon-button ${
-                  notificationOpen ? "selected" : ""
-                }`}
+                className={`db-icon-button ${notificationOpen ? "selected" : ""
+                  }`}
                 aria-label="Toggle notifications"
                 aria-expanded={notificationOpen}
                 onClick={() => {
