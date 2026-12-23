@@ -8457,3 +8457,4927 @@ p {
     scroll-behavior: auto !important;
   }
 }
+/* ==========================================================
+   CURA CLOUD — DASHBOARD ICON RAIL
+   Isolated component styling
+========================================================== */
+
+.cura-dashboard .cura-sidebar-rail {
+  --rail-bg: #151519;
+  --rail-panel: #202027;
+  --rail-hover: #292930;
+  --rail-border: #34343d;
+  --rail-orange: #ff4f00;
+  --rail-text: #f5f5f5;
+  --rail-muted: #92929c;
+
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  z-index: 80;
+
+  flex: 0 0 82px;
+  width: 82px;
+  height: 100vh;
+  min-height: 560px;
+
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(255, 79, 0, 0.08),
+      transparent 38%
+    ),
+    var(--rail-bg);
+
+  border-right: 1px solid #303039;
+
+  overflow: visible;
+
+  transition:
+    transform 220ms ease,
+    background 180ms ease;
+}
+
+/* ==========================================================
+   RAIL LAYOUT
+========================================================== */
+
+.cura-sidebar-track {
+  width: 82px;
+  height: 100%;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: 9px;
+  padding: 15px 8px 13px;
+}
+
+/* ==========================================================
+   BRAND
+========================================================== */
+
+.cura-sidebar-brand {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #f5f5f5;
+
+  background: linear-gradient(
+    145deg,
+    #292930,
+    #1c1c22
+  );
+
+  border: 1px solid #3b3b44;
+  border-radius: 13px;
+
+  box-shadow:
+    0 5px 16px rgba(0, 0, 0, 0.22),
+    inset 0 1px rgba(255, 255, 255, 0.04);
+
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.cura-sidebar-brand:hover {
+  background: #30221e;
+  border-color: rgba(255, 79, 0, 0.5);
+  transform: translateY(-1px);
+}
+
+.cura-rail-logo {
+  width: 31px;
+  height: 31px;
+  display: block;
+}
+
+/* ==========================================================
+   DIVIDER
+========================================================== */
+
+.cura-sidebar-divider {
+  width: 42px;
+  height: 1px;
+  flex-shrink: 0;
+
+  margin: 3px 0 5px;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #41414a,
+    transparent
+  );
+}
+
+/* ==========================================================
+   NAVIGATION
+========================================================== */
+
+.cura-sidebar-navigation {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  scrollbar-width: none;
+}
+
+.cura-sidebar-navigation::-webkit-scrollbar {
+  display: none;
+}
+
+/* Navigation button */
+
+.cura-sidebar-item {
+  position: relative;
+
+  width: 100%;
+  min-height: 49px;
+  flex-shrink: 0;
+
+  padding: 4px 2px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+
+  color: #92929c;
+  background: transparent;
+
+  border: 1px solid transparent;
+  border-radius: 11px;
+
+  font-family: Inter, Arial, sans-serif;
+  font-size: 9px;
+  font-weight: 550;
+  line-height: 1.2;
+
+  cursor: pointer;
+
+  transition:
+    color 160ms ease,
+    background 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.cura-sidebar-item:hover {
+  color: #f5f5f5;
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.05);
+}
+
+.cura-sidebar-item:active {
+  transform: scale(0.96);
+}
+
+/* Icon container */
+
+.cura-sidebar-item-icon {
+  width: 30px;
+  height: 29px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: inherit;
+  background: transparent;
+  border-radius: 9px;
+
+  transition:
+    color 160ms ease,
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.cura-sidebar-item:hover .cura-sidebar-item-icon {
+  color: #ff9067;
+}
+
+/* Item label */
+
+.cura-sidebar-item-label {
+  display: block;
+  max-width: 68px;
+
+  overflow: hidden;
+
+  color: inherit;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================
+   ACTIVE STATE
+========================================================== */
+
+.cura-sidebar-item.is-active {
+  color: #ffc0a7;
+
+  background: linear-gradient(
+    145deg,
+    rgba(255, 79, 0, 0.17),
+    rgba(255, 79, 0, 0.07)
+  );
+
+  border-color: rgba(255, 79, 0, 0.25);
+}
+
+.cura-sidebar-item.is-active::before {
+  content: "";
+
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: -1px;
+
+  width: 3px;
+
+  background: var(--rail-orange);
+  border-radius: 0 5px 5px 0;
+
+  box-shadow: 0 0 12px rgba(255, 79, 0, 0.45);
+}
+
+.cura-sidebar-item.is-active .cura-sidebar-item-icon {
+  color: #ff7540;
+  background: rgba(255, 79, 0, 0.14);
+}
+
+/* ==========================================================
+   BADGE
+========================================================== */
+
+.cura-sidebar-count {
+  position: absolute;
+  top: 0;
+  right: 2px;
+
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #ffffff;
+  background: #e84b0b;
+
+  border: 1px solid #151519;
+  border-radius: 6px;
+
+  font-size: 8px;
+  font-weight: 750;
+  line-height: 1;
+}
+
+/* ==========================================================
+   BOTTOM RAIL
+========================================================== */
+
+.cura-sidebar-bottom {
+  width: 100%;
+  flex-shrink: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  margin-top: auto;
+  padding-top: 10px;
+
+  border-top: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.cura-sidebar-live {
+  min-height: 22px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+
+  color: #a0a0aa;
+
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.8px;
+}
+
+.cura-sidebar-live i {
+  width: 6px;
+  height: 6px;
+  display: block;
+
+  background: #43c88a;
+  border-radius: 50%;
+
+  box-shadow: 0 0 8px rgba(67, 200, 138, 0.45);
+  animation: curaSidebarPulse 2s ease-in-out infinite;
+}
+
+@keyframes curaSidebarPulse {
+  0%, 100% {
+    box-shadow: 0 0 4px rgba(67, 200, 138, 0.3);
+  }
+
+  50% {
+    box-shadow: 0 0 11px rgba(67, 200, 138, 0.7);
+  }
+}
+
+/* ==========================================================
+   FLYOUT BASE
+========================================================== */
+
+.cura-sidebar-flyout {
+  position: absolute;
+  left: calc(100% + 12px);
+  z-index: 120;
+
+  width: 260px;
+  padding: 16px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  color: #f5f5f5;
+
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      rgba(255, 79, 0, 0.07),
+      transparent 45%
+    ),
+    rgba(31, 31, 38, 0.98);
+
+  border: 1px solid #3b3b45;
+  border-radius: 13px;
+
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, 0.45),
+    0 3px 12px rgba(0, 0, 0, 0.18);
+
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+
+  animation: curaSidebarFlyoutIn 160ms ease-out both;
+}
+
+@keyframes curaSidebarFlyoutIn {
+  from {
+    opacity: 0;
+    transform: translateX(-7px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+/* Flyout positions */
+
+.cura-sidebar-workspace-flyout {
+  top: 77px;
+  width: 280px;
+}
+
+.cura-sidebar-more-flyout {
+  bottom: 77px;
+  width: 255px;
+}
+
+/* ==========================================================
+   FLYOUT HEADER
+========================================================== */
+
+.cura-sidebar-flyout-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cura-sidebar-flyout-header > div {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cura-sidebar-flyout-header > div > span {
+  color: #ff8051;
+
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 1.2px;
+}
+
+.cura-sidebar-flyout-header strong {
+  color: #f3f3f5;
+
+  font-family: Manrope, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cura-sidebar-flyout-header > button {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #9696a0;
+  background: #292930;
+
+  border: 1px solid #3b3b44;
+  border-radius: 7px;
+
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.cura-sidebar-flyout-header > button:hover {
+  color: #ff9067;
+  background: #35251f;
+  border-color: rgba(255, 79, 0, 0.3);
+}
+
+/* ==========================================================
+   WORKSPACE FLYOUT
+========================================================== */
+
+.cura-sidebar-workspace-field {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cura-sidebar-workspace-field > span {
+  color: #92929c;
+
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.9px;
+}
+
+.cura-sidebar-workspace-field select {
+  width: 100%;
+  height: 43px;
+
+  padding: 0 34px 0 11px;
+
+  appearance: none;
+
+  color: #f2f2f4;
+  background: #292930;
+
+  border: 1px solid #41414b;
+  border-radius: 8px;
+
+  outline: none;
+
+  font-family: Inter, Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 550;
+
+  cursor: pointer;
+}
+
+.cura-sidebar-workspace-field select:focus {
+  border-color: rgba(255, 79, 0, 0.7);
+}
+
+.cura-sidebar-workspace-field select option {
+  color: #f5f5f5;
+  background: #202027;
+}
+
+.cura-sidebar-workspace-field > svg {
+  position: absolute;
+  right: 11px;
+  bottom: 13px;
+
+  color: #9696a0;
+  pointer-events: none;
+}
+
+/* Environment indicator */
+
+.cura-sidebar-environment {
+  min-height: 38px;
+  padding: 0 10px;
+
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  background: rgba(255, 79, 0, 0.075);
+  border: 1px solid rgba(255, 79, 0, 0.16);
+  border-radius: 8px;
+}
+
+.cura-sidebar-environment i {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+
+  background: #ff7540;
+  border-radius: 50%;
+
+  box-shadow: 0 0 8px rgba(255, 79, 0, 0.4);
+}
+
+.cura-sidebar-environment span {
+  flex: 1;
+  color: #e8b49f;
+  font-size: 10px;
+}
+
+.cura-sidebar-environment small {
+  color: #ffad8e;
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+/* ==========================================================
+   MORE FLYOUT
+========================================================== */
+
+.cura-sidebar-flyout-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cura-sidebar-flyout-menu > button {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  color: #b6b6bf;
+  background: transparent;
+
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  text-align: left;
+  font-family: Inter, Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 550;
+
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.cura-sidebar-flyout-menu > button > svg:first-child {
+  flex-shrink: 0;
+  color: #92929c;
+}
+
+.cura-sidebar-flyout-menu > button > span {
+  flex: 1;
+}
+
+.cura-sidebar-flyout-menu > button > svg:last-child {
+  color: #777781;
+  transform: rotate(-90deg);
+}
+
+.cura-sidebar-flyout-menu > button:hover,
+.cura-sidebar-flyout-menu > button.is-active {
+  color: #ffc0a7;
+  background: rgba(255, 79, 0, 0.1);
+  border-color: rgba(255, 79, 0, 0.18);
+}
+
+.cura-sidebar-flyout-menu > button:hover > svg:first-child,
+.cura-sidebar-flyout-menu > button.is-active > svg:first-child {
+  color: #ff7540;
+}
+
+/* Flyout divider */
+
+.cura-sidebar-flyout-divider {
+  width: 100%;
+  height: 1px;
+  background: #383840;
+}
+
+/* Logout */
+
+.cura-sidebar-logout {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  color: #e8a08a;
+  background: rgba(255, 79, 0, 0.07);
+
+  border: 1px solid rgba(255, 79, 0, 0.14);
+  border-radius: 8px;
+
+  font-family: Inter, Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: left;
+
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.cura-sidebar-logout:hover:not(:disabled) {
+  color: #ffb59a;
+  background: rgba(255, 79, 0, 0.14);
+  border-color: rgba(255, 79, 0, 0.3);
+}
+
+.cura-sidebar-logout:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cura-sidebar-version {
+  color: #767680;
+
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: 0.7px;
+
+  text-align: center;
+}
+
+/* ==========================================================
+   FOCUS ACCESSIBILITY
+========================================================== */
+
+.cura-sidebar-rail button:focus-visible,
+.cura-sidebar-rail a:focus-visible,
+.cura-sidebar-rail select:focus-visible {
+  outline: 2px solid #ff7540;
+  outline-offset: 3px;
+}
+
+/* ==========================================================
+   TABLET
+========================================================== */
+
+@media (max-width: 1000px) and (min-width: 761px) {
+  .cura-dashboard .cura-sidebar-rail {
+    flex-basis: 76px;
+    width: 76px;
+  }
+
+  .cura-sidebar-track {
+    width: 76px;
+    padding-inline: 6px;
+  }
+
+  .cura-sidebar-item {
+    min-height: 47px;
+  }
+
+  .cura-sidebar-flyout {
+    left: calc(100% + 9px);
+  }
+}
+
+/* ==========================================================
+   MOBILE
+========================================================== */
+
+@media (max-width: 760px) {
+  .cura-dashboard .cura-sidebar-rail {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+
+    z-index: 80;
+
+    flex: 0 0 82px;
+    width: 82px;
+    height: 100dvh;
+    min-height: 0;
+
+    transform: translateX(-105%);
+    transition: transform 220ms ease;
+
+    box-shadow: 14px 0 40px rgba(0, 0, 0, 0.38);
+  }
+
+  .cura-dashboard .cura-sidebar-rail.is-mobile-open {
+    transform: translateX(0);
+  }
+
+  .cura-sidebar-track {
+    width: 82px;
+    height: 100dvh;
+    padding: 14px 8px 12px;
+  }
+
+  .cura-sidebar-flyout {
+    position: absolute;
+    left: calc(100% + 10px);
+
+    width: min(260px, calc(100vw - 105px));
+    max-height: calc(100dvh - 35px);
+
+    overflow-y: auto;
+  }
+
+  .cura-sidebar-workspace-flyout {
+    top: 78px;
+    width: min(280px, calc(100vw - 105px));
+  }
+
+  .cura-sidebar-more-flyout {
+    top: auto;
+    bottom: 12px;
+  }
+
+  .cura-dashboard .db-mobile-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+
+    display: block;
+
+    background: rgba(0, 0, 0, 0.64);
+    border: 0;
+  }
+}
+
+/* ==========================================================
+   SMALL PHONES
+========================================================== */
+
+@media (max-width: 380px) {
+  .cura-dashboard .cura-sidebar-rail {
+    flex-basis: 72px;
+    width: 72px;
+  }
+
+  .cura-sidebar-track {
+    width: 72px;
+    padding-inline: 6px;
+  }
+
+  .cura-sidebar-flyout,
+  .cura-sidebar-workspace-flyout {
+    width: calc(100vw - 92px);
+  }
+}
+
+/* ==========================================================
+   REDUCED MOTION
+========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .cura-sidebar-rail *,
+  .cura-sidebar-rail *::before,
+  .cura-sidebar-rail *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* ==========================================================
+   CURA CLOUD
+   REFINED DASHBOARD ICON RAIL
+   Premium dark industrial interface
+========================================================== */
+
+.cura-dashboard {
+  --cura-rail-width: 80px;
+  --cura-rail-bg: #151519;
+  --cura-rail-surface: #202027;
+  --cura-rail-hover: #282830;
+  --cura-rail-border: #303039;
+  --cura-rail-orange: #ff4f00;
+  --cura-rail-text: #f5f5f5;
+  --cura-rail-muted: #92929c;
+}
+
+/* ==========================================================
+   SIDEBAR SHELL
+========================================================== */
+
+.cura-dashboard .cura-sidebar-rail {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  z-index: 80;
+
+  width: var(--cura-rail-width);
+  min-width: var(--cura-rail-width);
+  height: 100vh;
+  min-height: 560px;
+
+  flex: 0 0 var(--cura-rail-width);
+
+  background:
+    radial-gradient(
+      ellipse at 50% -5%,
+      rgba(255, 79, 0, 0.075),
+      transparent 50%
+    ),
+    linear-gradient(
+      180deg,
+      #17171c 0%,
+      #141418 100%
+    );
+
+  border-right: 1px solid var(--cura-rail-border);
+
+  overflow: visible;
+
+  transition:
+    transform 220ms ease,
+    border-color 180ms ease;
+}
+
+/* Very subtle inner edge */
+
+.cura-dashboard .cura-sidebar-rail::after {
+  content: "";
+
+  position: absolute;
+  top: 0;
+  right: 0;
+
+  width: 1px;
+  height: 100%;
+
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.045),
+    transparent 40%,
+    rgba(255, 255, 255, 0.02)
+  );
+
+  pointer-events: none;
+}
+
+/* ==========================================================
+   INTERNAL RAIL
+========================================================== */
+
+.cura-sidebar-track {
+  position: relative;
+  z-index: 1;
+
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  padding: 14px 7px 12px;
+  gap: 7px;
+}
+
+/* ==========================================================
+   BRAND
+========================================================== */
+
+.cura-sidebar-brand {
+  position: relative;
+
+  width: 45px;
+  height: 45px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #f5f5f5;
+
+  background: linear-gradient(
+    145deg,
+    #2a2a32,
+    #1c1c23
+  );
+
+  border: 1px solid #3b3b45;
+  border-radius: 13px;
+
+  box-shadow:
+    0 4px 13px rgba(0, 0, 0, 0.23),
+    inset 0 1px rgba(255, 255, 255, 0.045);
+
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.cura-sidebar-brand:hover {
+  background: linear-gradient(
+    145deg,
+    #34251f,
+    #242027
+  );
+
+  border-color: rgba(255, 79, 0, 0.45);
+
+  box-shadow:
+    0 5px 16px rgba(0, 0, 0, 0.28),
+    0 0 16px rgba(255, 79, 0, 0.06);
+
+  transform: translateY(-1px);
+}
+
+.cura-rail-logo {
+  display: block;
+
+  width: 30px;
+  height: 30px;
+}
+
+/* ==========================================================
+   DIVIDER
+========================================================== */
+
+.cura-sidebar-divider {
+  width: 39px;
+  height: 1px;
+  flex-shrink: 0;
+
+  margin: 4px 0 5px;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #41414a,
+    transparent
+  );
+}
+
+/* ==========================================================
+   MAIN NAVIGATION
+========================================================== */
+
+.cura-sidebar-navigation {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: 4px;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  scrollbar-width: none;
+}
+
+.cura-sidebar-navigation::-webkit-scrollbar {
+  display: none;
+}
+
+/* ==========================================================
+   RAIL ITEMS
+========================================================== */
+
+.cura-sidebar-item {
+  position: relative;
+
+  width: 100%;
+  min-height: 53px;
+  flex-shrink: 0;
+
+  padding: 4px 2px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 2px;
+
+  color: #9999a3;
+  background: transparent;
+
+  border: 1px solid transparent;
+  border-radius: 10px;
+
+  font-family: Inter, Arial, sans-serif;
+  font-size: 8.5px;
+  font-weight: 550;
+  line-height: 1.2;
+
+  cursor: pointer;
+
+  transition:
+    color 160ms ease,
+    background 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.cura-sidebar-item:hover {
+  color: #f5f5f5;
+
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.035);
+}
+
+.cura-sidebar-item:active {
+  transform: scale(0.96);
+}
+
+/* Icon */
+
+.cura-sidebar-item-icon {
+  width: 29px;
+  height: 27px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: inherit;
+
+  background: transparent;
+  border-radius: 8px;
+
+  transition:
+    color 160ms ease,
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.cura-sidebar-item:hover .cura-sidebar-item-icon {
+  color: #ff926b;
+}
+
+/* Labels */
+
+.cura-sidebar-item-label {
+  display: -webkit-box;
+
+  width: 100%;
+  max-width: 73px;
+  min-height: 19px;
+
+  overflow: hidden;
+
+  color: inherit;
+
+  text-align: center;
+  line-height: 1.2;
+
+  overflow-wrap: anywhere;
+
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* ==========================================================
+   ACTIVE STATE
+========================================================== */
+
+.cura-sidebar-item.is-active {
+  color: #ffc0a7;
+
+  background: linear-gradient(
+    145deg,
+    rgba(255, 79, 0, 0.16),
+    rgba(255, 79, 0, 0.065)
+  );
+
+  border-color: rgba(255, 79, 0, 0.23);
+
+  box-shadow:
+    inset 0 0 15px rgba(255, 79, 0, 0.035);
+}
+
+.cura-sidebar-item.is-active::before {
+  content: "";
+
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: -1px;
+
+  width: 3px;
+
+  background: #ff5a1b;
+  border-radius: 0 5px 5px 0;
+
+  box-shadow:
+    0 0 7px rgba(255, 79, 0, 0.6),
+    0 0 15px rgba(255, 79, 0, 0.2);
+}
+
+.cura-sidebar-item.is-active .cura-sidebar-item-icon {
+  color: #ff7540;
+
+  background: rgba(255, 79, 0, 0.135);
+}
+
+/* Workspace status indicator */
+
+.cura-sidebar-workspace-button {
+  margin-top: 3px;
+}
+
+.cura-sidebar-workspace-dot {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+
+  width: 6px;
+  height: 6px;
+
+  background: #43c88a;
+  border-radius: 50%;
+
+  box-shadow: 0 0 7px rgba(67, 200, 138, 0.35);
+}
+
+/* ==========================================================
+   NOTIFICATION BADGE
+========================================================== */
+
+.cura-sidebar-count {
+  position: absolute;
+  top: 0;
+  right: 2px;
+
+  min-width: 16px;
+  height: 16px;
+
+  padding: 0 4px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #ffffff;
+  background: #e84b0b;
+
+  border: 1px solid #151519;
+  border-radius: 6px;
+
+  font-size: 8px;
+  font-weight: 750;
+  line-height: 1;
+
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================
+   BOTTOM SECTION
+========================================================== */
+
+.cura-sidebar-bottom {
+  width: 100%;
+  flex-shrink: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: 7px;
+
+  margin-top: auto;
+  padding-top: 9px;
+
+  border-top: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+/* Demo indicator */
+
+.cura-sidebar-demo-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+
+  min-height: 21px;
+
+  color: #aaaab2;
+
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.9px;
+}
+
+.cura-sidebar-demo-status i {
+  width: 6px;
+  height: 6px;
+
+  background: #ff7540;
+  border-radius: 50%;
+
+  box-shadow: 0 0 8px rgba(255, 79, 0, 0.35);
+}
+
+/* ==========================================================
+   FLYOUT PANELS
+========================================================== */
+
+.cura-sidebar-flyout {
+  position: absolute;
+  left: calc(100% + 12px);
+  z-index: 120;
+
+  width: 260px;
+  padding: 16px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+
+  color: #f5f5f5;
+
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      rgba(255, 79, 0, 0.08),
+      transparent 45%
+    ),
+    rgba(30, 30, 37, 0.97);
+
+  border: 1px solid #3d3d47;
+  border-radius: 13px;
+
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.46),
+    0 3px 12px rgba(0, 0, 0, 0.18),
+    inset 0 1px rgba(255, 255, 255, 0.035);
+
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+
+  animation: curaSidebarFlyoutIn 170ms cubic-bezier(
+    0.16,
+    1,
+    0.3,
+    1
+  );
+}
+
+/* Flyout pointer */
+
+.cura-sidebar-flyout::before {
+  content: "";
+
+  position: absolute;
+  top: 24px;
+  left: -6px;
+
+  width: 11px;
+  height: 11px;
+
+  background: #242329;
+
+  border-left: 1px solid #3d3d47;
+  border-bottom: 1px solid #3d3d47;
+
+  transform: rotate(45deg);
+}
+
+@keyframes curaSidebarFlyoutIn {
+  from {
+    opacity: 0;
+    transform: translateX(-8px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+/* Positioning */
+
+.cura-sidebar-workspace-flyout {
+  top: 78px;
+  width: 286px;
+}
+
+.cura-sidebar-more-flyout {
+  top: auto;
+  bottom: 76px;
+  width: 260px;
+}
+
+.cura-sidebar-more-flyout::before {
+  top: auto;
+  bottom: 22px;
+}
+
+/* ==========================================================
+   FLYOUT HEADER
+========================================================== */
+
+.cura-sidebar-flyout-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cura-sidebar-flyout-header > div {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 4px;
+}
+
+.cura-sidebar-flyout-eyebrow {
+  color: #ff8254;
+
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1.25px;
+}
+
+.cura-sidebar-flyout-header strong {
+  color: #f4f4f5;
+
+  font-family: Manrope, sans-serif;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: -0.2px;
+}
+
+.cura-sidebar-flyout-header > button {
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #92929c;
+  background: #292930;
+
+  border: 1px solid #3b3b45;
+  border-radius: 8px;
+
+  cursor: pointer;
+
+  transition:
+    color 150ms ease,
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+.cura-sidebar-flyout-header > button:hover {
+  color: #ff9067;
+  background: #36251f;
+  border-color: rgba(255, 79, 0, 0.35);
+}
+
+/* ==========================================================
+   CURRENT WORKSPACE CARD
+========================================================== */
+
+.cura-sidebar-current-workspace {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 11px;
+
+  background: linear-gradient(
+    130deg,
+    rgba(255, 79, 0, 0.09),
+    #26262e
+  );
+
+  border: 1px solid rgba(255, 79, 0, 0.16);
+  border-radius: 9px;
+}
+
+.cura-sidebar-workspace-symbol {
+  width: 35px;
+  height: 35px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #ff8151;
+  background: rgba(255, 79, 0, 0.13);
+  border-radius: 9px;
+}
+
+.cura-sidebar-current-workspace > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cura-sidebar-current-workspace > div > span {
+  color: #92929c;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.7px;
+}
+
+.cura-sidebar-current-workspace > div > strong {
+  color: #f0d1c3;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+/* ==========================================================
+   WORKSPACE SELECTOR
+========================================================== */
+
+.cura-sidebar-workspace-field {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cura-sidebar-workspace-field > span {
+  color: #92929c;
+
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.9px;
+}
+
+.cura-sidebar-workspace-field select {
+  width: 100%;
+  height: 43px;
+
+  padding: 0 34px 0 11px;
+
+  appearance: none;
+
+  color: #eeeeF0;
+  background: #292930;
+
+  border: 1px solid #41414b;
+  border-radius: 8px;
+
+  outline: none;
+
+  font-family: Inter, Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 550;
+
+  cursor: pointer;
+
+  transition: border-color 150ms ease;
+}
+
+.cura-sidebar-workspace-field select:hover,
+.cura-sidebar-workspace-field select:focus {
+  border-color: rgba(255, 79, 0, 0.65);
+}
+
+.cura-sidebar-workspace-field select option {
+  color: #f5f5f5;
+  background: #202027;
+}
+
+.cura-sidebar-workspace-field > svg {
+  position: absolute;
+  right: 11px;
+  bottom: 13px;
+
+  color: #92929c;
+  pointer-events: none;
+}
+
+/* ==========================================================
+   ENVIRONMENT STATUS
+========================================================== */
+
+.cura-sidebar-environment {
+  min-height: 37px;
+  padding: 0 10px;
+
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid #363640;
+  border-radius: 8px;
+}
+
+.cura-sidebar-environment i {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+
+  background: #ff7540;
+  border-radius: 50%;
+}
+
+.cura-sidebar-environment span {
+  flex: 1;
+  color: #c5c5cc;
+  font-size: 10px;
+}
+
+.cura-sidebar-environment small {
+  padding: 3px 5px;
+
+  color: #ffa27e;
+  background: rgba(255, 79, 0, 0.12);
+  border-radius: 4px;
+
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+/* ==========================================================
+   MORE FLYOUT MENU
+========================================================== */
+
+.cura-sidebar-flyout-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cura-sidebar-flyout-menu > button {
+  width: 100%;
+  min-height: 41px;
+
+  padding: 0 10px;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  color: #b6b6bf;
+  background: transparent;
+
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  font-family: Inter, Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 550;
+
+  text-align: left;
+  cursor: pointer;
+
+  transition: all 150ms ease;
+}
+
+.cura-sidebar-flyout-menu > button > svg:first-child {
+  flex-shrink: 0;
+  color: #94949d;
+}
+
+.cura-sidebar-flyout-menu > button > span {
+  flex: 1;
+}
+
+.cura-sidebar-flyout-menu > button > svg:last-child {
+  color: #73737e;
+  transform: rotate(-90deg);
+}
+
+.cura-sidebar-flyout-menu > button:hover,
+.cura-sidebar-flyout-menu > button.is-active {
+  color: #ffc0a7;
+  background: rgba(255, 79, 0, 0.105);
+  border-color: rgba(255, 79, 0, 0.2);
+}
+
+.cura-sidebar-flyout-menu > button:hover > svg:first-child,
+.cura-sidebar-flyout-menu > button.is-active > svg:first-child {
+  color: #ff7540;
+}
+
+/* Separator */
+
+.cura-sidebar-flyout-divider {
+  width: 100%;
+  height: 1px;
+  background: #393942;
+}
+
+/* Logout button */
+
+.cura-sidebar-logout {
+  min-height: 41px;
+  width: 100%;
+
+  padding: 0 10px;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  color: #e7a08a;
+  background: rgba(255, 79, 0, 0.065);
+
+  border: 1px solid rgba(255, 79, 0, 0.15);
+  border-radius: 8px;
+
+  text-align: left;
+  font-family: Inter, Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 650;
+
+  cursor: pointer;
+
+  transition: all 150ms ease;
+}
+
+.cura-sidebar-logout:hover:not(:disabled) {
+  color: #ffb69c;
+  background: rgba(255, 79, 0, 0.15);
+  border-color: rgba(255, 79, 0, 0.34);
+}
+
+.cura-sidebar-logout:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Version */
+
+.cura-sidebar-version {
+  color: #787882;
+
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: 0.8px;
+
+  text-align: center;
+}
+
+.cura-sidebar-version span {
+  color: #ff7540;
+}
+
+/* ==========================================================
+   MOBILE CLOSE CONTROL
+========================================================== */
+
+.cura-sidebar-mobile-close {
+  display: none;
+}
+
+/* ==========================================================
+   FOCUS STATES
+========================================================== */
+
+.cura-sidebar-rail button:focus-visible,
+.cura-sidebar-rail a:focus-visible,
+.cura-sidebar-rail select:focus-visible {
+  outline: 2px solid #ff7540;
+  outline-offset: 3px;
+}
+
+/* ==========================================================
+   TABLET
+========================================================== */
+
+@media (max-width: 1000px) and (min-width: 761px) {
+  .cura-dashboard {
+    --cura-rail-width: 76px;
+  }
+
+  .cura-sidebar-track {
+    padding-inline: 6px;
+  }
+
+  .cura-sidebar-item {
+    min-height: 52px;
+  }
+
+  .cura-sidebar-flyout {
+    left: calc(100% + 9px);
+  }
+}
+
+/* ==========================================================
+   MOBILE DRAWER
+========================================================== */
+
+@media (max-width: 760px) {
+  .cura-dashboard .cura-sidebar-rail {
+    position: fixed;
+
+    top: 0;
+    bottom: 0;
+    left: 0;
+
+    z-index: 80;
+
+    width: 80px;
+    min-width: 80px;
+    height: 100dvh;
+    min-height: 0;
+
+    transform: translateX(-105%);
+
+    box-shadow: 14px 0 45px rgba(0, 0, 0, 0.38);
+  }
+
+  .cura-dashboard .cura-sidebar-rail.is-mobile-open {
+    transform: translateX(0);
+  }
+
+  .cura-sidebar-track {
+    height: 100dvh;
+    padding-top: 14px;
+  }
+
+  .cura-sidebar-mobile-close {
+    position: absolute;
+    top: 16px;
+    right: -42px;
+    z-index: 125;
+
+    width: 32px;
+    height: 32px;
+
+    display: none;
+    align-items: center;
+    justify-content: center;
+
+    color: #dedee3;
+    background: #25252d;
+
+    border: 1px solid #42424b;
+    border-radius: 9px;
+
+    cursor: pointer;
+  }
+
+  .cura-sidebar-rail.is-mobile-open .cura-sidebar-mobile-close {
+    display: flex;
+  }
+
+  .cura-sidebar-rail.is-mobile-open .cura-sidebar-mobile-close:hover {
+    color: #ff9067;
+    background: #30231f;
+    border-color: rgba(255, 79, 0, 0.3);
+  }
+
+  .cura-sidebar-flyout {
+    left: calc(100% + 9px);
+
+    width: min(260px, calc(100vw - 100px));
+
+    max-height: calc(100dvh - 30px);
+    overflow-y: auto;
+  }
+
+  .cura-sidebar-workspace-flyout {
+    top: 76px;
+    width: min(286px, calc(100vw - 100px));
+  }
+
+  .cura-sidebar-more-flyout {
+    top: auto;
+    bottom: 12px;
+  }
+}
+
+/* ==========================================================
+   SMALL PHONES
+========================================================== */
+
+@media (max-width: 380px) {
+  .cura-dashboard .cura-sidebar-rail {
+    width: 72px;
+    min-width: 72px;
+  }
+
+  .cura-sidebar-track {
+    padding-inline: 6px;
+  }
+
+  .cura-sidebar-flyout,
+  .cura-sidebar-workspace-flyout {
+    width: calc(100vw - 91px);
+  }
+}
+
+/* ==========================================================
+   REDUCED MOTION
+========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .cura-sidebar-rail *,
+  .cura-sidebar-rail *::before,
+  .cura-sidebar-rail *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* ==========================================================
+   CURA CLOUD — CUSTOM DASHBOARD BUILDER
+========================================================== */
+
+.cura-dashboard-builder {
+  width: 100%;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+
+  padding: 26px 25px 38px;
+
+  color: #f5f5f5;
+  background: #101114;
+
+  font-family: Inter, Arial, sans-serif;
+}
+
+/* ==========================================================
+   BUILDER HEADER
+========================================================== */
+
+.cura-builder-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.cura-builder-heading-copy {
+  min-width: 0;
+}
+
+.cura-builder-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  margin-bottom: 9px;
+
+  color: #898993;
+
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 1.3px;
+}
+
+.cura-builder-eyebrow > span {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+
+  background: #ff4f00;
+  border-radius: 50%;
+
+  box-shadow: 0 0 9px rgba(255, 79, 0, 0.5);
+}
+
+.cura-builder-header h1 {
+  margin: 0 0 6px;
+
+  color: #f5f5f5;
+
+  font-family: Manrope, sans-serif;
+  font-size: clamp(23px, 2vw, 30px);
+  font-weight: 750;
+  letter-spacing: -1px;
+  line-height: 1.2;
+}
+
+.cura-builder-header p {
+  margin: 0;
+
+  color: #92929c;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.cura-builder-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 13px;
+}
+
+/* API indicator */
+
+.cura-api-indicator {
+  min-height: 34px;
+  padding: 0 10px;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  color: #a3a3ad;
+  background: #1c1c22;
+
+  border: 1px solid #303039;
+  border-radius: 8px;
+
+  font-size: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cura-api-indicator > i {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+
+  background: #92929c;
+  border-radius: 50%;
+}
+
+.cura-api-indicator.is-online {
+  color: #9bdcba;
+  border-color: rgba(67, 200, 138, 0.2);
+}
+
+.cura-api-indicator.is-online > i {
+  background: #43c88a;
+  box-shadow: 0 0 8px rgba(67, 200, 138, 0.4);
+}
+
+.cura-api-indicator.is-error {
+  color: #ffad9c;
+  border-color: rgba(239, 91, 91, 0.2);
+}
+
+.cura-api-indicator.is-error > i {
+  background: #ef5b5b;
+}
+
+.cura-api-indicator.is-loading > i {
+  background: #f5b544;
+  animation: curaApiPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes curaApiPulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Add widget button */
+
+.cura-add-widget-button {
+  min-height: 39px;
+  padding: 0 15px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  color: #fff;
+  background: linear-gradient(
+    135deg,
+    #ff641c,
+    #e94300
+  );
+
+  border: 1px solid rgba(255, 150, 102, 0.28);
+  border-radius: 9px;
+
+  box-shadow:
+    0 5px 16px rgba(255, 79, 0, 0.16),
+    inset 0 1px rgba(255, 255, 255, 0.15);
+
+  font-size: 11px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    filter 160ms ease;
+}
+
+.cura-add-widget-button:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+
+  box-shadow:
+    0 7px 20px rgba(255, 79, 0, 0.24),
+    inset 0 1px rgba(255, 255, 255, 0.17);
+}
+
+.cura-add-widget-button:active {
+  transform: scale(0.97);
+}
+
+.cura-add-widget-button > span {
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* ==========================================================
+   BUILDER TOOLBAR
+========================================================== */
+
+.cura-builder-toolbar {
+  min-height: 38px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+
+  padding: 8px 0;
+
+  border-top: 1px solid #282830;
+  border-bottom: 1px solid #282830;
+}
+
+.cura-builder-toolbar-left,
+.cura-builder-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cura-builder-widget-count {
+  color: #d1d1d6;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.cura-builder-sync {
+  color: #81818b;
+  font-size: 9px;
+}
+
+.cura-builder-save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  color: #8cbd9f;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.cura-builder-save-status > i {
+  width: 6px;
+  height: 6px;
+  background: #43c88a;
+  border-radius: 50%;
+}
+
+.cura-reset-layout {
+  padding: 5px 8px;
+
+  color: #9d9da7;
+  background: transparent;
+
+  border: 1px solid #34343d;
+  border-radius: 6px;
+
+  font-size: 9px;
+  font-weight: 550;
+
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.cura-reset-layout:hover {
+  color: #ff966f;
+  background: rgba(255, 79, 0, 0.07);
+  border-color: rgba(255, 79, 0, 0.25);
+}
+
+/* ==========================================================
+   DASHBOARD GRID
+========================================================== */
+
+.cura-dashboard-widget-grid {
+  position: relative;
+
+  width: 100%;
+  min-width: 0;
+
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  align-items: stretch;
+
+  gap: 14px;
+
+  transition: background 160ms ease;
+}
+
+/* ==========================================================
+   WIDGET CARD
+========================================================== */
+
+.cura-dashboard-widget {
+  position: relative;
+
+  min-width: 0;
+  min-height: 236px;
+
+  padding: 17px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+
+  color: #f2f2f4;
+
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      rgba(255, 255, 255, 0.025),
+      transparent 38%
+    ),
+    linear-gradient(
+      145deg,
+      #18181d,
+      #141418
+    );
+
+  border: 1px solid #303039;
+  border-radius: 15px;
+
+  box-shadow:
+    0 5px 18px rgba(0, 0, 0, 0.12),
+    inset 0 1px rgba(255, 255, 255, 0.025);
+
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.cura-dashboard-widget:hover {
+  border-color: #45454f;
+  background-color: #1b1b21;
+}
+
+.cura-dashboard-widget.is-small {
+  grid-column: span 4;
+}
+
+.cura-dashboard-widget.is-medium {
+  grid-column: span 8;
+}
+
+.cura-dashboard-widget.is-full {
+  grid-column: 1 / -1;
+}
+
+.cura-dashboard-widget.is-being-dragged {
+  opacity: 0.34;
+  border-color: #ff7540;
+}
+
+/* Drop indicators */
+
+.cura-dashboard-widget.is-drop-before::before,
+.cura-dashboard-widget.is-drop-after::after {
+  content: "";
+
+  position: absolute;
+  left: 10px;
+  right: 10px;
+
+  height: 3px;
+  z-index: 10;
+
+  background: #ff5c1c;
+  border-radius: 10px;
+
+  box-shadow: 0 0 13px rgba(255, 79, 0, 0.55);
+}
+
+.cura-dashboard-widget.is-drop-before::before {
+  top: -8px;
+}
+
+.cura-dashboard-widget.is-drop-after::after {
+  bottom: -8px;
+}
+
+.cura-widget-end-drop {
+  min-height: 45px;
+  grid-column: 1 / -1;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #ff9168;
+
+  background: rgba(255, 79, 0, 0.07);
+  border: 1px dashed rgba(255, 79, 0, 0.5);
+  border-radius: 10px;
+
+  font-size: 10px;
+}
+
+/* ==========================================================
+   WIDGET HEADER
+========================================================== */
+
+.cura-widget-header {
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cura-widget-heading {
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cura-widget-heading-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #ff8757;
+  background: rgba(255, 79, 0, 0.1);
+  border: 1px solid rgba(255, 79, 0, 0.1);
+  border-radius: 9px;
+
+  font-size: 19px;
+}
+
+.cura-widget-heading > div {
+  min-width: 0;
+}
+
+.cura-widget-heading h3 {
+  margin: 0;
+
+  overflow: hidden;
+
+  color: #ededf0;
+
+  font-family: Manrope, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cura-widget-heading p {
+  margin: 3px 0 0;
+
+  overflow: hidden;
+
+  color: #85858f;
+  font-size: 8px;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cura-widget-actions {
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cura-widget-drag-handle,
+.cura-widget-remove {
+  width: 27px;
+  height: 27px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #777781;
+  background: #222229;
+
+  border: 1px solid #33333c;
+  border-radius: 7px;
+
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.cura-widget-drag-handle {
+  font-size: 19px;
+  line-height: 1;
+
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cura-widget-drag-handle:active {
+  cursor: grabbing;
+}
+
+.cura-widget-drag-handle:hover {
+  color: #ff916a;
+  border-color: rgba(255, 79, 0, 0.35);
+}
+
+.cura-widget-remove {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.cura-widget-remove:hover {
+  color: #ff8f7d;
+  background: rgba(239, 91, 91, 0.1);
+  border-color: rgba(239, 91, 91, 0.25);
+}
+
+/* ==========================================================
+   WIDGET CONTENT
+========================================================== */
+
+.cura-widget-content {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+}
+
+/* Preview tag */
+
+.cura-widget-preview-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: fit-content;
+
+  padding: 3px 6px;
+
+  color: #ffab8a;
+  background: rgba(255, 79, 0, 0.11);
+  border: 1px solid rgba(255, 79, 0, 0.18);
+  border-radius: 4px;
+
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+}
+
+/* Empty / info states */
+
+.cura-widget-empty-text {
+  margin: 7px 0 0;
+
+  color: #85858f;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.cura-widget-footnote {
+  margin: 12px 0 0;
+
+  color: #777781;
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.cura-widget-empty {
+  flex: 1;
+  min-height: 120px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  padding: 14px;
+  text-align: center;
+}
+
+.cura-widget-empty > span {
+  color: #ff8657;
+  font-size: 26px;
+  margin-bottom: 8px;
+}
+
+.cura-widget-empty > strong {
+  color: #e2e2e6;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.cura-widget-empty > p {
+  max-width: 280px;
+  margin: 6px 0 0;
+
+  color: #878791;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+/* Large metric */
+
+.cura-widget-large-value {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+
+  color: #f4f4f5;
+
+  font-family: Manrope, sans-serif;
+  font-size: clamp(30px, 3vw, 41px);
+  font-weight: 750;
+  letter-spacing: -1.7px;
+  line-height: 1.15;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.cura-widget-large-value small {
+  color: #9898a2;
+  font-family: Inter, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.cura-widget-live-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  margin-top: 11px;
+
+  color: #8eaa9a;
+  font-size: 9px;
+}
+
+.cura-widget-live-caption i {
+  width: 6px;
+  height: 6px;
+
+  background: #43c88a;
+  border-radius: 50%;
+}
+
+/* ==========================================================
+   LIVE TELEMETRY
+========================================================== */
+
+.cura-telemetry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cura-telemetry-device {
+  padding: 8px 0;
+
+  border-bottom: 1px solid #292930;
+}
+
+.cura-telemetry-device:last-child {
+  border-bottom: 0;
+}
+
+.cura-telemetry-device-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cura-live-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+
+  background: #43c88a;
+  border-radius: 50%;
+}
+
+.cura-telemetry-device-heading strong {
+  min-width: 0;
+  flex: 1;
+
+  overflow: hidden;
+
+  color: #dadade;
+  font-size: 9px;
+  font-weight: 650;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cura-telemetry-device-heading small {
+  color: #85858f;
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.cura-telemetry-metrics {
+  margin-top: 9px;
+
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cura-telemetry-metrics > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cura-telemetry-metrics span {
+  color: #85858f;
+  font-size: 8px;
+}
+
+.cura-telemetry-metrics strong {
+  color: #f2f2f4;
+  font-family: Manrope, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* Demo telemetry rows */
+
+.cura-telemetry-preview-row {
+  min-height: 47px;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 4px 0;
+
+  border-bottom: 1px solid #292930;
+}
+
+.cura-telemetry-symbol {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #ff8051;
+  background: rgba(255, 79, 0, 0.1);
+  border-radius: 9px;
+
+  font-size: 19px;
+}
+
+.cura-telemetry-preview-row > div {
+  min-width: 0;
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cura-telemetry-preview-row > div > span {
+  color: #92929c;
+  font-size: 9px;
+}
+
+.cura-telemetry-preview-row > div > strong {
+  color: #eeeef0;
+  font-family: Manrope, sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.cura-telemetry-preview-row > small {
+  color: #43c88a;
+  font-size: 9px;
+}
+
+/* ==========================================================
+   SENSOR DEVIATION
+========================================================== */
+
+.cura-deviation-body {
+  padding: 6px 0;
+}
+
+.cura-deviation-body .cura-widget-large-value {
+  font-size: clamp(35px, 3.4vw, 43px);
+}
+
+.cura-widget-description {
+  max-width: 290px;
+  margin: 11px 0 0;
+
+  color: #c0c0c7;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* ==========================================================
+   DEVICE HEALTH GAUGE
+========================================================== */
+
+.cura-health-body {
+  flex: 1;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.cura-health-gauge {
+  position: relative;
+
+  width: min(150px, 47%);
+  aspect-ratio: 1;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: conic-gradient(
+    from -135deg,
+    #f24716 0deg,
+    #ff9b12 calc(var(--cura-health-score, 92%) * 2.7),
+    #303038 0deg
+  );
+
+  border-radius: 50%;
+
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 12px),
+    #000 calc(100% - 11px)
+  );
+
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 12px),
+    #000 calc(100% - 11px)
+  );
+}
+
+.cura-health-gauge-inner {
+  position: absolute;
+  inset: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  mask: none;
+  -webkit-mask: none;
+}
+
+.cura-health-gauge-inner strong {
+  color: #f5f5f5;
+  font-family: Manrope, sans-serif;
+  font-size: 30px;
+  font-weight: 750;
+}
+
+.cura-health-gauge-inner span {
+  color: #93939d;
+  font-size: 10px;
+}
+
+.cura-health-details {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.cura-health-details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+
+  padding-bottom: 7px;
+  border-bottom: 1px solid #2c2c34;
+}
+
+.cura-health-details > div > span {
+  color: #ababB4;
+  font-size: 9px;
+}
+
+.cura-health-details small {
+  color: #e2e2e5;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.cura-health-body > .cura-widget-preview-tag {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+
+.cura-health-number {
+  color: #f5f5f5;
+  font-family: Manrope, sans-serif;
+  font-size: 35px;
+  font-weight: 750;
+}
+
+.cura-health-number span {
+  display: block;
+  margin-top: 4px;
+
+  color: #a0a0aa;
+  font-family: Inter, sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+/* ==========================================================
+   DEVICE CONNECTIVITY
+========================================================== */
+
+.cura-connectivity-total {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  margin: 4px 0 14px;
+}
+
+.cura-connectivity-total > strong {
+  color: #f4f4f5;
+  font-family: Manrope, sans-serif;
+  font-size: 34px;
+  font-weight: 750;
+}
+
+.cura-connectivity-total > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cura-connectivity-total > div > span {
+  color: #e2e2e6;
+  font-size: 10px;
+}
+
+.cura-connectivity-total > div > small {
+  color: #898993;
+  font-size: 8px;
+}
+
+.cura-connectivity-status {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cura-connectivity-status > div {
+  min-height: 31px;
+  padding: 0 9px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  background: #202027;
+  border-radius: 7px;
+}
+
+.cura-connectivity-status span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  color: #c2c2c9;
+  font-size: 9px;
+}
+
+.cura-connectivity-status span i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.cura-connectivity-status .green {
+  background: #43c88a;
+}
+
+.cura-connectivity-status .grey {
+  background: #71717a;
+}
+
+.cura-connectivity-status .yellow {
+  background: #e4bb32;
+}
+
+.cura-connectivity-status strong {
+  color: #f1f1f3;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+/* ==========================================================
+   SENSOR ACTIVITY
+========================================================== */
+
+.cura-activity-list,
+.cura-activity-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.cura-activity-line {
+  position: relative;
+  min-height: 46px;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 7px 0;
+
+  border-bottom: 1px solid #292930;
+}
+
+.cura-activity-line:last-child {
+  border-bottom: 0;
+}
+
+.cura-activity-line > i {
+  position: relative;
+
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+
+  background: #ff7540;
+  border: 2px solid #512716;
+  border-radius: 50%;
+
+  box-shadow: 0 0 8px rgba(255, 79, 0, 0.2);
+}
+
+.cura-activity-line > div {
+  min-width: 0;
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cura-activity-line strong {
+  overflow: hidden;
+
+  color: #dedee2;
+  font-size: 9px;
+  font-weight: 650;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cura-activity-line span {
+  color: #868690;
+  font-size: 8px;
+}
+
+.cura-activity-line small {
+  flex-shrink: 0;
+
+  color: #92929c;
+  font-size: 8px;
+}
+
+/* ==========================================================
+   SENSOR PERFORMANCE
+========================================================== */
+
+.cura-performance-preview-top {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+
+  margin-bottom: 10px;
+}
+
+.cura-performance-preview-top > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cura-performance-preview-top span {
+  color: #92929c;
+  font-size: 9px;
+}
+
+.cura-performance-preview-top strong {
+  color: #f2f2f4;
+  font-family: Manrope, sans-serif;
+  font-size: 21px;
+}
+
+.cura-preview-chart {
+  min-height: 115px;
+}
+
+.cura-preview-chart svg {
+  display: block;
+  width: 100%;
+  height: 110px;
+}
+
+.cura-preview-chart-labels {
+  display: flex;
+  justify-content: space-between;
+
+  color: #8b8b94;
+  font-size: 8px;
+}
+
+.cura-performance-preview > .cura-widget-preview-tag {
+  margin-top: 10px;
+}
+
+.cura-performance-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.cura-performance-row {
+  min-width: 0;
+
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(60px, 1.4fr) 40px;
+  align-items: center;
+  gap: 12px;
+}
+
+.cura-performance-row > div:first-child {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cura-performance-row strong {
+  overflow: hidden;
+
+  color: #dedee2;
+  font-size: 9px;
+  font-weight: 650;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cura-performance-row span {
+  color: #9f9fa8;
+  font-size: 9px;
+}
+
+.cura-performance-bar {
+  height: 6px;
+
+  overflow: hidden;
+
+  background: #303039;
+  border-radius: 8px;
+}
+
+.cura-performance-bar i {
+  display: block;
+  height: 100%;
+
+  background: linear-gradient(
+    90deg,
+    #ff4f00,
+    #ff9b16
+  );
+
+  border-radius: inherit;
+}
+
+.cura-performance-row > small {
+  color: #c8c8ce;
+  font-size: 9px;
+  text-align: right;
+}
+
+/* ==========================================================
+   GENERIC METRIC
+========================================================== */
+
+.cura-generic-metric {
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.cura-generic-metric > span {
+  margin-top: 7px;
+  color: #92929c;
+  font-size: 10px;
+}
+
+/* ==========================================================
+   CIRCULAR GAUGE PLACEHOLDER
+========================================================== */
+
+.cura-gauge-unavailable {
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  text-align: center;
+}
+
+.cura-gauge-visual {
+  width: 110px;
+  height: 110px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #ff8453;
+  background: conic-gradient(
+    #ff4f00,
+    #f3b323,
+    #33333b,
+    #ff4f00
+  );
+
+  border-radius: 50%;
+}
+
+.cura-gauge-visual span {
+  width: 88px;
+  height: 88px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #f5f5f5;
+  background: #1b1b20;
+  border-radius: 50%;
+
+  font-size: 31px;
+}
+
+.cura-gauge-unavailable > strong {
+  color: #dedee2;
+  font-size: 10px;
+}
+
+/* ==========================================================
+   CHART WIDGETS
+========================================================== */
+
+.cura-chart-widget-body {
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+}
+
+.cura-chart-widget-visual {
+  min-height: 120px;
+  flex: 1;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background:
+    linear-gradient(
+      to bottom,
+      transparent 32%,
+      rgba(255, 255, 255, 0.045) 33%,
+      transparent 34%,
+      transparent 65%,
+      rgba(255, 255, 255, 0.045) 66%,
+      transparent 67%
+    );
+}
+
+.cura-chart-widget-visual svg {
+  width: 100%;
+  height: 120px;
+}
+
+.cura-chart-preview-caption {
+  padding-top: 8px;
+
+  color: #84848e;
+  font-size: 8px;
+}
+
+.cura-heatmap-preview {
+  width: 100%;
+  max-width: 340px;
+
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+
+.cura-heatmap-preview i {
+  height: 22px;
+  border-radius: 4px;
+}
+
+.cura-heatmap-preview .tone-0 {
+  background: #282830;
+}
+
+.cura-heatmap-preview .tone-1 {
+  background: #623018;
+}
+
+.cura-heatmap-preview .tone-2 {
+  background: #b94712;
+}
+
+.cura-heatmap-preview .tone-3 {
+  background: #e96a13;
+}
+
+.cura-heatmap-preview .tone-4 {
+  background: #e4ad1a;
+}
+
+/* ==========================================================
+   DEVICE STATUS
+========================================================== */
+
+.cura-device-status-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cura-device-status-row {
+  min-height: 34px;
+  padding: 0 9px;
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  background: #202027;
+  border-radius: 7px;
+}
+
+.cura-device-status-row > strong {
+  min-width: 0;
+  flex: 1;
+
+  overflow: hidden;
+
+  color: #d9d9de;
+  font-size: 9px;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cura-device-status-row > small {
+  color: #88cba5;
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.cura-device-status-empty {
+  flex: 1;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  padding: 15px;
+}
+
+.cura-device-status-empty > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cura-device-status-empty strong {
+  color: #dedee2;
+  font-size: 10px;
+}
+
+.cura-device-status-empty span:not(.cura-live-dot) {
+  color: #898993;
+  font-size: 8px;
+}
+
+/* ==========================================================
+   TELEMETRY TABLE
+========================================================== */
+
+.cura-telemetry-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.cura-telemetry-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+
+  font-size: 9px;
+}
+
+.cura-telemetry-table th {
+  padding: 9px 7px;
+
+  color: #898993;
+  background: #202027;
+
+  border-bottom: 1px solid #363640;
+
+  font-size: 8px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.cura-telemetry-table td {
+  padding: 10px 7px;
+
+  color: #c7c7ce;
+  border-bottom: 1px solid #292930;
+
+  white-space: nowrap;
+}
+
+/* ==========================================================
+   EMPTY WORKSPACE
+========================================================== */
+
+.cura-dashboard-empty {
+  grid-column: 1 / -1;
+
+  min-height: 360px;
+  padding: 30px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  text-align: center;
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(255, 79, 0, 0.055),
+      transparent 45%
+    ),
+    #151519;
+
+  border: 1px dashed #45404a;
+  border-radius: 18px;
+}
+
+.cura-dashboard-empty-icon {
+  width: 56px;
+  height: 56px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #ff8b60;
+  background: rgba(255, 79, 0, 0.12);
+  border: 1px solid rgba(255, 79, 0, 0.25);
+  border-radius: 15px;
+
+  font-size: 30px;
+}
+
+.cura-dashboard-empty h2 {
+  margin: 17px 0 6px;
+
+  color: #f0f0f2;
+  font-family: Manrope, sans-serif;
+  font-size: 17px;
+}
+
+.cura-dashboard-empty p {
+  max-width: 360px;
+  margin: 0;
+
+  color: #898993;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.cura-dashboard-empty button {
+  margin-top: 17px;
+  padding: 10px 15px;
+
+  color: #fff;
+  background: #ed4b08;
+  border: 0;
+  border-radius: 8px;
+
+  font-size: 10px;
+  font-weight: 650;
+
+  cursor: pointer;
+}
+
+/* ==========================================================
+   ADD WIDGET PANEL LAYER
+========================================================== */
+
+.cura-add-widget-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+
+  pointer-events: none;
+}
+
+/* ==========================================================
+   ADD WIDGET PANEL
+========================================================== */
+
+.cura-add-widget-panel {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+
+  width: min(390px, calc(100vw - 32px));
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  padding: 19px;
+
+  pointer-events: auto;
+
+  color: #f5f5f5;
+
+  background:
+    radial-gradient(
+      circle at 10% 0%,
+      rgba(255, 79, 0, 0.065),
+      transparent 40%
+    ),
+    rgba(18, 18, 22, 0.98);
+
+  border: 1px solid #3b3b44;
+  border-radius: 21px;
+
+  box-shadow:
+    0 20px 65px rgba(0, 0, 0, 0.58),
+    inset 0 1px rgba(255, 255, 255, 0.04);
+
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+
+  animation: curaWidgetPanelIn 210ms cubic-bezier(
+    .16,
+    1,
+    .3,
+    1
+  );
+}
+
+@keyframes curaWidgetPanelIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ==========================================================
+   ADD PANEL HEADER
+========================================================== */
+
+.cura-add-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cura-add-panel-title {
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cura-add-panel-icon {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #ff7845;
+  background: rgba(255, 79, 0, 0.12);
+  border: 1px solid rgba(255, 79, 0, 0.18);
+  border-radius: 11px;
+
+  font-size: 27px;
+}
+
+.cura-add-panel-title h2 {
+  margin: 0;
+
+  color: #f6f6f7;
+  font-family: Manrope, sans-serif;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.5px;
+}
+
+.cura-add-panel-title p {
+  margin: 4px 0 0;
+
+  color: #95959e;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.cura-add-panel-close {
+  width: 31px;
+  height: 31px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #a0a0aa;
+  background: transparent;
+
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  font-size: 23px;
+  line-height: 1;
+
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.cura-add-panel-close:hover {
+  color: #ff8c62;
+  background: rgba(255, 79, 0, 0.09);
+  border-color: rgba(255, 79, 0, 0.2);
+}
+
+/* ==========================================================
+   WIDGET SEARCH
+========================================================== */
+
+.cura-widget-search {
+  min-height: 43px;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 0 12px;
+
+  color: #a0a0aa;
+  background: #222227;
+
+  border: 1px solid #3b3b44;
+  border-radius: 22px;
+
+  transition: border-color 160ms ease;
+}
+
+.cura-widget-search:focus-within {
+  border-color: rgba(255, 79, 0, 0.65);
+}
+
+.cura-widget-search > span {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.cura-widget-search input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+
+  color: #f3f3f5;
+  background: transparent;
+
+  border: 0;
+  outline: none;
+
+  font-family: Inter, Arial, sans-serif;
+  font-size: 11px;
+}
+
+.cura-widget-search input::placeholder {
+  color: #888891;
+}
+
+.cura-widget-search > button {
+  width: 24px;
+  height: 24px;
+
+  color: #aaaab2;
+  background: transparent;
+  border: 0;
+
+  font-size: 17px;
+  cursor: pointer;
+}
+
+/* ==========================================================
+   CATEGORY FILTERS
+========================================================== */
+
+.cura-widget-categories {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  overflow-x: auto;
+  padding-bottom: 2px;
+
+  scrollbar-width: none;
+}
+
+.cura-widget-categories::-webkit-scrollbar {
+  display: none;
+}
+
+.cura-widget-categories > button {
+  min-height: 34px;
+  flex: 0 0 auto;
+
+  padding: 0 12px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  color: #c6c6cc;
+  background: #202027;
+
+  border: 1px solid #373740;
+  border-radius: 20px;
+
+  font-size: 9px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.cura-widget-categories > button:hover {
+  color: #fff;
+  border-color: #53535d;
+}
+
+.cura-widget-categories > button.is-active {
+  color: #fff;
+  background: #ef4e0b;
+  border-color: #ff6b2e;
+
+  box-shadow: 0 4px 13px rgba(255, 79, 0, 0.2);
+}
+
+.cura-widget-categories > button small {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #ffd4c1;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+
+  font-size: 8px;
+}
+
+/* ==========================================================
+   LIBRARY META
+========================================================== */
+
+.cura-widget-library-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  color: #91919b;
+
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.9px;
+}
+
+.cura-widget-library-meta small {
+  color: #787882;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* ==========================================================
+   LIBRARY SCROLL AREA
+========================================================== */
+
+.cura-widget-library-scroll {
+  min-height: 0;
+  flex: 1;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  padding: 1px 3px 5px 1px;
+
+  scrollbar-width: thin;
+  scrollbar-color: #45454e transparent;
+}
+
+.cura-widget-library-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.cura-widget-library-scroll::-webkit-scrollbar-thumb {
+  background: #41414a;
+  border-radius: 10px;
+}
+
+/* ==========================================================
+   WIDGET LIBRARY GRID
+========================================================== */
+
+.cura-widget-library-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cura-widget-library-item {
+  min-width: 0;
+  min-height: 130px;
+
+  padding: 10px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+
+  text-align: left;
+
+  color: #f0f0f3;
+  background: linear-gradient(
+    145deg,
+    #1b1b20,
+    #16161b
+  );
+
+  border: 1px solid #3a3a43;
+  border-radius: 13px;
+
+  cursor: grab;
+
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.cura-widget-library-item:hover {
+  background: #25232a;
+  border-color: rgba(255, 79, 0, 0.45);
+
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.22);
+
+  transform: translateY(-2px);
+}
+
+.cura-widget-library-item:active {
+  cursor: grabbing;
+  transform: scale(0.98);
+}
+
+/* ==========================================================
+   LIBRARY THUMBNAILS
+========================================================== */
+
+.cura-library-thumbnail {
+  position: relative;
+
+  width: 100%;
+  height: 67px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  overflow: hidden;
+
+  background: #222228;
+  border: 1px solid #2e2e37;
+  border-radius: 9px;
+}
+
+.cura-thumbnail-metric {
+  align-items: flex-start;
+  justify-content: center;
+
+  padding: 0 14px;
+}
+
+.cura-thumbnail-metric strong {
+  color: #ededf0;
+  font-family: Manrope, sans-serif;
+  font-size: 27px;
+  font-weight: 750;
+}
+
+.cura-thumbnail-metric > span {
+  position: absolute;
+  bottom: 9px;
+  left: 14px;
+
+  width: 72%;
+  height: 4px;
+
+  background: #404048;
+  border-radius: 5px;
+}
+
+/* Gauge thumbnail */
+
+.cura-thumbnail-gauge > div {
+  width: 69px;
+  height: 69px;
+
+  border-radius: 50%;
+
+  background: conic-gradient(
+    from -135deg,
+    #ff4f00 0deg 105deg,
+    #e8b519 105deg 215deg,
+    #34343b 215deg 270deg,
+    transparent 270deg
+  );
+
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 7px),
+    #000 calc(100% - 6px)
+  );
+
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 7px),
+    #000 calc(100% - 6px)
+  );
+}
+
+/* Line / area thumbnails */
+
+.cura-thumbnail-line svg,
+.cura-thumbnail-area svg {
+  width: 92%;
+  height: 90%;
+}
+
+.cura-thumbnail-area svg path {
+  fill: rgba(255, 79, 0, 0.15);
+}
+
+/* Bars */
+
+.cura-thumbnail-bars {
+  align-items: flex-end;
+  justify-content: center;
+
+  padding: 10px 21px;
+
+  gap: 7px;
+}
+
+.cura-thumbnail-bars > i {
+  width: 12px;
+
+  display: block;
+
+  background: linear-gradient(
+    180deg,
+    #ff803c,
+    #e94b0b
+  );
+
+  border-radius: 4px 4px 1px 1px;
+}
+
+/* Heatmap */
+
+.cura-thumbnail-heatmap {
+  padding: 10px 16px;
+
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+
+.cura-thumbnail-heatmap > i {
+  height: 12px;
+  border-radius: 2px;
+}
+
+.cura-thumbnail-heatmap .tone-0 {
+  background: #36363d;
+}
+
+.cura-thumbnail-heatmap .tone-1 {
+  background: #70401d;
+}
+
+.cura-thumbnail-heatmap .tone-2 {
+  background: #ae5118;
+}
+
+.cura-thumbnail-heatmap .tone-3 {
+  background: #e37a19;
+}
+
+.cura-thumbnail-heatmap .tone-4 {
+  background: #edbd29;
+}
+
+/* Table */
+
+.cura-thumbnail-table {
+  padding: 12px;
+
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.cura-thumbnail-table > span {
+  height: 7px;
+  background: #55555e;
+  border-radius: 3px;
+}
+
+/* Alert and list */
+
+.cura-thumbnail-alerts,
+.cura-thumbnail-list {
+  align-items: flex-start;
+  justify-content: center;
+  gap: 7px;
+
+  padding: 12px 16px;
+}
+
+.cura-thumbnail-alerts > i,
+.cura-thumbnail-list > i {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+
+  background: #ff761f;
+  border-radius: 50%;
+}
+
+.cura-thumbnail-alerts > span,
+.cura-thumbnail-list > span {
+  width: 75%;
+  height: 5px;
+
+  background: #565660;
+  border-radius: 5px;
+}
+
+/* Item text */
+
+.cura-widget-library-item-copy {
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  margin-top: 9px;
+}
+
+.cura-widget-library-item-copy > span {
+  color: #a5a5af;
+  font-size: 10px;
+}
+
+.cura-widget-library-item-copy strong {
+  overflow: hidden;
+
+  color: #ededf0;
+
+  font-family: Manrope, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cura-widget-library-item > p {
+  margin: 4px 0 0;
+
+  overflow: hidden;
+
+  color: #888892;
+  font-size: 8px;
+  line-height: 1.4;
+
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================
+   EMPTY LIBRARY
+========================================================== */
+
+.cura-widget-library-empty {
+  min-height: 220px;
+  padding: 25px 14px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  text-align: center;
+
+  background: rgba(255, 255, 255, 0.018);
+  border: 1px dashed #393943;
+  border-radius: 12px;
+}
+
+.cura-widget-library-empty > span {
+  color: #ff8451;
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+
+.cura-widget-library-empty strong {
+  color: #e4e4e8;
+  font-size: 11px;
+}
+
+.cura-widget-library-empty p {
+  max-width: 230px;
+  margin: 7px 0 0;
+
+  color: #888892;
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+/* ==========================================================
+   PANEL FOOTER
+========================================================== */
+
+.cura-add-panel-footer {
+  min-height: 32px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  padding-top: 10px;
+
+  border-top: 1px solid #32323a;
+
+  color: #82828c;
+  font-size: 8px;
+}
+
+.cura-add-panel-footer > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cura-add-panel-footer i {
+  width: 6px;
+  height: 6px;
+
+  background: #ff7540;
+  border-radius: 50%;
+}
+
+/* ==========================================================
+   DRAG PREVIEW
+========================================================== */
+
+.cura-widget-drag-preview {
+  position: fixed;
+  z-index: 250;
+
+  min-width: 145px;
+  max-width: 220px;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 12px 14px;
+
+  color: #f5f5f5;
+  background: rgba(34, 30, 30, 0.96);
+
+  border: 1px solid #ff713a;
+  border-radius: 10px;
+
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.4),
+    0 0 18px rgba(255, 79, 0, 0.13);
+
+  pointer-events: none;
+  transform: rotate(-2deg);
+
+  backdrop-filter: blur(12px);
+}
+
+.cura-widget-drag-preview > span {
+  color: #ff8a5d;
+  font-size: 18px;
+}
+
+.cura-widget-drag-preview > strong {
+  overflow: hidden;
+
+  font-size: 10px;
+  font-weight: 650;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================
+   TABLET
+========================================================== */
+
+@media (max-width: 1100px) {
+  .cura-dashboard-builder {
+    padding-inline: 20px;
+  }
+
+  .cura-dashboard-widget.is-small {
+    grid-column: span 6;
+  }
+
+  .cura-dashboard-widget.is-medium {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ==========================================================
+   MOBILE
+========================================================== */
+
+@media (max-width: 760px) {
+  .cura-dashboard-builder {
+    gap: 14px;
+    padding: 20px 14px 28px;
+  }
+
+  .cura-builder-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .cura-builder-header h1 {
+    font-size: 24px;
+  }
+
+  .cura-builder-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .cura-builder-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .cura-builder-toolbar-left,
+  .cura-builder-toolbar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .cura-dashboard-widget-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+  }
+
+  .cura-dashboard-widget.is-small,
+  .cura-dashboard-widget.is-medium,
+  .cura-dashboard-widget.is-full {
+    grid-column: 1 / -1;
+  }
+
+  .cura-dashboard-widget {
+    min-height: 225px;
+    padding: 15px;
+  }
+
+  .cura-dashboard-widget.is-full {
+    min-height: 285px;
+  }
+
+  /* Add Widget panel becomes a bottom sheet.
+     The upper part of the dashboard remains visible
+     as a touch drop target. */
+
+  .cura-add-widget-panel {
+    top: auto;
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+
+    width: auto;
+    height: min(72dvh, 650px);
+    max-height: calc(100dvh - 90px);
+
+    padding: 15px;
+
+    border-radius: 18px;
+  }
+
+  .cura-add-panel-title h2 {
+    font-size: 16px;
+  }
+
+  .cura-widget-library-grid {
+    gap: 8px;
+  }
+
+  .cura-widget-library-item {
+    min-height: 122px;
+    padding: 8px;
+  }
+
+  .cura-library-thumbnail {
+    height: 59px;
+  }
+
+  .cura-widget-library-item-copy strong {
+    font-size: 9px;
+  }
+
+  .cura-widget-library-item > p {
+    font-size: 7px;
+  }
+
+  .cura-health-body {
+    justify-content: flex-start;
+  }
+
+  .cura-health-gauge {
+    width: 125px;
+  }
+
+  .cura-widget-drag-preview {
+    min-width: 125px;
+    max-width: 180px;
+  }
+}
+
+/* ==========================================================
+   SMALL PHONES
+========================================================== */
+
+@media (max-width: 420px) {
+  .cura-dashboard-builder {
+    padding-inline: 11px;
+  }
+
+  .cura-api-indicator {
+    padding-inline: 8px;
+    font-size: 8px;
+  }
+
+  .cura-add-widget-button {
+    padding-inline: 11px;
+    font-size: 10px;
+  }
+
+  .cura-performance-row {
+    grid-template-columns: minmax(85px, 1fr) minmax(45px, 1fr) 32px;
+    gap: 8px;
+  }
+
+  .cura-performance-preview-top {
+    gap: 18px;
+  }
+
+  .cura-add-panel-footer {
+    font-size: 7px;
+  }
+
+  .cura-widget-library-item {
+    min-height: 116px;
+  }
+}
+
+/* ==========================================================
+   REDUCED MOTION
+========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .cura-dashboard-builder *,
+  .cura-dashboard-builder *::before,
+  .cura-dashboard-builder *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* Gauge inner number must remain visible above the ring */
+
+.cura-dashboard .cura-health-gauge {
+  position: relative;
+  background: transparent;
+  mask: none;
+  -webkit-mask: none;
+}
+
+.cura-dashboard .cura-health-gauge::before {
+  content: "";
+
+  position: absolute;
+  inset: 0;
+
+  border-radius: 50%;
+
+  background: conic-gradient(
+    from -135deg,
+    #f24716 0deg,
+    #ff9b12 248deg,
+    #303038 248deg 270deg,
+    transparent 270deg
+  );
+
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 12px),
+    #000 calc(100% - 11px)
+  );
+
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 12px),
+    #000 calc(100% - 11px)
+  );
+}
+
+.cura-dashboard .cura-health-gauge-inner {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  mask: none;
+  -webkit-mask: none;
+}
+/* ==========================================================
+   CURA CLOUD — ANDROID LAUNCHER STYLE WIDGET PLACEMENT
+========================================================== */
+
+/* ==========================================================
+   RESPONSIVE DASHBOARD GRID
+========================================================== */
+
+.cura-dashboard .cura-dashboard-widget-grid {
+  position: relative;
+
+  width: 100%;
+  min-width: 0;
+
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-flow: row;
+  align-items: stretch;
+
+  gap: 14px;
+
+  overflow: visible;
+}
+
+.cura-dashboard .cura-widget-grid-item {
+  position: relative;
+
+  min-width: 0;
+  min-height: 236px;
+
+  transform-origin: center;
+  will-change: transform;
+}
+
+.cura-dashboard .cura-widget-grid-item.is-small {
+  grid-column: span 4;
+  min-height: 236px;
+}
+
+.cura-dashboard .cura-widget-grid-item.is-medium {
+  grid-column: span 8;
+  min-height: 236px;
+}
+
+.cura-dashboard .cura-widget-grid-item.is-full {
+  grid-column: 1 / -1;
+  min-height: 290px;
+}
+
+/* The actual widget fills its grid wrapper. */
+
+.cura-dashboard .cura-widget-grid-item > .cura-dashboard-widget {
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+
+  grid-column: auto;
+  margin: 0;
+}
+
+/* ==========================================================
+   LIVE DROP PLACEHOLDER
+========================================================== */
+
+.cura-dashboard .cura-widget-drop-slot {
+  position: relative;
+
+  min-width: 0;
+  min-height: 236px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  overflow: hidden;
+
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      rgba(255, 79, 0, 0.115),
+      transparent 65%
+    ),
+    rgba(255, 79, 0, 0.035);
+
+  border: 1.5px dashed rgba(255, 104, 49, 0.72);
+  border-radius: 15px;
+
+  animation: curaDropSlotAppear 210ms ease-out both;
+
+  box-shadow:
+    inset 0 0 35px rgba(255, 79, 0, 0.035),
+    0 0 18px rgba(255, 79, 0, 0.045);
+}
+
+.cura-dashboard .cura-widget-drop-slot.is-small {
+  grid-column: span 4;
+  min-height: 236px;
+}
+
+.cura-dashboard .cura-widget-drop-slot.is-medium {
+  grid-column: span 8;
+  min-height: 236px;
+}
+
+.cura-dashboard .cura-widget-drop-slot.is-full {
+  grid-column: 1 / -1;
+  min-height: 290px;
+}
+
+@keyframes curaDropSlotAppear {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+    border-color: rgba(255, 104, 49, 0.1);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+    border-color: rgba(255, 104, 49, 0.72);
+  }
+}
+
+.cura-widget-drop-slot-inner {
+  position: relative;
+  z-index: 1;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  padding: 18px;
+
+  text-align: center;
+
+  animation: curaDropSlotPulse 2s ease-in-out infinite;
+}
+
+@keyframes curaDropSlotPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.025);
+  }
+}
+
+.cura-widget-drop-slot-icon {
+  width: 44px;
+  height: 44px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #ff7947;
+
+  background: rgba(255, 79, 0, 0.12);
+  border: 1px solid rgba(255, 79, 0, 0.42);
+  border-radius: 12px;
+
+  font-size: 28px;
+  font-weight: 400;
+
+  box-shadow: 0 0 17px rgba(255, 79, 0, 0.09);
+}
+
+.cura-widget-drop-slot-inner strong {
+  color: #f2b69d;
+
+  font-family: Manrope, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cura-widget-drop-slot-inner small {
+  max-width: 180px;
+
+  overflow: hidden;
+
+  color: #96919a;
+  font-size: 9px;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================
+   FLOATING DRAG GHOST
+========================================================== */
+
+.cura-dashboard .cura-widget-drag-preview {
+  position: fixed;
+  z-index: 300;
+
+  width: 224px;
+  max-width: calc(100vw - 20px);
+
+  pointer-events: none;
+
+  transform-origin: top left;
+}
+
+.cura-widget-drag-preview-card {
+  min-height: 76px;
+  padding: 12px;
+
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  color: #f5f5f5;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(46, 35, 30, 0.97),
+      rgba(27, 26, 31, 0.97)
+    );
+
+  border: 1px solid #ff7138;
+  border-radius: 12px;
+
+  box-shadow:
+    0 13px 34px rgba(0, 0, 0, 0.45),
+    0 0 25px rgba(255, 79, 0, 0.13),
+    inset 0 1px rgba(255, 255, 255, 0.065);
+
+  animation: curaFloatingWidget 1.5s ease-in-out infinite;
+}
+
+@keyframes curaFloatingWidget {
+  0%, 100% {
+    transform: translateY(0) rotate(-1.2deg) scale(1.025);
+  }
+
+  50% {
+    transform: translateY(-5px) rotate(1deg) scale(1.045);
+  }
+}
+
+.cura-widget-drag-preview-symbol {
+  width: 39px;
+  height: 39px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #ff8b59;
+  background: rgba(255, 79, 0, 0.13);
+  border: 1px solid rgba(255, 79, 0, 0.2);
+  border-radius: 10px;
+
+  font-size: 20px;
+}
+
+.cura-widget-drag-preview-card > div {
+  min-width: 0;
+  flex: 1;
+
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cura-widget-drag-preview-card strong {
+  overflow: hidden;
+
+  color: #f5f5f5;
+
+  font-family: Manrope, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cura-widget-drag-preview-card small {
+  color: #ff9873;
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.cura-widget-drag-preview-grip {
+  color: #8f8f99;
+  font-size: 20px;
+}
+
+/* ==========================================================
+   DRAG INTERACTION
+========================================================== */
+
+.cura-dashboard .cura-dashboard-widget-grid.is-dragging {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cura-dashboard .cura-widget-drag-handle {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cura-dashboard .cura-widget-drag-handle:active {
+  cursor: grabbing;
+}
+
+.cura-dashboard .cura-widget-library-item {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cura-dashboard .cura-widget-library-item:active {
+  cursor: grabbing;
+}
+
+.cura-dashboard .cura-widget-grid-item {
+  transition: box-shadow 160ms ease;
+}
+
+.cura-dashboard .cura-dashboard-widget-grid.is-dragging
+.cura-widget-grid-item:not(.cura-widget-drop-slot) {
+  will-change: transform;
+}
+
+/* ==========================================================
+   ADD WIDGET PANEL COLLAPSE
+========================================================== */
+
+/* Keep the outer layer mounted during a drag.
+   This allows pointer capture to continue after the panel
+   visually collapses. */
+
+.cura-dashboard .cura-add-widget-layer {
+  pointer-events: none;
+}
+
+.cura-dashboard .cura-add-widget-panel {
+  pointer-events: auto;
+
+  animation: none;
+
+  transition:
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 230ms ease,
+    box-shadow 230ms ease;
+}
+
+/* Open state */
+
+.cura-dashboard .cura-add-widget-layer.is-open
+.cura-add-widget-panel {
+  opacity: 1;
+  transform: translateX(0);
+
+  pointer-events: auto;
+}
+
+/* Desktop collapse: panel slides towards the right. */
+
+.cura-dashboard .cura-add-widget-layer.is-collapsed
+.cura-add-widget-panel {
+  opacity: 0;
+
+  transform: translateX(calc(100% + 35px)) scale(0.97);
+
+  pointer-events: none;
+}
+
+/* ==========================================================
+   MOBILE BOTTOM SHEET COLLAPSE
+========================================================== */
+
+@media (max-width: 760px) {
+  .cura-dashboard .cura-add-widget-panel {
+    top: auto;
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+
+    width: auto;
+
+    height: min(72dvh, 650px);
+    max-height: calc(100dvh - 90px);
+
+    transform: translateY(0);
+  }
+
+  .cura-dashboard .cura-add-widget-layer.is-open
+  .cura-add-widget-panel {
+    transform: translateY(0);
+  }
+
+  .cura-dashboard .cura-add-widget-layer.is-collapsed
+  .cura-add-widget-panel {
+    opacity: 0;
+
+    transform: translateY(calc(100% + 35px));
+
+    pointer-events: none;
+  }
+
+  .cura-dashboard .cura-widget-drag-preview {
+    width: min(195px, calc(100vw - 24px));
+  }
+
+  .cura-widget-drag-preview-card {
+    min-height: 67px;
+    padding: 9px;
+  }
+
+  .cura-widget-drag-preview-symbol {
+    width: 33px;
+    height: 33px;
+  }
+}
+
+/* ==========================================================
+   TABLET
+========================================================== */
+
+@media (max-width: 1100px) and (min-width: 761px) {
+  .cura-dashboard .cura-widget-grid-item.is-small,
+  .cura-dashboard .cura-widget-drop-slot.is-small {
+    grid-column: span 6;
+  }
+
+  .cura-dashboard .cura-widget-grid-item.is-medium,
+  .cura-dashboard .cura-widget-drop-slot.is-medium {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ==========================================================
+   MOBILE GRID
+========================================================== */
+
+@media (max-width: 760px) {
+  .cura-dashboard .cura-dashboard-widget-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
+    gap: 11px;
+  }
+
+  .cura-dashboard .cura-widget-grid-item.is-small,
+  .cura-dashboard .cura-widget-grid-item.is-medium,
+  .cura-dashboard .cura-widget-grid-item.is-full,
+  .cura-dashboard .cura-widget-drop-slot.is-small,
+  .cura-dashboard .cura-widget-drop-slot.is-medium,
+  .cura-dashboard .cura-widget-drop-slot.is-full {
+    grid-column: 1 / -1;
+    min-height: 225px;
+  }
+
+  .cura-dashboard .cura-widget-grid-item.is-full,
+  .cura-dashboard .cura-widget-drop-slot.is-full {
+    min-height: 285px;
+  }
+
+  .cura-dashboard .cura-widget-library-item {
+    touch-action: none;
+  }
+}
+
+/* ==========================================================
+   SMALL PHONES
+========================================================== */
+
+@media (max-width: 420px) {
+  .cura-dashboard .cura-add-widget-panel {
+    height: 76dvh;
+    padding: 13px;
+  }
+
+  .cura-dashboard .cura-widget-drop-slot {
+    border-radius: 12px;
+  }
+
+  .cura-widget-drop-slot-inner strong {
+    font-size: 11px;
+  }
+}
+
+/* ==========================================================
+   REDUCED MOTION
+========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .cura-dashboard .cura-widget-drag-preview-card,
+  .cura-dashboard .cura-widget-drop-slot-inner {
+    animation: none !important;
+  }
+
+  .cura-dashboard .cura-add-widget-panel {
+    transition-duration: 0.01ms !important;
+  }
+}

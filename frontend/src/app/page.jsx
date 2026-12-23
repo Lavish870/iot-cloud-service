@@ -2,6 +2,7 @@
 "use client";
 
 import CuraNavigation from "../components/CuraNavigation";
+import CuraDashboardSidebar from "../components/CuraDashboardSidebar";
 
 const capabilities = [
   {
