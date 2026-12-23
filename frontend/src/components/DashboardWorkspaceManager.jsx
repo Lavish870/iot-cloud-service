@@ -1,693 +1,904 @@
 "use client";
 
 import {
-    useCallback,
-    useEffect,
-    useRef,
-    useState,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
 } from "react";
 
-import DashboardWorkspace, {
-    defaultWidgets,
-} from "./DashboardWorkspace";
+import DashboardWorkspace from "./DashboardWorkspace";
+
+/* =========================================================
+   CONFIGURATION
+========================================================= */
 
 const API_URL = (
-    process.env.NEXT_PUBLIC_API_URL ||
-    "http://localhost:5000"
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:5000"
 ).replace(/\/+$/, "");
 
+const LEGACY_STORAGE_KEY = "cura-dashboard-layout-v1";
+
+/* =========================================================
+   DEFAULT WIDGETS
+========================================================= */
+
+const DEFAULT_WIDGETS = [
+  {
+    id: "default-live-telemetry",
+    type: "live-telemetry",
+    title: "Live Telemetry",
+    description: "Latest readings from connected sensors",
+    size: "small",
+  },
+  {
+    id: "default-sensor-deviation",
+    type: "sensor-deviation",
+    title: "Sensor Deviation",
+    description: "Sensor threshold deviation",
+    size: "small",
+  },
+  {
+    id: "default-device-health",
+    type: "device-health",
+    title: "Device Health",
+    description: "Connected device health",
+    size: "small",
+  },
+  {
+    id: "default-device-connectivity",
+    type: "device-connectivity",
+    title: "Device Connectivity",
+    description: "Connected fleet overview",
+    size: "small",
+  },
+  {
+    id: "default-sensor-activity",
+    type: "sensor-activity",
+    title: "Sensor Activity",
+    description: "Latest device events",
+    size: "medium",
+  },
+  {
+    id: "default-sensor-performance",
+    type: "sensor-performance",
+    title: "Sensor Performance",
+    description: "Latest sensor readings",
+    size: "full",
+  },
+];
+
+/* =========================================================
+   API HELPER
+========================================================= */
+
 async function dashboardRequest(path, options = {}) {
-    const response = await fetch(
-        `${API_URL}${path}`,
-        {
-            credentials: "include",
-            cache: "no-store",
-            ...options,
-            headers: {
-                "Content-Type": "application/json",
-                ...(options.headers || {}),
-            },
-        }
-    );
-
-    const result = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-        throw new Error(
-            result.message || "Dashboard request failed."
-        );
+  const response = await fetch(
+    `${API_URL}${path}`,
+    {
+      credentials: "include",
+      cache: "no-store",
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {}),
+      },
     }
+  );
 
-    return result;
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      result.message || "Dashboard request failed."
+    );
+  }
+
+  return result;
 }
 
+/* =========================================================
+   LEGACY LAYOUT MIGRATION
+========================================================= */
+
+function getLegacyLayout() {
+  if (typeof window === "undefined") {
+    return DEFAULT_WIDGETS.map((widget) => ({
+      ...widget,
+    }));
+  }
+
+  try {
+    const saved = localStorage.getItem(
+      LEGACY_STORAGE_KEY
+    );
+
+    if (!saved) {
+      return DEFAULT_WIDGETS.map((widget) => ({
+        ...widget,
+      }));
+    }
+
+    const parsed = JSON.parse(saved);
+
+    const valid =
+      Array.isArray(parsed) &&
+      parsed.every(
+        (widget) =>
+          widget &&
+          typeof widget.id === "string" &&
+          typeof widget.type === "string"
+      );
+
+    return valid
+      ? parsed
+      : DEFAULT_WIDGETS.map((widget) => ({
+          ...widget,
+        }));
+  } catch (error) {
+    console.warn(
+      "[CURA] Legacy dashboard migration failed:",
+      error
+    );
+
+    return DEFAULT_WIDGETS.map((widget) => ({
+      ...widget,
+    }));
+  }
+}
+
+/* =========================================================
+   DASHBOARD WORKSPACE MANAGER
+========================================================= */
+
 export default function DashboardWorkspaceManager() {
-    const [dashboards, setDashboards] = useState([]);
-    const [activeDashboard, setActiveDashboard] = useState(null);
+  const [dashboards, setDashboards] = useState([]);
 
-    const [widgets, setWidgets] = useState([]);
+  const [activeDashboard, setActiveDashboard] = useState(null);
 
-    const [loading, setLoading] = useState(true);
-    const [saveStatus, setSaveStatus] = useState("saved");
-    const [notice, setNotice] = useState("");
+  const [widgets, setWidgets] = useState([]);
 
-    const [dialog, setDialog] = useState(null);
-    const [working, setWorking] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [working, setWorking] = useState(false);
 
-    const [ready, setReady] = useState(false);
+  const [saveStatus, setSaveStatus] = useState("saved");
 
-    const widgetsRef = useRef([]);
-    const saveTimerRef = useRef(null);
-    const skipNextSaveRef = useRef(false);
+  const [notice, setNotice] = useState("");
+  const [dialog, setDialog] = useState(null);
 
-    /* =====================================================
-       INITIAL LOAD
-    ===================================================== */
+  const widgetsRef = useRef([]);
 
-    useEffect(() => {
-        let active = true;
+  const saveTimerRef = useRef(null);
 
-        async function loadDashboards() {
-            try {
-                const result = await dashboardRequest(
-                    "/api/dashboards"
-                );
+  const skipNextSaveRef = useRef(false);
 
-                let savedDashboards = result.data || [];
+  const readyRef = useRef(false);
 
-                // Migrate previous local layout if the account
-                // does not have any saved dashboards yet.
-                if (savedDashboards.length === 0) {
-                    let initialLayout = defaultWidgets;
+  /* =====================================================
+     INITIAL DASHBOARD LOAD
+  ===================================================== */
 
-                    try {
-                        const legacy = localStorage.getItem(
-                            "cura-dashboard-layout-v1"
-                        );
+  useEffect(() => {
+    let active = true;
 
-                        if (legacy) {
-                            const parsed = JSON.parse(legacy);
+    async function loadDashboards() {
+      try {
+        const result = await dashboardRequest(
+          "/api/dashboards"
+        );
 
-                            if (
-                                Array.isArray(parsed) &&
-                                parsed.every(
-                                    (widget) =>
-                                        widget &&
-                                        typeof widget.id === "string" &&
-                                        typeof widget.type === "string"
-                                )
-                            ) {
-                                initialLayout = parsed;
-                            }
-                        }
-                    } catch {
-                        // Use default layout.
-                    }
+        let savedDashboards = Array.isArray(result.data)
+          ? result.data
+          : [];
 
-                    const created = await dashboardRequest(
-                        "/api/dashboards",
-                        {
-                            method: "POST",
-                            body: JSON.stringify({
-                                name: "My Dashboard",
-                                widgets: initialLayout,
-                            }),
-                        }
-                    );
+        // Create initial dashboard if the account is new.
 
-                    savedDashboards = [created.data];
-                }
+        if (savedDashboards.length === 0) {
+          const initialWidgets = getLegacyLayout();
 
-                if (!active) return;
-
-                const selected =
-                    savedDashboards.find(
-                        (dashboard) => dashboard.isDefault
-                    ) || savedDashboards[0];
-
-                skipNextSaveRef.current = true;
-
-                widgetsRef.current = selected.widgets || [];
-
-                setDashboards(savedDashboards);
-                setActiveDashboard(selected);
-                setWidgets(selected.widgets || []);
-
-                setReady(true);
-                setLoading(false);
-            } catch (error) {
-                if (!active) return;
-
-                setNotice(error.message);
-                setLoading(false);
+          const created = await dashboardRequest(
+            "/api/dashboards",
+            {
+              method: "POST",
+              body: JSON.stringify({
+                name: "My Dashboard",
+                widgets: initialWidgets,
+              }),
             }
+          );
+
+          savedDashboards = [created.data];
         }
 
-        loadDashboards();
+        if (!active) return;
 
-        return () => {
-            active = false;
+        const selected =
+          savedDashboards.find(
+            (dashboard) => dashboard.isDefault
+          ) || savedDashboards[0];
 
-            if (saveTimerRef.current) {
-                clearTimeout(saveTimerRef.current);
+        const initialLayout = Array.isArray(selected.widgets)
+          ? selected.widgets
+          : [];
+
+        widgetsRef.current = initialLayout;
+
+        skipNextSaveRef.current = true;
+
+        readyRef.current = true;
+
+        setDashboards(savedDashboards);
+
+        setActiveDashboard(selected);
+
+        setWidgets(initialLayout);
+
+        setSaveStatus("saved");
+
+        setLoading(false);
+      } catch (error) {
+        if (!active) return;
+
+        console.error(
+          "[CURA] Dashboard loading failed:",
+          error
+        );
+
+        setNotice(error.message);
+
+        setLoading(false);
+      }
+    }
+
+    loadDashboards();
+
+    return () => {
+      active = false;
+
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+      }
+    };
+  }, []);
+
+  /* =====================================================
+     RECEIVE WIDGET UPDATES
+  ===================================================== */
+
+  const handleWidgetsChange = useCallback(
+    (nextWidgets) => {
+      widgetsRef.current = nextWidgets;
+
+      setWidgets(nextWidgets);
+    },
+    []
+  );
+
+  /* =====================================================
+     AUTO SAVE
+  ===================================================== */
+
+  useEffect(() => {
+    if (
+      !readyRef.current ||
+      !activeDashboard?._id
+    ) {
+      return;
+    }
+
+    if (skipNextSaveRef.current) {
+      skipNextSaveRef.current = false;
+      return;
+    }
+
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+    }
+
+    setSaveStatus("saving");
+
+    const dashboardId = activeDashboard._id;
+
+    const snapshot = widgets;
+
+    saveTimerRef.current = setTimeout(
+      async () => {
+        try {
+          await dashboardRequest(
+            `/api/dashboards/${dashboardId}`,
+            {
+              method: "PUT",
+              body: JSON.stringify({
+                widgets: snapshot,
+              }),
             }
-        };
-    }, []);
+          );
 
-    /* =====================================================
-       UPDATE WIDGETS
-    ===================================================== */
+          setSaveStatus("saved");
 
-    const handleWidgetsChange = useCallback((nextWidgets) => {
-        widgetsRef.current = nextWidgets;
-        setWidgets(nextWidgets);
-    }, []);
+          setDashboards((current) =>
+            current.map((dashboard) =>
+              dashboard._id === dashboardId
+                ? {
+                    ...dashboard,
+                    widgets: snapshot,
+                    updatedAt: new Date().toISOString(),
+                  }
+                : dashboard
+            )
+          );
+        } catch (error) {
+          console.error(
+            "[CURA] Dashboard save failed:",
+            error
+          );
 
-    /* =====================================================
-       AUTO SAVE
-    ===================================================== */
+          setSaveStatus("error");
 
-    useEffect(() => {
-        if (!ready || !activeDashboard?._id) return;
-
-        if (skipNextSaveRef.current) {
-            skipNextSaveRef.current = false;
-            return;
+          setNotice(error.message);
         }
+      },
+      700
+    );
 
-        if (saveTimerRef.current) {
-            clearTimeout(saveTimerRef.current);
+    return () => {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+      }
+    };
+  }, [widgets, activeDashboard?._id]);
+
+  /* =====================================================
+     PERSIST CURRENT DASHBOARD
+  ===================================================== */
+
+  async function persistCurrentDashboard() {
+    if (!activeDashboard?._id) return;
+
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+
+    await dashboardRequest(
+      `/api/dashboards/${activeDashboard._id}`,
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          widgets: widgetsRef.current,
+        }),
+      }
+    );
+
+    setSaveStatus("saved");
+  }
+
+  /* =====================================================
+     SWITCH DASHBOARD
+  ===================================================== */
+
+  async function handleSwitchDashboard(dashboardId) {
+    if (
+      !dashboardId ||
+      dashboardId === activeDashboard?._id ||
+      working
+    ) {
+      return;
+    }
+
+    const target = dashboards.find(
+      (dashboard) => dashboard._id === dashboardId
+    );
+
+    if (!target) return;
+
+    setWorking(true);
+    setNotice("");
+
+    try {
+      // Save outgoing dashboard before switching.
+
+      await persistCurrentDashboard();
+
+      // Mark selected dashboard as default.
+
+      await dashboardRequest(
+        `/api/dashboards/${dashboardId}/default`,
+        {
+          method: "PATCH",
         }
+      );
 
-        setSaveStatus("saving");
+      const updatedDashboards = dashboards.map(
+        (dashboard) => ({
+          ...dashboard,
+          isDefault: dashboard._id === dashboardId,
+        })
+      );
 
-        saveTimerRef.current = setTimeout(async () => {
-            try {
-                await dashboardRequest(
-                    `/api/dashboards/${activeDashboard._id}`,
-                    {
-                        method: "PUT",
-                        body: JSON.stringify({
-                            widgets,
-                        }),
-                    }
-                );
+      const nextWidgets = Array.isArray(target.widgets)
+        ? target.widgets
+        : [];
 
-                setSaveStatus("saved");
+      widgetsRef.current = nextWidgets;
 
-                setDashboards((current) =>
-                    current.map((dashboard) =>
-                        dashboard._id === activeDashboard._id
-                            ? {
-                                ...dashboard,
-                                widgets,
-                                updatedAt: new Date().toISOString(),
-                            }
-                            : dashboard
-                    )
-                );
-            } catch (error) {
-                console.error("[CURA] Dashboard save failed:", error);
-                setSaveStatus("error");
-                setNotice(error.message);
-            }
-        }, 700);
+      skipNextSaveRef.current = true;
 
-        return () => {
-            if (saveTimerRef.current) {
-                clearTimeout(saveTimerRef.current);
-            }
-        };
-    }, [widgets, activeDashboard?._id, ready]);
+      setDashboards(updatedDashboards);
 
-    /* =====================================================
-       SAVE CURRENT DASHBOARD BEFORE SWITCHING
-    ===================================================== */
+      setActiveDashboard({
+        ...target,
+        isDefault: true,
+      });
 
-    async function persistCurrentDashboard() {
-        if (!activeDashboard?._id) return;
+      setWidgets(nextWidgets);
 
-        if (saveTimerRef.current) {
-            clearTimeout(saveTimerRef.current);
-            saveTimerRef.current = null;
-        }
+      setSaveStatus("saved");
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  /* =====================================================
+     CREATE DASHBOARD DIALOG
+  ===================================================== */
+
+  function openCreateDialog() {
+    setDialog({
+      mode: "create",
+      name: "",
+    });
+  }
+
+  /* =====================================================
+     RENAME DASHBOARD DIALOG
+  ===================================================== */
+
+  function openRenameDialog() {
+    if (!activeDashboard) return;
+
+    setDialog({
+      mode: "rename",
+      name: activeDashboard.name,
+    });
+  }
+
+  /* =====================================================
+     SUBMIT DASHBOARD DIALOG
+  ===================================================== */
+
+  async function submitDashboardDialog(event) {
+    event.preventDefault();
+
+    if (working || !dialog) return;
+
+    const name = dialog.name.trim();
+
+    if (!name || name.length > 60) {
+      setNotice(
+        "Dashboard name must contain 1–60 characters."
+      );
+      return;
+    }
+
+    setWorking(true);
+    setNotice("");
+
+    try {
+      if (dialog.mode === "create") {
+        // Save old dashboard first.
+
+        await persistCurrentDashboard();
+
+        // Create a separate empty dashboard.
+
+        const result = await dashboardRequest(
+          "/api/dashboards",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              name,
+              widgets: [],
+            }),
+          }
+        );
+
+        const created = result.data;
+
+        // Make the new dashboard active.
 
         await dashboardRequest(
-            `/api/dashboards/${activeDashboard._id}`,
-            {
-                method: "PUT",
-                body: JSON.stringify({
-                    widgets: widgetsRef.current,
-                }),
-            }
-        );
-    }
-
-    /* =====================================================
-       SWITCH DASHBOARD
-    ===================================================== */
-
-    async function handleSwitchDashboard(dashboardId) {
-        if (
-            !dashboardId ||
-            dashboardId === activeDashboard?._id ||
-            working
-        ) {
-            return;
-        }
-
-        const target = dashboards.find(
-            (dashboard) => dashboard._id === dashboardId
+          `/api/dashboards/${created._id}/default`,
+          {
+            method: "PATCH",
+          }
         );
 
-        if (!target) return;
+        const updatedDashboards = [
+          ...dashboards.map((dashboard) => ({
+            ...dashboard,
+            isDefault: false,
+          })),
+          {
+            ...created,
+            isDefault: true,
+          },
+        ];
 
-        setWorking(true);
-        setNotice("");
+        widgetsRef.current = [];
 
-        try {
-            await persistCurrentDashboard();
+        skipNextSaveRef.current = true;
 
-            await dashboardRequest(
-                `/api/dashboards/${dashboardId}/default`,
-                {
-                    method: "PATCH",
-                }
-            );
+        setDashboards(updatedDashboards);
 
-            const updatedDashboards = dashboards.map(
-                (dashboard) => ({
-                    ...dashboard,
-                    isDefault: dashboard._id === dashboardId,
-                })
-            );
-
-            skipNextSaveRef.current = true;
-
-            widgetsRef.current = target.widgets || [];
-
-            setDashboards(updatedDashboards);
-
-            setActiveDashboard({
-                ...target,
-                isDefault: true,
-            });
-
-            setWidgets(target.widgets || []);
-            setSaveStatus("saved");
-        } catch (error) {
-            setNotice(error.message);
-        } finally {
-            setWorking(false);
-        }
-    }
-
-    /* =====================================================
-       CREATE / RENAME DIALOG
-    ===================================================== */
-
-    function openCreateDialog() {
-        setDialog({
-            mode: "create",
-            name: "",
+        setActiveDashboard({
+          ...created,
+          isDefault: true,
         });
-    }
 
-    function openRenameDialog() {
-        if (!activeDashboard) return;
+        setWidgets([]);
 
-        setDialog({
-            mode: "rename",
-            name: activeDashboard.name,
-        });
-    }
+        setSaveStatus("saved");
+      }
 
-    async function submitDashboardDialog(event) {
-        event.preventDefault();
-
-        if (working) return;
-
-        const name = dialog?.name?.trim();
-
-        if (!name || name.length > 60) {
-            setNotice("Dashboard name must be 1–60 characters.");
-            return;
-        }
-
-        setWorking(true);
-        setNotice("");
-
-        try {
-            if (dialog.mode === "create") {
-                await persistCurrentDashboard();
-
-                const result = await dashboardRequest(
-                    "/api/dashboards",
-                    {
-                        method: "POST",
-                        body: JSON.stringify({
-                            name,
-                            widgets: [],
-                        }),
-                    }
-                );
-
-                const created = result.data;
-
-                await dashboardRequest(
-                    `/api/dashboards/${created._id}/default`,
-                    {
-                        method: "PATCH",
-                    }
-                );
-
-                const updated = [
-                    ...dashboards.map((dashboard) => ({
-                        ...dashboard,
-                        isDefault: false,
-                    })),
-                    {
-                        ...created,
-                        isDefault: true,
-                    },
-                ];
-
-                skipNextSaveRef.current = true;
-
-                widgetsRef.current = [];
-
-                setDashboards(updated);
-                setActiveDashboard({
-                    ...created,
-                    isDefault: true,
-                });
-
-                setWidgets([]);
-                setSaveStatus("saved");
-            }
-
-            if (dialog.mode === "rename") {
-                const result = await dashboardRequest(
-                    `/api/dashboards/${activeDashboard._id}`,
-                    {
-                        method: "PUT",
-                        body: JSON.stringify({
-                            name,
-                        }),
-                    }
-                );
-
-                const updated = result.data;
-
-                setActiveDashboard(updated);
-
-                setDashboards((current) =>
-                    current.map((dashboard) =>
-                        dashboard._id === updated._id
-                            ? updated
-                            : dashboard
-                    )
-                );
-            }
-
-            setDialog(null);
-        } catch (error) {
-            setNotice(error.message);
-        } finally {
-            setWorking(false);
-        }
-    }
-
-    /* =====================================================
-       DELETE DASHBOARD
-    ===================================================== */
-
-    async function handleDeleteDashboard() {
-        if (
-            !activeDashboard ||
-            dashboards.length <= 1 ||
-            working
-        ) {
-            return;
-        }
-
-        const confirmed = window.confirm(
-            `Delete "${activeDashboard.name}"? This cannot be undone.`
+      if (dialog.mode === "rename") {
+        const result = await dashboardRequest(
+          `/api/dashboards/${activeDashboard._id}`,
+          {
+            method: "PUT",
+            body: JSON.stringify({
+              name,
+            }),
+          }
         );
 
-        if (!confirmed) return;
+        const updated = result.data;
 
-        setWorking(true);
-        setNotice("");
+        setActiveDashboard(updated);
 
-        try {
-            await persistCurrentDashboard();
+        setDashboards((current) =>
+          current.map((dashboard) =>
+            dashboard._id === updated._id
+              ? updated
+              : dashboard
+          )
+        );
+      }
 
-            await dashboardRequest(
-                `/api/dashboards/${activeDashboard._id}`,
-                {
-                    method: "DELETE",
-                }
-            );
+      setDialog(null);
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
+      setWorking(false);
+    }
+  }
 
-            const result = await dashboardRequest(
-                "/api/dashboards"
-            );
+  /* =====================================================
+     DELETE DASHBOARD
+  ===================================================== */
 
-            const remaining = result.data || [];
+  async function handleDeleteDashboard() {
+    if (
+      !activeDashboard ||
+      dashboards.length <= 1 ||
+      working
+    ) {
+      return;
+    }
 
-            const selected =
-                remaining.find(
-                    (dashboard) => dashboard.isDefault
-                ) || remaining[0];
+    const confirmed = window.confirm(
+      `Delete "${activeDashboard.name}"? This cannot be undone.`
+    );
 
-            if (selected && !selected.isDefault) {
-                await dashboardRequest(
-                    `/api/dashboards/${selected._id}/default`,
-                    {
-                        method: "PATCH",
-                    }
-                );
+    if (!confirmed) return;
 
-                selected.isDefault = true;
-            }
+    setWorking(true);
+    setNotice("");
 
-            skipNextSaveRef.current = true;
+    try {
+      await persistCurrentDashboard();
 
-            widgetsRef.current = selected?.widgets || [];
-
-            setDashboards(remaining);
-            setActiveDashboard(selected || null);
-            setWidgets(selected?.widgets || []);
-            setSaveStatus("saved");
-        } catch (error) {
-            setNotice(error.message);
-        } finally {
-            setWorking(false);
+      await dashboardRequest(
+        `/api/dashboards/${activeDashboard._id}`,
+        {
+          method: "DELETE",
         }
-    }
+      );
 
-    /* =====================================================
-       LOADING / ERROR
-    ===================================================== */
+      const result = await dashboardRequest(
+        "/api/dashboards"
+      );
 
-    if (loading) {
-        return (
-            <section className="cura-dashboard-manager-loading">
-                <span className="cura-manager-loader" />
-                <p>Loading your dashboards...</p>
-            </section>
+      const remaining = result.data || [];
+
+      let selected =
+        remaining.find(
+          (dashboard) => dashboard.isDefault
+        ) || remaining[0];
+
+      if (selected && !selected.isDefault) {
+        const defaultResult = await dashboardRequest(
+          `/api/dashboards/${selected._id}/default`,
+          {
+            method: "PATCH",
+          }
         );
+
+        selected = defaultResult.data;
+      }
+
+      const nextWidgets = selected?.widgets || [];
+
+      widgetsRef.current = nextWidgets;
+
+      skipNextSaveRef.current = true;
+
+      setDashboards(
+        remaining.map((dashboard) => ({
+          ...dashboard,
+          isDefault: dashboard._id === selected?._id,
+        }))
+      );
+
+      setActiveDashboard(selected || null);
+
+      setWidgets(nextWidgets);
+
+      setSaveStatus("saved");
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
+      setWorking(false);
     }
+  }
 
-    if (!activeDashboard) {
-        return (
-            <section className="cura-dashboard-manager-loading">
-                <p>{notice || "Unable to load dashboards."}</p>
-            </section>
-        );
-    }
+  /* =====================================================
+     LOADING SCREEN
+  ===================================================== */
 
-    /* =====================================================
-       RENDER
-    ===================================================== */
-
+  if (loading) {
     return (
-        <section className="cura-dashboard-manager">
+      <section className="cura-dashboard-manager-loading">
+        <span className="cura-manager-loader" />
 
-            <div className="cura-dashboard-manager-bar">
-                <div className="cura-dashboard-manager-info">
-                    <span className="cura-manager-eyebrow">
-                        YOUR WORKSPACES
-                    </span>
+        <p>Loading your dashboards...</p>
+      </section>
+    );
+  }
 
-                    <select
-                        value={activeDashboard._id}
-                        onChange={(event) =>
-                            handleSwitchDashboard(event.target.value)
-                        }
-                        disabled={working}
-                        aria-label="Select dashboard"
-                    >
-                        {dashboards.map((dashboard) => (
-                            <option
-                                value={dashboard._id}
-                                key={dashboard._id}
-                            >
-                                {dashboard.name}
-                                {dashboard.isDefault ? " · Default" : ""}
-                            </option>
-                        ))}
-                    </select>
-                </div>
+  /* =====================================================
+     ERROR SCREEN
+  ===================================================== */
 
-                <div className="cura-dashboard-manager-actions">
-                    <span
-                        className={`cura-manager-save-state is-${saveStatus}`}
-                    >
-                        <i />
-                        {saveStatus === "saving"
-                            ? "Saving..."
-                            : saveStatus === "error"
-                                ? "Save failed"
-                                : "All changes saved"}
-                    </span>
+  if (!activeDashboard) {
+    return (
+      <section className="cura-dashboard-manager-loading">
+        <p>
+          {notice || "Unable to load dashboards."}
+        </p>
 
-                    <button
-                        type="button"
-                        onClick={openCreateDialog}
-                        disabled={working}
-                        className="cura-manager-create"
-                    >
-                        + New Dashboard
-                    </button>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+        >
+          Retry
+        </button>
+      </section>
+    );
+  }
 
-                    <button
-                        type="button"
-                        onClick={openRenameDialog}
-                        disabled={working}
-                        className="cura-manager-secondary"
-                    >
-                        Rename
-                    </button>
+  /* =====================================================
+     RENDER
+  ===================================================== */
 
-                    <button
-                        type="button"
-                        onClick={handleDeleteDashboard}
-                        disabled={working || dashboards.length <= 1}
-                        className="cura-manager-delete"
-                        title={
-                            dashboards.length <= 1
-                                ? "Keep at least one dashboard"
-                                : "Delete dashboard"
-                        }
-                    >
-                        Delete
-                    </button>
-                </div>
+  return (
+    <section className="cura-dashboard-manager">
+
+      {/* DASHBOARD MANAGER BAR */}
+
+      <div className="cura-dashboard-manager-bar">
+
+        <div className="cura-dashboard-manager-info">
+          <span className="cura-manager-eyebrow">
+            YOUR WORKSPACES
+          </span>
+
+          <select
+            value={activeDashboard._id}
+            onChange={(event) =>
+              handleSwitchDashboard(event.target.value)
+            }
+            disabled={working}
+            aria-label="Select dashboard"
+          >
+            {dashboards.map((dashboard) => (
+              <option
+                value={dashboard._id}
+                key={dashboard._id}
+              >
+                {dashboard.name}
+                {dashboard.isDefault ? " · Default" : ""}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="cura-dashboard-manager-actions">
+
+          {/* SAVE STATUS */}
+
+          <span
+            className={`cura-manager-save-state is-${saveStatus}`}
+          >
+            <i />
+
+            {saveStatus === "saving"
+              ? "Saving..."
+              : saveStatus === "error"
+                ? "Save failed"
+                : "All changes saved"}
+          </span>
+
+          {/* CREATE */}
+
+          <button
+            type="button"
+            onClick={openCreateDialog}
+            disabled={working}
+            className="cura-manager-create"
+          >
+            + New Dashboard
+          </button>
+
+          {/* RENAME */}
+
+          <button
+            type="button"
+            onClick={openRenameDialog}
+            disabled={working}
+            className="cura-manager-secondary"
+          >
+            Rename
+          </button>
+
+          {/* DELETE */}
+
+          <button
+            type="button"
+            onClick={handleDeleteDashboard}
+            disabled={
+              working ||
+              dashboards.length <= 1
+            }
+            className="cura-manager-delete"
+            title={
+              dashboards.length <= 1
+                ? "Keep at least one dashboard"
+                : "Delete dashboard"
+            }
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+
+      {/* NOTIFICATION */}
+
+      {notice && (
+        <div
+          className="cura-manager-notice"
+          role="alert"
+        >
+          {notice}
+
+          <button
+            type="button"
+            onClick={() => setNotice("")}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      {/* DASHBOARD WORKSPACE */}
+
+      <DashboardWorkspace
+        key={activeDashboard._id}
+        initialWidgets={widgets}
+        onWidgetsChange={handleWidgetsChange}
+        saveStatus={saveStatus}
+      />
+
+      {/* CREATE / RENAME MODAL */}
+
+      {dialog && (
+        <div
+          className="cura-config-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setDialog(null);
+            }
+          }}
+        >
+          <form
+            className="cura-config-modal cura-dashboard-name-modal"
+            onSubmit={submitDashboardDialog}
+          >
+            <header className="cura-config-header">
+              <div>
+                <span>WORKSPACE MANAGEMENT</span>
+
+                <h2>
+                  {dialog.mode === "create"
+                    ? "Create Dashboard"
+                    : "Rename Dashboard"}
+                </h2>
+
+                <p>
+                  Each dashboard keeps its own widgets and settings.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setDialog(null)}
+                aria-label="Close dialog"
+              >
+                ×
+              </button>
+            </header>
+
+            <div className="cura-config-body">
+              <label>
+                Dashboard name
+
+                <input
+                  autoFocus
+                  type="text"
+                  maxLength={60}
+                  value={dialog.name}
+                  onChange={(event) =>
+                    setDialog((current) => ({
+                      ...current,
+                      name: event.target.value,
+                    }))
+                  }
+                  placeholder="e.g. Production Monitoring"
+                  required
+                />
+              </label>
             </div>
 
-            {notice && (
-                <div className="cura-manager-notice" role="alert">
-                    {notice}
+            <footer className="cura-config-footer">
+              <button
+                type="button"
+                className="cura-config-cancel"
+                onClick={() => setDialog(null)}
+              >
+                Cancel
+              </button>
 
-                    <button
-                        type="button"
-                        onClick={() => setNotice("")}
-                    >
-                        ×
-                    </button>
-                </div>
-            )}
-
-            <DashboardWorkspace
-                key={activeDashboard._id}
-                initialWidgets={widgets}
-                onWidgetsChange={handleWidgetsChange}
-                saveStatus={saveStatus}
-            />
-
-            {dialog && (
-                <div
-                    className="cura-config-overlay"
-                    onMouseDown={(event) => {
-                        if (event.target === event.currentTarget) {
-                            setDialog(null);
-                        }
-                    }}
-                >
-                    <form
-                        className="cura-config-modal cura-dashboard-name-modal"
-                        onSubmit={submitDashboardDialog}
-                    >
-                        <header className="cura-config-header">
-                            <div>
-                                <span>WORKSPACE MANAGEMENT</span>
-
-                                <h2>
-                                    {dialog.mode === "create"
-                                        ? "Create Dashboard"
-                                        : "Rename Dashboard"}
-                                </h2>
-
-                                <p>
-                                    Each dashboard keeps its own widgets and settings.
-                                </p>
-                            </div>
-
-                            <button
-                                type="button"
-                                onClick={() => setDialog(null)}
-                            >
-                                ×
-                            </button>
-                        </header>
-
-                        <div className="cura-config-body">
-                            <label>
-                                Dashboard name
-
-                                <input
-                                    autoFocus
-                                    type="text"
-                                    maxLength={60}
-                                    value={dialog.name}
-                                    onChange={(event) =>
-                                        setDialog((current) => ({
-                                            ...current,
-                                            name: event.target.value,
-                                        }))
-                                    }
-                                    placeholder="e.g. Production Monitoring"
-                                    required
-                                />
-                            </label>
-                        </div>
-
-                        <footer className="cura-config-footer">
-                            <button
-                                type="button"
-                                className="cura-config-cancel"
-                                onClick={() => setDialog(null)}
-                            >
-                                Cancel
-                            </button>
-
-                            <button
-                                type="submit"
-                                className="cura-config-save"
-                                disabled={working || !dialog.name.trim()}
-                            >
-                                {working
-                                    ? "Please wait..."
-                                    : dialog.mode === "create"
-                                        ? "Create Dashboard"
-                                        : "Save Name"}
-                            </button>
-                        </footer>
-                    </form>
-                </div>
-            )}
-        </section>
-    );
+              <button
+                type="submit"
+                className="cura-config-save"
+                disabled={
+                  working ||
+                  !dialog.name.trim()
+                }
+              >
+                {working
+                  ? "Please wait..."
+                  : dialog.mode === "create"
+                    ? "Create Dashboard"
+                    : "Save Name"}
+              </button>
+            </footer>
+          </form>
+        </div>
+      )}
+    </section>
+  );
 }

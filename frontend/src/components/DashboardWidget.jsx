@@ -5,6 +5,8 @@
 ========================================================= */
 
 function getDeviceId(reading, index = 0) {
+  if (!reading) return `Device ${index + 1}`;
+
   return String(
     reading.reading_id ||
     reading.device_id ||
@@ -18,6 +20,8 @@ function getDeviceId(reading, index = 0) {
 }
 
 function getDeviceName(reading, index = 0) {
+  if (!reading) return `Device ${index + 1}`;
+
   return (
     reading.device_name ||
     reading.deviceName ||
@@ -45,52 +49,43 @@ function getMetricValue(reading, key) {
       "temp_c",
       "temp",
     ],
-
     humidity_percent: [
       "humidity_percent",
       "humidity",
       "relative_humidity",
     ],
-
     pressure_hpa: [
       "pressure_hpa",
       "pressure",
     ],
-
     voltage_v: [
       "voltage_v",
       "voltage",
       "battery_voltage",
     ],
-
     air_quality_ppm: [
       "air_quality_ppm",
       "air_quality",
       "co2_ppm",
       "ppm",
     ],
-
     light_lux: [
       "light_lux",
       "light",
       "illuminance",
     ],
-
     soil_moisture_percent: [
       "soil_moisture_percent",
       "soil_moisture",
     ],
-
     health_score: [
       "health_score",
       "device_health",
     ],
-
     battery_percent: [
       "battery_percent",
       "battery_level",
     ],
-
     signal_strength_dbm: [
       "signal_strength_dbm",
       "rssi",
@@ -154,9 +149,7 @@ function getLastSeenText(reading) {
       return `${seconds}s ago`;
     }
 
-    const minutes = Math.floor(seconds / 60);
-
-    return `${minutes}m ago`;
+    return `${Math.floor(seconds / 60)}m ago`;
   }
 
   return formatTimestamp(reading?.received_at);
@@ -192,7 +185,6 @@ function SensorConnectionMessage({
       </span>
 
       <strong>{title}</strong>
-
       <p>{message}</p>
 
       {lastSeen && (
@@ -203,6 +195,10 @@ function SensorConnectionMessage({
     </div>
   );
 }
+
+/* =========================================================
+   WIDGET GLYPHS
+========================================================= */
 
 function WidgetGlyph({ type }) {
   const glyphs = {
@@ -531,6 +527,7 @@ function DeviceHealthBody({ readings }) {
         ].map(([label, value]) => (
           <div key={label}>
             <span>{label}</span>
+
             <small>
               {typeof value === "number"
                 ? `${formatValue(value)}${
@@ -583,6 +580,7 @@ function DeviceConnectivityBody({ readings }) {
             <i className="green" />
             Connected
           </span>
+
           <strong>{onlineCount}</strong>
         </div>
 
@@ -591,6 +589,7 @@ function DeviceConnectivityBody({ readings }) {
             <i className="grey" />
             Offline
           </span>
+
           <strong>{offlineCount}</strong>
         </div>
       </div>
@@ -831,7 +830,7 @@ function CircularGaugeBody({ readings }) {
    CHART WIDGETS
 ========================================================= */
 
-function ChartPreviewBody({ widget, readings }) {
+function ChartPreviewBody({ readings }) {
   const connectedReadings = readings.filter(isConnected);
 
   if (connectedReadings.length === 0) {
@@ -936,6 +935,26 @@ function TelemetryTableBody({ readings }) {
           {readings.map((reading, index) => {
             const online = isConnected(reading);
 
+            const temperature = getMetricValue(
+              reading,
+              "temperature_c"
+            );
+
+            const humidity = getMetricValue(
+              reading,
+              "humidity_percent"
+            );
+
+            const pressure = getMetricValue(
+              reading,
+              "pressure_hpa"
+            );
+
+            const voltage = getMetricValue(
+              reading,
+              "voltage_v"
+            );
+
             return (
               <tr key={getDeviceId(reading, index)}>
                 <td>
@@ -943,51 +962,27 @@ function TelemetryTableBody({ readings }) {
                 </td>
 
                 <td>
-                  {online
-                    ? formatValue(
-                        getMetricValue(reading, "temperature_c")
-                      )
+                  {online && temperature !== null
+                    ? `${formatValue(temperature)}°C`
                     : "—"}
-                  {online &&
-                  getMetricValue(reading, "temperature_c") !== null
-                    ? "°C"
-                    : ""}
                 </td>
 
                 <td>
-                  {online
-                    ? formatValue(
-                        getMetricValue(reading, "humidity_percent")
-                      )
+                  {online && humidity !== null
+                    ? `${formatValue(humidity)}%`
                     : "—"}
-                  {online &&
-                  getMetricValue(reading, "humidity_percent") !== null
-                    ? "%"
-                    : ""}
                 </td>
 
                 <td>
-                  {online
-                    ? formatValue(
-                        getMetricValue(reading, "pressure_hpa")
-                      )
+                  {online && pressure !== null
+                    ? `${formatValue(pressure)} hPa`
                     : "—"}
-                  {online &&
-                  getMetricValue(reading, "pressure_hpa") !== null
-                    ? " hPa"
-                    : ""}
                 </td>
 
                 <td>
-                  {online
-                    ? formatValue(
-                        getMetricValue(reading, "voltage_v")
-                      )
+                  {online && voltage !== null
+                    ? `${formatValue(voltage)} V`
                     : "—"}
-                  {online &&
-                  getMetricValue(reading, "voltage_v") !== null
-                    ? " V"
-                    : ""}
                 </td>
 
                 <td>
@@ -1120,10 +1115,7 @@ function WidgetContent({ widget, readings }) {
     case "area-chart":
     case "heatmap":
       return (
-        <ChartPreviewBody
-          widget={widget}
-          readings={readings}
-        />
+        <ChartPreviewBody readings={readings} />
       );
 
     case "device-status":
@@ -1149,7 +1141,7 @@ function WidgetContent({ widget, readings }) {
 }
 
 /* =========================================================
-   EXPORTED DASHBOARD WIDGET
+   DASHBOARD WIDGET COMPONENT
 ========================================================= */
 
 function DashboardWidget({
@@ -1163,6 +1155,21 @@ function DashboardWidget({
   onRemove,
   onSettings,
 }) {
+  // Invalid or empty widget entries must not crash the dashboard.
+  if (
+    !widget ||
+    typeof widget !== "object" ||
+    Array.isArray(widget) ||
+    typeof widget.type !== "string"
+  ) {
+    console.warn(
+      "[CURA] Skipping invalid dashboard widget:",
+      widget
+    );
+
+    return null;
+  }
+
   const subtitle =
     widget.deviceLabel ||
     widget.description ||
@@ -1188,50 +1195,59 @@ function DashboardWidget({
           </span>
 
           <div>
-            <h3>{widget.title}</h3>
+            <h3>{widget.title || "Untitled Widget"}</h3>
             <p>{subtitle}</p>
           </div>
         </div>
 
         <div className="cura-widget-actions">
+
+          {/* SETTINGS */}
+
           <button
-  type="button"
-  className="cura-widget-settings"
-  onClick={() => onSettings(widget)}
-  aria-label={`Settings for ${widget.title}`}
-  title="Widget settings"
->
-  <svg
-    viewBox="0 0 24 24"
-    width="16"
-    height="16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.7"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <circle cx="12" cy="12" r="3" />
-    <path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3H3.7a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z" />
-  </svg>
-</button>
+            type="button"
+            className="cura-widget-settings"
+            onClick={() => onSettings?.(widget)}
+            aria-label={`Settings for ${widget.title || "widget"}`}
+            title="Widget settings"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="3" />
+              <path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3H3.7a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z" />
+            </svg>
+          </button>
+
+          {/* DRAG HANDLE */}
+
           <button
             type="button"
             className="cura-widget-drag-handle"
             onPointerDown={(event) =>
-              onStartDrag(event, widget)
+              onStartDrag?.(event, widget)
             }
-            aria-label={`Drag ${widget.title}`}
+            aria-label={`Drag ${widget.title || "widget"}`}
             title="Drag to rearrange"
           >
             <span>⠿</span>
           </button>
 
+          {/* REMOVE */}
+
           <button
             type="button"
             className="cura-widget-remove"
-            onClick={() => onRemove(widget.id)}
-            aria-label={`Remove ${widget.title}`}
+            onClick={() => onRemove?.(widget.id)}
+            aria-label={`Remove ${widget.title || "widget"}`}
             title="Remove widget"
           >
             ×
@@ -1242,9 +1258,17 @@ function DashboardWidget({
       <div className="cura-widget-content">
         <WidgetContent
           widget={widget}
-          readings={readings}
+          readings={Array.isArray(readings) ? readings : []}
         />
       </div>
     </article>
   );
 }
+
+/* =========================================================
+   EXPORTS
+========================================================= */
+
+export { DashboardWidget };
+
+export default DashboardWidget;

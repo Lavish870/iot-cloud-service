@@ -1,158 +1,1151 @@
 "use client";
 
-import {
-  Fragment,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-
-import AddWidgetPanel from "./AddWidgetPanel";
-import { DashboardWidget } from "./DashboardWidget";
-import WidgetSettingsModal from "./WidgetSettingsModal";
-
 /* =========================================================
-   DEFAULT DASHBOARD
+   READING HELPERS
 ========================================================= */
 
-export const defaultWidgets = [
-  {
-    id: "default-live-telemetry",
-    type: "live-telemetry",
-    title: "Live Telemetry",
-    description: "Latest readings from connected sensors",
-    size: "small",
-  },
-  {
-    id: "default-sensor-deviation",
-    type: "sensor-deviation",
-    title: "Sensor Deviation",
-    description: "Sensor threshold deviation",
-    size: "small",
-  },
-  {
-    id: "default-device-health",
-    type: "device-health",
-    title: "Device Health",
-    description: "Connected device health",
-    size: "small",
-  },
-  {
-    id: "default-device-connectivity",
-    type: "device-connectivity",
-    title: "Device Connectivity",
-    description: "Connected fleet overview",
-    size: "small",
-  },
-  {
-    id: "default-sensor-activity",
-    type: "sensor-activity",
-    title: "Sensor Activity",
-    description: "Latest device events",
-    size: "medium",
-  },
-  {
-    id: "default-sensor-performance",
-    type: "sensor-performance",
-    title: "Sensor Performance",
-    description: "Latest sensor readings",
-    size: "full",
-  },
-];
+function getDeviceId(reading, index = 0) {
+  return String(
+    reading.reading_id ||
+    reading.device_id ||
+    reading.deviceId ||
+    reading.sensor_id ||
+    reading.sensorId ||
+    reading.device ||
+    reading.sensor ||
+    `Device ${index + 1}`
+  );
+}
 
-const DRAG_THRESHOLD = 10;
+function getDeviceName(reading, index = 0) {
+  return (
+    reading.device_name ||
+    reading.deviceName ||
+    [
+      reading.device_id || reading.deviceId,
+      reading.sensor,
+    ]
+      .filter(Boolean)
+      .join(" · ") ||
+    `Device ${index + 1}`
+  );
+}
 
-/* =========================================================
-   CREATE WIDGET INSTANCE
-========================================================= */
+function isConnected(reading) {
+  return reading?.is_connected !== false;
+}
 
-function createWidgetInstance(item) {
-  const { id: libraryId, ...config } = item;
+function getMetricValue(reading, key) {
+  if (!reading) return null;
 
-  return {
-    ...config,
-
-    id: `widget-${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2, 9)}`,
-
-    libraryId,
+  const aliases = {
+    temperature_c: [
+      "temperature_c",
+      "temperature",
+      "temp_c",
+      "temp",
+    ],
+    humidity_percent: [
+      "humidity_percent",
+      "humidity",
+      "relative_humidity",
+    ],
+    pressure_hpa: [
+      "pressure_hpa",
+      "pressure",
+    ],
+    voltage_v: [
+      "voltage_v",
+      "voltage",
+      "battery_voltage",
+    ],
+    air_quality_ppm: [
+      "air_quality_ppm",
+      "air_quality",
+      "co2_ppm",
+      "ppm",
+    ],
+    light_lux: [
+      "light_lux",
+      "light",
+      "illuminance",
+    ],
+    soil_moisture_percent: [
+      "soil_moisture_percent",
+      "soil_moisture",
+    ],
+    health_score: [
+      "health_score",
+      "device_health",
+    ],
+    battery_percent: [
+      "battery_percent",
+      "battery_level",
+    ],
+    signal_strength_dbm: [
+      "signal_strength_dbm",
+      "rssi",
+    ],
   };
+
+  const keys = aliases[key] || [key];
+
+  for (const candidate of keys) {
+    const value = reading[candidate];
+
+    if (
+      typeof value === "number" &&
+      Number.isFinite(value)
+    ) {
+      return value;
+    }
+  }
+
+  return null;
+}
+
+function formatValue(value, maximumFractionDigits = 1) {
+  if (
+    typeof value !== "number" ||
+    !Number.isFinite(value)
+  ) {
+    return "—";
+  }
+
+  return new Intl.NumberFormat("en-IN", {
+    maximumFractionDigits,
+  }).format(value);
+}
+
+function formatTimestamp(value) {
+  if (!value) return "Timestamp unavailable";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Timestamp unavailable";
+  }
+
+  return date.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}
+
+function getLastSeenText(reading) {
+  if (
+    typeof reading?.last_seen_seconds === "number"
+  ) {
+    const seconds = reading.last_seen_seconds;
+
+    if (seconds < 60) {
+      return `${seconds}s ago`;
+    }
+
+    const minutes = Math.floor(seconds / 60);
+
+    return `${minutes}m ago`;
+  }
+
+  return formatTimestamp(reading?.received_at);
 }
 
 /* =========================================================
-   FLOATING DRAG PREVIEW
+   CONNECTION MESSAGE
 ========================================================= */
 
-function FloatingDragPreview({ dragPreview }) {
-  if (!dragPreview) return null;
+function SensorConnectionMessage({
+  title = "Sensor not connected",
+  message = "Connect a compatible sensor to view live data here.",
+  lastSeen,
+}) {
+  return (
+    <div className="cura-widget-empty cura-sensor-empty">
+      <span className="cura-sensor-empty-icon">
+        <svg
+          viewBox="0 0 24 24"
+          width="25"
+          height="25"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="3" y="4" width="18" height="16" rx="3" />
+          <path d="M8 10h8M8 14h5" />
+          <path d="m16 16 4 4m0-4-4 4" />
+        </svg>
+      </span>
+
+      <strong>{title}</strong>
+
+      <p>{message}</p>
+
+      {lastSeen && (
+        <small className="cura-sensor-last-seen">
+          Last received: {lastSeen}
+        </small>
+      )}
+    </div>
+  );
+}
+
+/* =========================================================
+   WIDGET ICONS
+========================================================= */
+
+function WidgetGlyph({ type }) {
+  const glyphs = {
+    "live-telemetry": "⌁",
+    "sensor-deviation": "⌁",
+    "device-health": "◉",
+    "device-connectivity": "⌘",
+    "sensor-activity": "▦",
+    "sensor-performance": "⌁",
+    "sensor-metric": "◈",
+    "metric-card": "123",
+    "circular-gauge": "◉",
+    "line-chart": "⌁",
+    "bar-chart": "▥",
+    "area-chart": "◢",
+    heatmap: "▦",
+    "device-status": "⌘",
+    "telemetry-table": "▤",
+    "activity-timeline": "◷",
+    alerts: "⚠",
+  };
 
   return (
-    <div
-      className="cura-widget-drag-preview"
-      style={{
-        left: dragPreview.x,
-        top: dragPreview.y,
-      }}
-      aria-hidden="true"
+    <span aria-hidden="true">
+      {glyphs[type] || "◈"}
+    </span>
+  );
+}
+
+function ConnectionBadge({ connected }) {
+  return (
+    <span
+      className={`cura-widget-connection-badge ${
+        connected ? "is-online" : "is-offline"
+      }`}
     >
-      <div className="cura-widget-drag-preview-card">
-        <span className="cura-widget-drag-preview-symbol">
-          {dragPreview.symbol || "◈"}
-        </span>
+      <i />
+      {connected ? "CONNECTED" : "OFFLINE"}
+    </span>
+  );
+}
+
+/* =========================================================
+   LIVE TELEMETRY
+========================================================= */
+
+function LiveTelemetryBody({ readings }) {
+  const connectedReadings = readings.filter(isConnected);
+
+  const metrics = [
+    {
+      key: "temperature_c",
+      label: "Temperature",
+      unit: "°C",
+    },
+    {
+      key: "humidity_percent",
+      label: "Humidity",
+      unit: "%",
+    },
+    {
+      key: "pressure_hpa",
+      label: "Pressure",
+      unit: "hPa",
+    },
+    {
+      key: "voltage_v",
+      label: "Voltage",
+      unit: "V",
+    },
+    {
+      key: "air_quality_ppm",
+      label: "Air Quality",
+      unit: "ppm",
+    },
+    {
+      key: "light_lux",
+      label: "Light",
+      unit: "lux",
+    },
+  ];
+
+  if (connectedReadings.length === 0) {
+    const hasOffline = readings.length > 0;
+
+    return (
+      <SensorConnectionMessage
+        title={
+          hasOffline
+            ? "All sensors are offline"
+            : "No sensors connected"
+        }
+        message="Connect a sensor and start sending MQTT telemetry to see live readings."
+      />
+    );
+  }
+
+  return (
+    <div className="cura-telemetry-list">
+      {connectedReadings.map((reading, index) => {
+        const availableMetrics = metrics.filter(
+          (metric) =>
+            getMetricValue(reading, metric.key) !== null
+        );
+
+        return (
+          <div
+            className="cura-telemetry-device"
+            key={getDeviceId(reading, index)}
+          >
+            <div className="cura-telemetry-device-heading">
+              <span className="cura-live-dot" />
+
+              <strong>
+                {getDeviceName(reading, index)}
+              </strong>
+
+              <ConnectionBadge connected />
+            </div>
+
+            {availableMetrics.length > 0 ? (
+              <div className="cura-telemetry-metrics">
+                {availableMetrics.map((metric) => (
+                  <div key={metric.key}>
+                    <span>{metric.label}</span>
+
+                    <strong>
+                      {formatValue(
+                        getMetricValue(reading, metric.key)
+                      )}
+                      {metric.unit}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="cura-widget-empty-text">
+                This sensor is connected but has not supplied
+                a supported numeric measurement.
+              </p>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* =========================================================
+   SENSOR-SPECIFIC METRIC
+========================================================= */
+
+function SensorMetricBody({ widget, readings }) {
+  const targetReadingId = String(
+    widget.readingId ||
+    widget.deviceId ||
+    ""
+  );
+
+  const reading = readings.find(
+    (item, index) =>
+      getDeviceId(item, index) === targetReadingId
+  );
+
+  if (!reading) {
+    return (
+      <SensorConnectionMessage
+        title="Sensor not connected"
+        message={`Connect ${widget.deviceLabel || "the selected sensor"} and send telemetry to view ${widget.title.toLowerCase()}.`}
+      />
+    );
+  }
+
+  if (!isConnected(reading)) {
+    return (
+      <SensorConnectionMessage
+        title="Sensor disconnected"
+        message="No recent telemetry has been received. Check the device power, Wi-Fi and MQTT connection."
+        lastSeen={getLastSeenText(reading)}
+      />
+    );
+  }
+
+  const value = getMetricValue(
+    reading,
+    widget.metricKey
+  );
+
+  if (value === null) {
+    return (
+      <SensorConnectionMessage
+        title="Reading unavailable"
+        message={`${getDeviceName(reading)} is connected, but it is not currently reporting ${widget.title.toLowerCase()}.`}
+      />
+    );
+  }
+
+  return (
+    <div className="cura-sensor-metric-body">
+      <ConnectionBadge connected />
+
+      <strong className="cura-widget-large-value">
+        {formatValue(value)}
+        <small>{widget.unit}</small>
+      </strong>
+
+      <div className="cura-widget-live-caption">
+        <i />
+        Live sensor reading
+      </div>
+
+      <div className="cura-widget-device-reference">
+        {getDeviceName(reading)}
+      </div>
+
+      <small className="cura-sensor-reading-time">
+        Updated {getLastSeenText(reading)}
+      </small>
+    </div>
+  );
+}
+
+/* =========================================================
+   SENSOR DEVIATION
+========================================================= */
+
+function SensorDeviationBody({ readings }) {
+  const connectedReadings = readings.filter(isConnected);
+
+  if (connectedReadings.length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="Sensor not connected"
+        message="Connect a compatible sensor to calculate deviation."
+      />
+    );
+  }
+
+  const reading = connectedReadings.find(
+    (item) =>
+      typeof item.deviation_percent === "number"
+  );
+
+  if (!reading) {
+    return (
+      <SensorConnectionMessage
+        title="Threshold not configured"
+        message="A live sensor is connected, but deviation data is not available. Configure a threshold and deviation calculation first."
+      />
+    );
+  }
+
+  return (
+    <div className="cura-deviation-body">
+      <ConnectionBadge connected />
+
+      <strong className="cura-widget-large-value">
+        {formatValue(reading.deviation_percent)}%
+      </strong>
+
+      <p className="cura-widget-description">
+        Current sensor threshold deviation.
+      </p>
+
+      <span className="cura-widget-device-reference">
+        {getDeviceName(reading)}
+      </span>
+    </div>
+  );
+}
+
+/* =========================================================
+   DEVICE HEALTH
+========================================================= */
+
+function DeviceHealthBody({ readings }) {
+  const connectedReadings = readings.filter(isConnected);
+
+  if (connectedReadings.length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="No connected devices"
+        message="Connect a device to start monitoring its health."
+      />
+    );
+  }
+
+  const healthReading = connectedReadings.find(
+    (reading) =>
+      typeof reading.health_score === "number"
+  );
+
+  if (!healthReading) {
+    return (
+      <SensorConnectionMessage
+        title="Health data unavailable"
+        message="Connected sensors are reporting, but none is providing a health_score value."
+      />
+    );
+  }
+
+  const score = Math.min(
+    100,
+    Math.max(0, healthReading.health_score)
+  );
+
+  return (
+    <div className="cura-health-body">
+      <div
+        className="cura-health-gauge"
+        style={{
+          "--cura-health-score": `${score}%`,
+        }}
+      >
+        <div className="cura-health-gauge-inner">
+          <strong>{formatValue(score, 0)}</strong>
+          <span>/100</span>
+        </div>
+      </div>
+
+      <div className="cura-health-details">
+        {[
+          ["Connectivity", healthReading.connectivity_percent],
+          ["Battery", healthReading.battery_percent],
+          ["Signal", healthReading.signal_strength_dbm],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <span>{label}</span>
+
+            <small>
+              {typeof value === "number"
+                ? `${formatValue(value)}${
+                    label === "Signal" ? " dBm" : "%"
+                  }`
+                : "—"}
+            </small>
+          </div>
+        ))}
+      </div>
+
+      <div className="cura-widget-device-reference">
+        {getDeviceName(healthReading)}
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   DEVICE CONNECTIVITY
+========================================================= */
+
+function DeviceConnectivityBody({ readings }) {
+  if (readings.length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="No devices connected"
+        message="Connect an IoT device and send telemetry to see your device status."
+      />
+    );
+  }
+
+  const onlineCount = readings.filter(isConnected).length;
+  const offlineCount = readings.length - onlineCount;
+
+  return (
+    <div className="cura-connectivity-body">
+      <div className="cura-connectivity-total">
+        <strong>{readings.length}</strong>
 
         <div>
-          <strong>{dragPreview.title}</strong>
+          <span>Known sensor identities</span>
+          <small>Latest MQTT telemetry</small>
+        </div>
+      </div>
 
-          <small>
-            {dragPreview.source === "library"
-              ? "ADDING WIDGET"
-              : "MOVING WIDGET"}
-          </small>
+      <div className="cura-connectivity-status">
+        <div>
+          <span>
+            <i className="green" />
+            Connected
+          </span>
+          <strong>{onlineCount}</strong>
         </div>
 
-        <span className="cura-widget-drag-preview-grip">
-          ⠿
-        </span>
+        <div>
+          <span>
+            <i className="grey" />
+            Offline
+          </span>
+          <strong>{offlineCount}</strong>
+        </div>
       </div>
+
+      <p className="cura-widget-footnote">
+        A sensor is marked offline when no MQTT telemetry
+        arrives for 30 seconds.
+      </p>
     </div>
   );
 }
 
 /* =========================================================
-   DROP PLACEHOLDER
+   SENSOR ACTIVITY
 ========================================================= */
 
-function WidgetDropSlot({ item, index }) {
+function SensorActivityBody({ readings }) {
+  if (readings.length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="No sensor activity"
+        message="Connect a sensor to start receiving telemetry events."
+      />
+    );
+  }
+
+  const sortedReadings = [...readings].sort(
+    (a, b) =>
+      new Date(b.received_at || 0).getTime() -
+      new Date(a.received_at || 0).getTime()
+  );
+
   return (
-    <div
-      className={`cura-widget-grid-item cura-widget-drop-slot is-${
-        item?.size || "small"
-      }`}
-      data-cura-layout-item="cura-drop-slot"
-      data-cura-drop-slot
-      data-cura-drop-index={index}
-      aria-label={`Drop ${item?.title || "widget"} here`}
-    >
-      <div className="cura-widget-drop-slot-inner">
-        <span className="cura-widget-drop-slot-icon">
-          +
-        </span>
+    <div className="cura-activity-list">
+      {sortedReadings.slice(0, 8).map((reading, index) => (
+        <div
+          className="cura-activity-line"
+          key={getDeviceId(reading, index)}
+        >
+          <i
+            className={
+              isConnected(reading)
+                ? "is-online"
+                : "is-offline"
+            }
+          />
 
-        <strong>Drop widget here</strong>
+          <div>
+            <strong>
+              {getDeviceName(reading, index)}
+            </strong>
 
-        <small>
-          {item?.title || "Release to place"}
-        </small>
-      </div>
+            <span>
+              {isConnected(reading)
+                ? "Telemetry received"
+                : "Sensor offline"}
+            </span>
+          </div>
+
+          <small>
+            {getLastSeenText(reading)}
+          </small>
+        </div>
+      ))}
     </div>
   );
 }
 
 /* =========================================================
-   DASHBOARD WORKSPACE
+   SENSOR PERFORMANCE
+========================================================= */
+
+function SensorPerformanceBody({ readings }) {
+  const connectedReadings = readings.filter(isConnected);
+
+  if (connectedReadings.length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="Sensor not connected"
+        message="Connect a temperature or humidity sensor to view live performance readings."
+      />
+    );
+  }
+
+  const metricReadings = connectedReadings.filter(
+    (reading) =>
+      getMetricValue(reading, "temperature_c") !== null ||
+      getMetricValue(reading, "humidity_percent") !== null
+  );
+
+  if (metricReadings.length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="Compatible readings unavailable"
+        message="Connected devices are not reporting temperature or humidity values."
+      />
+    );
+  }
+
+  return (
+    <div className="cura-performance-list">
+      {metricReadings.slice(0, 8).map((reading, index) => {
+        const temperature = getMetricValue(
+          reading,
+          "temperature_c"
+        );
+
+        const humidity = getMetricValue(
+          reading,
+          "humidity_percent"
+        );
+
+        return (
+          <div
+            className="cura-performance-row"
+            key={getDeviceId(reading, index)}
+          >
+            <div>
+              <strong>
+                {getDeviceName(reading, index)}
+              </strong>
+
+              <span>
+                {temperature !== null
+                  ? `${formatValue(temperature)}°C`
+                  : "Temperature unavailable"}
+              </span>
+            </div>
+
+            <div className="cura-performance-bar">
+              <i
+                style={{
+                  width: `${
+                    humidity === null
+                      ? 0
+                      : Math.min(100, Math.max(0, humidity))
+                  }%`,
+                }}
+              />
+            </div>
+
+            <small>
+              {humidity !== null
+                ? `${formatValue(humidity)}%`
+                : "—"}
+            </small>
+          </div>
+        );
+      })}
+
+      <p className="cura-widget-footnote">
+        Latest live values only. Historical trends are not
+        available because the backend currently stores only
+        each sensor's latest reading.
+      </p>
+    </div>
+  );
+}
+
+/* =========================================================
+   GENERIC METRIC CARD
+========================================================= */
+
+function GenericMetricBody({ readings }) {
+  if (readings.filter(isConnected).length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="No sensors connected"
+        message="Connect a sensor first, then select its metric from the Sensors category."
+      />
+    );
+  }
+
+  return (
+    <SensorConnectionMessage
+      title="No metric selected"
+      message="Choose a specific sensor metric from the Sensors category to display its reading here."
+    />
+  );
+}
+
+/* =========================================================
+   CIRCULAR GAUGE
+========================================================= */
+
+function CircularGaugeBody({ readings }) {
+  const connectedReadings = readings.filter(isConnected);
+
+  if (connectedReadings.length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="Sensor not connected"
+        message="Connect a compatible device to display a live gauge."
+      />
+    );
+  }
+
+  const reading = connectedReadings.find(
+    (item) => typeof item.health_score === "number"
+  );
+
+  if (!reading) {
+    return (
+      <SensorConnectionMessage
+        title="Gauge data unavailable"
+        message="A connected device must provide a numeric health_score to power this gauge."
+      />
+    );
+  }
+
+  const value = Math.min(
+    100,
+    Math.max(0, reading.health_score)
+  );
+
+  return (
+    <div className="cura-gauge-unavailable">
+      <div
+        className="cura-health-gauge"
+        style={{
+          "--cura-health-score": `${value}%`,
+        }}
+      >
+        <div className="cura-health-gauge-inner">
+          <strong>{formatValue(value, 0)}</strong>
+          <span>/100</span>
+        </div>
+      </div>
+
+      <span className="cura-widget-device-reference">
+        {getDeviceName(reading)}
+      </span>
+    </div>
+  );
+}
+
+/* =========================================================
+   CHART WIDGETS
+========================================================= */
+
+function ChartPreviewBody({ widget, readings }) {
+  const connectedReadings = readings.filter(isConnected);
+
+  if (connectedReadings.length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="Sensor not connected"
+        message="Connect a compatible sensor to start collecting data for this chart."
+      />
+    );
+  }
+
+  return (
+    <div className="cura-widget-empty">
+      <span>⌁</span>
+
+      <strong>Historical data unavailable</strong>
+
+      <p>
+        Live sensors are connected, but CURA currently stores
+        only the latest readings. Historical charts require
+        time-series storage.
+      </p>
+
+      <small className="cura-widget-source-count">
+        {connectedReadings.length} connected sensor(s)
+      </small>
+    </div>
+  );
+}
+
+/* =========================================================
+   DEVICE STATUS
+========================================================= */
+
+function DeviceStatusBody({ readings }) {
+  if (readings.length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="No devices connected"
+        message="Connect an IoT device and start sending telemetry to see its connection status."
+      />
+    );
+  }
+
+  return (
+    <div className="cura-device-status-list">
+      {readings.map((reading, index) => (
+        <div
+          key={getDeviceId(reading, index)}
+          className="cura-device-status-row"
+        >
+          <span
+            className={
+              isConnected(reading)
+                ? "cura-live-dot"
+                : "cura-offline-dot"
+            }
+          />
+
+          <strong>
+            {getDeviceName(reading, index)}
+          </strong>
+
+          <ConnectionBadge
+            connected={isConnected(reading)}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* =========================================================
+   TELEMETRY TABLE
+========================================================= */
+
+function TelemetryTableBody({ readings }) {
+  if (readings.length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="No telemetry received"
+        message="Connect a sensor to populate this table with live readings."
+      />
+    );
+  }
+
+  return (
+    <div className="cura-telemetry-table-wrap">
+      <table className="cura-telemetry-table">
+        <thead>
+          <tr>
+            <th>Sensor</th>
+            <th>Temperature</th>
+            <th>Humidity</th>
+            <th>Pressure</th>
+            <th>Voltage</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {readings.map((reading, index) => {
+            const online = isConnected(reading);
+
+            return (
+              <tr key={getDeviceId(reading, index)}>
+                <td>
+                  {getDeviceName(reading, index)}
+                </td>
+
+                <td>
+                  {online
+                    ? formatValue(
+                        getMetricValue(reading, "temperature_c")
+                      )
+                    : "—"}
+                  {online &&
+                  getMetricValue(reading, "temperature_c") !== null
+                    ? "°C"
+                    : ""}
+                </td>
+
+                <td>
+                  {online
+                    ? formatValue(
+                        getMetricValue(reading, "humidity_percent")
+                      )
+                    : "—"}
+                  {online &&
+                  getMetricValue(reading, "humidity_percent") !== null
+                    ? "%"
+                    : ""}
+                </td>
+
+                <td>
+                  {online
+                    ? formatValue(
+                        getMetricValue(reading, "pressure_hpa")
+                      )
+                    : "—"}
+                  {online &&
+                  getMetricValue(reading, "pressure_hpa") !== null
+                    ? " hPa"
+                    : ""}
+                </td>
+
+                <td>
+                  {online
+                    ? formatValue(
+                        getMetricValue(reading, "voltage_v")
+                      )
+                    : "—"}
+                  {online &&
+                  getMetricValue(reading, "voltage_v") !== null
+                    ? " V"
+                    : ""}
+                </td>
+
+                <td>
+                  <ConnectionBadge connected={online} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/* =========================================================
+   ACTIVITY TIMELINE
+========================================================= */
+
+function ActivityTimelineBody({ readings }) {
+  if (readings.length === 0) {
+    return (
+      <SensorConnectionMessage
+        title="No sensor activity"
+        message="Device telemetry events will appear here after a sensor connects."
+      />
+    );
+  }
+
+  const sorted = [...readings].sort(
+    (a, b) =>
+      new Date(b.received_at || 0).getTime() -
+      new Date(a.received_at || 0).getTime()
+  );
+
+  return (
+    <div className="cura-activity-list">
+      {sorted.slice(0, 8).map((reading, index) => (
+        <div
+          className="cura-activity-line"
+          key={getDeviceId(reading, index)}
+        >
+          <i
+            className={
+              isConnected(reading)
+                ? "is-online"
+                : "is-offline"
+            }
+          />
+
+          <div>
+            <strong>
+              {getDeviceName(reading, index)}
+            </strong>
+
+            <span>
+              {isConnected(reading)
+                ? "Latest telemetry received"
+                : "Sensor offline"}
+            </span>
+          </div>
+
+          <small>
+            {formatTimestamp(reading.received_at)}
+          </small>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* =========================================================
+   ALERTS
+========================================================= */
+
+function AlertsBody() {
+  return (
+    <div className="cura-widget-empty">
+      <span>⚠</span>
+
+      <strong>Alert feed not connected</strong>
+
+      <p>
+        Connect the CURA alerts service to display live
+        incidents here.
+      </p>
+    </div>
+  );
+}
+
+/* =========================================================
+   WIDGET CONTENT ROUTER
+========================================================= */
+
+function WidgetContent({ widget, readings }) {
+  switch (widget.type) {
+    case "live-telemetry":
+      return <LiveTelemetryBody readings={readings} />;
+
+    case "sensor-metric":
+      return (
+        <SensorMetricBody
+          widget={widget}
+          readings={readings}
+        />
+      );
+
+    case "sensor-deviation":
+      return <SensorDeviationBody readings={readings} />;
+
+    case "device-health":
+      return <DeviceHealthBody readings={readings} />;
+
+    case "device-connectivity":
+      return <DeviceConnectivityBody readings={readings} />;
+
+    case "sensor-activity":
+      return <SensorActivityBody readings={readings} />;
+
+    case "sensor-performance":
+      return <SensorPerformanceBody readings={readings} />;
+
+    case "metric-card":
+      return <GenericMetricBody readings={readings} />;
+
+    case "circular-gauge":
+      return <CircularGaugeBody readings={readings} />;
+
+    case "line-chart":
+    case "bar-chart":
+    case "area-chart":
+    case "heatmap":
+      return (
+        <ChartPreviewBody
+          widget={widget}
+          readings={readings}
+        />
+      );
+
+    case "device-status":
+      return <DeviceStatusBody readings={readings} />;
+
+    case "telemetry-table":
+      return <TelemetryTableBody readings={readings} />;
+
+    case "activity-timeline":
+      return <ActivityTimelineBody readings={readings} />;
+
+    case "alerts":
+      return <AlertsBody />;
+
+    default:
+      return (
+        <div className="cura-widget-empty">
+          <strong>Unsupported widget</strong>
+          <p>This widget type is not registered.</p>
+        </div>
+      );
+  }
+}
+
+/* =========================================================
+   DASHBOARD WIDGET COMPONENT
 ========================================================= */
 
 function DashboardWidget({
@@ -166,1078 +1159,106 @@ function DashboardWidget({
   onRemove,
   onSettings,
 }) {
-  const [widgets, setWidgets] = useState(
-    Array.isArray(initialWidgets)
-      ? initialWidgets
-      : []
-  );
-
-  const [readings, setReadings] = useState([]);
-
-  const [apiStatus, setApiStatus] = useState("connecting");
-  const [lastUpdated, setLastUpdated] = useState(null);
-
-  const [addPanelOpen, setAddPanelOpen] = useState(false);
-
-  const [dragPreview, setDragPreview] = useState(null);
-  const [dropIndex, setDropIndex] = useState(null);
-
-  const [editingWidget, setEditingWidget] = useState(null);
-
-  const gridRef = useRef(null);
-  const dragRef = useRef(null);
-
-  const widgetsRef = useRef(widgets);
-  const dropIndexRef = useRef(null);
-
-  const suppressLibraryClickRef = useRef(false);
-
-  // Prevent externally loaded dashboard layouts from
-  // being reported back as fresh user edits.
-  const skipWidgetNotificationRef = useRef(true);
-
-  /* =====================================================
-     SYNC DASHBOARD WIDGETS
-  ===================================================== */
-
-  useEffect(() => {
-    skipWidgetNotificationRef.current = true;
-
-    setWidgets(
-      Array.isArray(initialWidgets)
-        ? initialWidgets
-        : []
-    );
-  }, [initialWidgets]);
-
-  /* =====================================================
-     KEEP LATEST WIDGETS IN REF
-     NOTIFY DASHBOARD MANAGER
-  ===================================================== */
-
-  useEffect(() => {
-    widgetsRef.current = widgets;
-
-    if (skipWidgetNotificationRef.current) {
-      skipWidgetNotificationRef.current = false;
-      return;
-    }
-
-    onWidgetsChange?.(widgets);
-  }, [widgets, onWidgetsChange]);
-
-  /* =====================================================
-     FLIP ANIMATION
-  ===================================================== */
-
-  const animateGridUpdate = useCallback((update) => {
-    const grid = gridRef.current;
-    const firstPositions = new Map();
-
-    if (grid) {
-      grid
-        .querySelectorAll("[data-cura-layout-item]")
-        .forEach((element) => {
-          const id = element.getAttribute(
-            "data-cura-layout-item"
-          );
-
-          if (id) {
-            firstPositions.set(
-              id,
-              element.getBoundingClientRect()
-            );
-          }
-        });
-    }
-
-    update();
-
-    window.requestAnimationFrame(() => {
-      const currentGrid = gridRef.current;
-
-      if (!currentGrid) return;
-
-      currentGrid
-        .querySelectorAll("[data-cura-layout-item]")
-        .forEach((element) => {
-          const id = element.getAttribute(
-            "data-cura-layout-item"
-          );
-
-          const first = firstPositions.get(id);
-
-          if (!first) return;
-
-          const last = element.getBoundingClientRect();
-
-          const deltaX = first.left - last.left;
-          const deltaY = first.top - last.top;
-
-          if (
-            Math.abs(deltaX) < 1 &&
-            Math.abs(deltaY) < 1
-          ) {
-            return;
-          }
-
-          element.getAnimations().forEach((animation) => {
-            animation.cancel();
-          });
-
-          element.animate(
-            [
-              {
-                transform: `translate(${deltaX}px, ${deltaY}px)`,
-              },
-              {
-                transform: "translate(0, 0)",
-              },
-            ],
-            {
-              duration: 360,
-              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-            }
-          );
-        });
-    });
-  }, []);
-
-  /* =====================================================
-     UPDATE DROP POSITION
-  ===================================================== */
-
-  const updateDropPosition = useCallback(
-    (nextIndex) => {
-      if (dropIndexRef.current === nextIndex) return;
-
-      dropIndexRef.current = nextIndex;
-
-      animateGridUpdate(() => {
-        setDropIndex(nextIndex);
-      });
-    },
-    [animateGridUpdate]
-  );
-
-  /* =====================================================
-     FETCH SENSOR READINGS
-  ===================================================== */
-
-  useEffect(() => {
-    let active = true;
-
-    const API_URL = (
-      process.env.NEXT_PUBLIC_API_URL ||
-      "http://localhost:5000"
-    ).replace(/\/+$/, "");
-
-    async function fetchReadings() {
-      try {
-        const response = await fetch(
-          `${API_URL}/api/readings`,
-          {
-            method: "GET",
-            credentials: "include",
-            cache: "no-store",
-          }
-        );
-
-        if (!active) return;
-
-        if (response.status === 401) {
-          setApiStatus("auth");
-          return;
-        }
-
-        if (!response.ok) {
-          throw new Error(
-            `Telemetry request failed (${response.status})`
-          );
-        }
-
-        const result = await response.json();
-
-        if (!active) return;
-
-        setReadings(
-          Array.isArray(result.data)
-            ? result.data
-            : []
-        );
-
-        setApiStatus("online");
-        setLastUpdated(new Date());
-      } catch (error) {
-        if (!active) return;
-
-        console.warn(
-          "[CURA] Telemetry request failed:",
-          error.message
-        );
-
-        setApiStatus("offline");
-      }
-    }
-
-    fetchReadings();
-
-    const interval = window.setInterval(
-      fetchReadings,
-      5000
-    );
-
-    return () => {
-      active = false;
-      window.clearInterval(interval);
-    };
-  }, []);
-
-  /* =====================================================
-     HIDE SOURCE WIDGET DURING INTERNAL DRAG
-  ===================================================== */
-
-  const visibleWidgets = useMemo(() => {
-    if (
-      !dragPreview ||
-      dragPreview.source !== "dashboard"
-    ) {
-      return widgets;
-    }
-
-    return widgets.filter(
-      (widget) => widget.id !== dragPreview.widgetId
-    );
-  }, [widgets, dragPreview]);
-
-  /* =====================================================
-     ADD WIDGET
-  ===================================================== */
-
-  const addWidgetAt = useCallback(
-    (item, targetIndex) => {
-      const newWidget = createWidgetInstance(item);
-
-      animateGridUpdate(() => {
-        setWidgets((current) => {
-          const next = [...current];
-
-          const index = Math.max(
-            0,
-            Math.min(targetIndex, next.length)
-          );
-
-          next.splice(index, 0, newWidget);
-
-          return next;
-        });
-
-        setAddPanelOpen(false);
-        setDragPreview(null);
-
-        dropIndexRef.current = null;
-        setDropIndex(null);
-      });
-    },
-    [animateGridUpdate]
-  );
-
-  /* =====================================================
-     CLICK TO ADD
-  ===================================================== */
-
-  function handleLibraryClick(item) {
-    if (suppressLibraryClickRef.current) {
-      suppressLibraryClickRef.current = false;
-      return;
-    }
-
-    addWidgetAt(
-      item,
-      widgetsRef.current.length
-    );
-  }
-
-  /* =====================================================
-     REMOVE WIDGET
-  ===================================================== */
-
-  const removeWidget = useCallback(
-    (widgetId) => {
-      animateGridUpdate(() => {
-        setWidgets((current) =>
-          current.filter(
-            (widget) => widget.id !== widgetId
-          )
-        );
-      });
-    },
-    [animateGridUpdate]
-  );
-
-  /* =====================================================
-     WIDGET SETTINGS
-  ===================================================== */
-
-  function handleWidgetSettings(widget) {
-    setEditingWidget(widget);
-  }
-
-  function handleSaveWidgetSettings(updatedWidget) {
-    setWidgets((current) =>
-      current.map((widget) =>
-        widget.id === updatedWidget.id
-          ? updatedWidget
-          : widget
-      )
-    );
-
-    setEditingWidget(null);
-  }
-
-  /* =====================================================
-     EXISTING WIDGET REORDER
-  ===================================================== */
-
-  const reorderWidget = useCallback(
-    (widgetId, targetIndex) => {
-      animateGridUpdate(() => {
-        setWidgets((current) => {
-          const movingWidget = current.find(
-            (widget) => widget.id === widgetId
-          );
-
-          if (!movingWidget) return current;
-
-          const next = current.filter(
-            (widget) => widget.id !== widgetId
-          );
-
-          const index = Math.max(
-            0,
-            Math.min(targetIndex, next.length)
-          );
-
-          next.splice(index, 0, movingWidget);
-
-          return next;
-        });
-      });
-    },
-    [animateGridUpdate]
-  );
-
-  /* =====================================================
-     START LIBRARY DRAG
-  ===================================================== */
-
-  function startLibraryDrag(event, item) {
-    if (
-      event.button !== 0 ||
-      !event.isPrimary
-    ) {
-      return;
-    }
-
-    try {
-      event.currentTarget.setPointerCapture(
-        event.pointerId
-      );
-    } catch {
-      // Global pointer listeners remain available.
-    }
-
-    dragRef.current = {
-      source: "library",
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      item,
-      title: item.title,
-      symbol: item.symbol,
-      size: item.size || "small",
-      moved: false,
-    };
-  }
-
-  /* =====================================================
-     START EXISTING WIDGET DRAG
-  ===================================================== */
-
-  function startWidgetDrag(event, widget) {
-    if (
-      event.button !== 0 ||
-      !event.isPrimary
-    ) {
-      return;
-    }
-
-    try {
-      event.currentTarget.setPointerCapture(
-        event.pointerId
-      );
-    } catch {
-      // Global pointer listeners remain available.
-    }
-
-    dragRef.current = {
-      source: "dashboard",
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      widgetId: widget.id,
-      title: widget.title,
-      symbol: widget.symbol || "◈",
-      size: widget.size || "small",
-      moved: false,
-    };
-  }
-
-  /* =====================================================
-     ACTIVATE DRAG
-  ===================================================== */
-
-  function activateDrag(drag, event) {
-    drag.moved = true;
-
-    const position = {
-      x: Math.max(
-        8,
-        Math.min(
-          event.clientX + 18,
-          window.innerWidth - 210
-        )
-      ),
-
-      y: Math.max(
-        8,
-        Math.min(
-          event.clientY + 18,
-          window.innerHeight - 80
-        )
-      ),
-    };
-
-    const initialDropIndex =
-      drag.source === "dashboard"
-        ? widgetsRef.current.findIndex(
-            (widget) => widget.id === drag.widgetId
-          )
-        : null;
-
-    dropIndexRef.current = initialDropIndex;
-
-    animateGridUpdate(() => {
-      setDragPreview({
-        source: drag.source,
-        widgetId: drag.widgetId,
-        title: drag.title,
-        symbol: drag.symbol,
-        size: drag.size,
-        ...position,
-      });
-
-      setDropIndex(initialDropIndex);
-
-      if (drag.source === "library") {
-        setAddPanelOpen(false);
-      }
-    });
-  }
-
-  /* =====================================================
-     FIND DROP LOCATION
-  ===================================================== */
-
-  function findDropLocation(event) {
-    const grid = gridRef.current;
-
-    if (!grid) return null;
-
-    const target = document.elementFromPoint(
-      event.clientX,
-      event.clientY
-    );
-
-    if (!target) return null;
-
-    if (
-      target.closest("[data-cura-widget-grid]") !== grid
-    ) {
-      return null;
-    }
-
-    const directSlot = target.closest(
-      "[data-cura-drop-slot]"
-    );
-
-    if (directSlot) {
-      const index = Number(
-        directSlot.getAttribute("data-cura-drop-index")
-      );
-
-      return Number.isFinite(index) ? index : null;
-    }
-
-    const cards = Array.from(
-      grid.querySelectorAll("[data-cura-widget-index]")
-    );
-
-    const remainingCount = widgetsRef.current.filter(
-      (widget) =>
-        !(
-          dragRef.current?.source === "dashboard" &&
-          widget.id === dragRef.current.widgetId
-        )
-    ).length;
-
-    if (cards.length === 0) return 0;
-
-    let nearestCard = null;
-    let nearestDistance = Infinity;
-
-    cards.forEach((card) => {
-      const rect = card.getBoundingClientRect();
-
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-
-      const dx = event.clientX - centerX;
-      const dy = event.clientY - centerY;
-
-      const distance = dx * dx + dy * dy;
-
-      if (distance < nearestDistance) {
-        nearestDistance = distance;
-
-        nearestCard = {
-          card,
-          dx,
-          dy,
-          rect,
-        };
-      }
-    });
-
-    if (!nearestCard) return remainingCount;
-
-    const horizontalDistance =
-      Math.abs(nearestCard.dx) /
-      Math.max(nearestCard.rect.width, 1);
-
-    const verticalDistance =
-      Math.abs(nearestCard.dy) /
-      Math.max(nearestCard.rect.height, 1);
-
-    const horizontalIsCloser =
-      horizontalDistance > verticalDistance;
-
-    const insertAfter = horizontalIsCloser
-      ? nearestCard.dx > 0
-      : nearestCard.dy > 0;
-
-    const index = Number(
-      nearestCard.card.getAttribute(
-        "data-cura-widget-index"
-      )
-    );
-
-    return index + (insertAfter ? 1 : 0);
-  }
-
-  /* =====================================================
-     END DRAG
-  ===================================================== */
-
-  function finishDrag(event, cancelled = false) {
-    const drag = dragRef.current;
-
-    if (
-      !drag ||
-      drag.pointerId !== event.pointerId
-    ) {
-      return;
-    }
-
-    dragRef.current = null;
-
-    if (!drag.moved) return;
-
-    // Prevent a drag release from triggering click-to-add.
-
-    if (drag.source === "library") {
-      suppressLibraryClickRef.current = true;
-
-      window.setTimeout(() => {
-        suppressLibraryClickRef.current = false;
-      }, 400);
-    }
-
-    const targetIndex = cancelled
-      ? null
-      : findDropLocation(event);
-
-    // Invalid drop: restore the previous layout.
-
-    if (targetIndex === null) {
-      animateGridUpdate(() => {
-        setDragPreview(null);
-
-        dropIndexRef.current = null;
-        setDropIndex(null);
-
-        if (drag.source === "library") {
-          setAddPanelOpen(true);
-        }
-      });
-
-      return;
-    }
-
-    // Add new library widget.
-
-    if (drag.source === "library") {
-      const newWidget = createWidgetInstance(
-        drag.item
-      );
-
-      animateGridUpdate(() => {
-        setWidgets((current) => {
-          const next = [...current];
-
-          const index = Math.max(
-            0,
-            Math.min(targetIndex, next.length)
-          );
-
-          next.splice(index, 0, newWidget);
-
-          return next;
-        });
-
-        setAddPanelOpen(false);
-        setDragPreview(null);
-
-        dropIndexRef.current = null;
-        setDropIndex(null);
-      });
-
-      return;
-    }
-
-    // Reposition existing dashboard widget.
-
-    animateGridUpdate(() => {
-      setWidgets((current) => {
-        const movingWidget = current.find(
-          (widget) => widget.id === drag.widgetId
-        );
-
-        if (!movingWidget) return current;
-
-        const next = current.filter(
-          (widget) => widget.id !== drag.widgetId
-        );
-
-        const index = Math.max(
-          0,
-          Math.min(targetIndex, next.length)
-        );
-
-        next.splice(index, 0, movingWidget);
-
-        return next;
-      });
-
-      setDragPreview(null);
-
-      dropIndexRef.current = null;
-      setDropIndex(null);
-    });
-  }
-
-  /* =====================================================
-     POINTER EVENT HANDLERS
-  ===================================================== */
-
-  useEffect(() => {
-    function handlePointerMove(event) {
-      const drag = dragRef.current;
-
-      if (
-        !drag ||
-        drag.pointerId !== event.pointerId
-      ) {
-        return;
-      }
-
-      const dx = event.clientX - drag.startX;
-      const dy = event.clientY - drag.startY;
-
-      const distance = Math.sqrt(dx * dx + dy * dy);
-
-      if (!drag.moved && distance < DRAG_THRESHOLD) {
-        return;
-      }
-
-      if (event.cancelable) {
-        event.preventDefault();
-      }
-
-      if (!drag.moved) {
-        activateDrag(drag, event);
-        return;
-      }
-
-      const previewX = Math.max(
-        8,
-        Math.min(
-          event.clientX + 18,
-          window.innerWidth - 210
-        )
-      );
-
-      const previewY = Math.max(
-        8,
-        Math.min(
-          event.clientY + 18,
-          window.innerHeight - 80
-        )
-      );
-
-      setDragPreview((current) =>
-        current
-          ? {
-              ...current,
-              x: previewX,
-              y: previewY,
-            }
-          : current
-      );
-
-      updateDropPosition(
-        findDropLocation(event)
-      );
-    }
-
-    function handlePointerUp(event) {
-      finishDrag(event, false);
-    }
-
-    function handlePointerCancel(event) {
-      finishDrag(event, true);
-    }
-
-    window.addEventListener(
-      "pointermove",
-      handlePointerMove,
-      { passive: false }
-    );
-
-    window.addEventListener(
-      "pointerup",
-      handlePointerUp
-    );
-
-    window.addEventListener(
-      "pointercancel",
-      handlePointerCancel
-    );
-
-    return () => {
-      window.removeEventListener(
-        "pointermove",
-        handlePointerMove
-      );
-
-      window.removeEventListener(
-        "pointerup",
-        handlePointerUp
-      );
-
-      window.removeEventListener(
-        "pointercancel",
-        handlePointerCancel
-      );
-    };
-  }, [animateGridUpdate, updateDropPosition]);
-
-  /* =====================================================
-     RESET CURRENT DASHBOARD LAYOUT
-  ===================================================== */
-
-  function resetLayout() {
-    const confirmed = window.confirm(
-      "Reset this dashboard to its default widget layout?"
-    );
-
-    if (!confirmed) return;
-
-    const resetWidgets = defaultWidgets.map(
-      (widget) => ({ ...widget })
-    );
-
-    animateGridUpdate(() => {
-      setWidgets(resetWidgets);
-
-      setDragPreview(null);
-
-      dropIndexRef.current = null;
-      setDropIndex(null);
-
-      setAddPanelOpen(false);
-      setEditingWidget(null);
-    });
-  }
-
-  /* =====================================================
-     SAVE STATUS
-  ===================================================== */
-
-  const saveDetails = useMemo(() => {
-    if (saveStatus === "saving") {
-      return {
-        label: "Saving changes...",
-        className: "is-saving",
-      };
-    }
-
-    if (saveStatus === "error") {
-      return {
-        label: "Save failed",
-        className: "is-error",
-      };
-    }
-
-    return {
-      label: "Saved to account",
-      className: "is-saved",
-    };
-  }, [saveStatus]);
-
-  /* =====================================================
-     API STATUS
-  ===================================================== */
-
-  const statusDetails = useMemo(() => {
-    if (apiStatus === "online") {
-      return {
-        label: "API Connected",
-        className: "is-online",
-      };
-    }
-
-    if (apiStatus === "auth") {
-      return {
-        label: "Session Expired",
-        className: "is-error",
-      };
-    }
-
-    if (apiStatus === "offline") {
-      return {
-        label: "API Unavailable",
-        className: "is-error",
-      };
-    }
-
-    return {
-      label: "Connecting",
-      className: "is-loading",
-    };
-  }, [apiStatus]);
-
-  const updatedLabel = lastUpdated
-    ? lastUpdated.toLocaleTimeString("en-IN", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      })
-    : "Waiting for first sync";
-
-  /* =====================================================
-     RENDER
-  ===================================================== */
+  const subtitle =
+    widget.deviceLabel ||
+    widget.description ||
+    "CURA Cloud widget";
 
   return (
-    <section className="cura-dashboard-builder">
+    <article
+      className={[
+        "cura-dashboard-widget",
+        `is-${widget.size || "small"}`,
+        isDragging ? "is-being-dragged" : "",
+        isDropBefore ? "is-drop-before" : "",
+        isDropAfter ? "is-drop-after" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      data-cura-widget-index={index}
+    >
+      <header className="cura-widget-header">
+        <div className="cura-widget-heading">
+          <span className="cura-widget-heading-icon">
+            <WidgetGlyph type={widget.type} />
+          </span>
 
-      {/* HEADER */}
-
-      <header className="cura-builder-header">
-        <div className="cura-builder-heading-copy">
-          <div className="cura-builder-eyebrow">
-            <span />
-            WORKSPACE / CUSTOM DASHBOARD
+          <div>
+            <h3>{widget.title}</h3>
+            <p>{subtitle}</p>
           </div>
-
-          <h1>Operations Workspace</h1>
-
-          <p>
-            Arrange your connected devices and sensor data
-            in one place.
-          </p>
         </div>
 
-        <div className="cura-builder-header-actions">
-          <div
-            className={`cura-api-indicator ${statusDetails.className}`}
-          >
-            <i />
-            <span>{statusDetails.label}</span>
-          </div>
+        <div className="cura-widget-actions">
+
+          {/* WIDGET SETTINGS */}
 
           <button
             type="button"
-            className="cura-add-widget-button"
-            onClick={() =>
-              setAddPanelOpen((current) => !current)
-            }
+            className="cura-widget-settings"
+            onClick={() => onSettings?.(widget)}
+            aria-label={`Settings for ${widget.title}`}
+            title="Widget settings"
           >
-            <span>+</span>
-            Add Widget
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="3" />
+
+              <path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3H3.7a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z" />
+            </svg>
+          </button>
+
+          {/* DRAG HANDLE */}
+
+          <button
+            type="button"
+            className="cura-widget-drag-handle"
+            onPointerDown={(event) =>
+              onStartDrag(event, widget)
+            }
+            aria-label={`Drag ${widget.title}`}
+            title="Drag to rearrange"
+          >
+            <span>⠿</span>
+          </button>
+
+          {/* REMOVE WIDGET */}
+
+          <button
+            type="button"
+            className="cura-widget-remove"
+            onClick={() => onRemove(widget.id)}
+            aria-label={`Remove ${widget.title}`}
+            title="Remove widget"
+          >
+            ×
           </button>
         </div>
       </header>
 
-      {/* TOOLBAR */}
-
-      <div className="cura-builder-toolbar">
-        <div className="cura-builder-toolbar-left">
-          <span className="cura-builder-widget-count">
-            {widgets.length} widgets
-          </span>
-
-          <span className="cura-builder-sync">
-            Last sync: {updatedLabel}
-          </span>
-        </div>
-
-        <div className="cura-builder-toolbar-right">
-          <span
-            className={`cura-builder-save-status ${saveDetails.className}`}
-          >
-            <i />
-            {saveDetails.label}
-          </span>
-
-          <button
-            type="button"
-            className="cura-reset-layout"
-            onClick={resetLayout}
-          >
-            Reset layout
-          </button>
-        </div>
-      </div>
-
-      {/* DASHBOARD GRID */}
-
-      <div
-        ref={gridRef}
-        className={`cura-dashboard-widget-grid ${
-          dragPreview ? "is-dragging" : ""
-        }`}
-        data-cura-widget-grid
-      >
-        {visibleWidgets.map((widget, index) => (
-          <Fragment key={widget.id}>
-
-            {/* DROP PLACEHOLDER */}
-
-            {dropIndex === index && dragPreview && (
-              <WidgetDropSlot
-                item={dragPreview}
-                index={index}
-              />
-            )}
-
-            {/* WIDGET CARD */}
-
-            <div
-              className={`cura-widget-grid-item is-${
-                widget.size || "small"
-              }`}
-              data-cura-layout-item={widget.id}
-            >
-              <DashboardWidget
-                widget={widget}
-                readings={readings}
-                index={index}
-                isDropBefore={false}
-                isDropAfter={false}
-                onStartDrag={startWidgetDrag}
-                onRemove={removeWidget}
-                onSettings={handleWidgetSettings}
-              />
-            </div>
-          </Fragment>
-        ))}
-
-        {/* END PLACEHOLDER */}
-
-        {dropIndex === visibleWidgets.length &&
-          dragPreview && (
-            <WidgetDropSlot
-              item={dragPreview}
-              index={visibleWidgets.length}
-            />
-          )}
-
-        {/* EMPTY DASHBOARD */}
-
-        {visibleWidgets.length === 0 &&
-          !dragPreview && (
-            <div className="cura-dashboard-empty">
-              <div className="cura-dashboard-empty-icon">
-                +
-              </div>
-
-              <h2>Your dashboard is empty</h2>
-
-              <p>
-                Add widgets from the library or drag them
-                directly into this workspace.
-              </p>
-
-              <button
-                type="button"
-                onClick={() => setAddPanelOpen(true)}
-              >
-                Browse widgets
-              </button>
-            </div>
-          )}
-      </div>
-
-      {/* WIDGET LIBRARY */}
-
-      <AddWidgetPanel
-        open={addPanelOpen}
-        readings={readings}
-        onClose={() => setAddPanelOpen(false)}
-        onAddWidget={handleLibraryClick}
-        onStartDrag={startLibraryDrag}
-      />
-
-      {/* WIDGET SETTINGS MODAL */}
-
-      {editingWidget && (
-        <WidgetSettingsModal
-          widget={editingWidget}
+      <div className="cura-widget-content">
+        <WidgetContent
+          widget={widget}
           readings={readings}
-          onClose={() => setEditingWidget(null)}
-          onSave={handleSaveWidgetSettings}
         />
-      )}
-
-      {/* FLOATING DRAG GHOST */}
-
-      <FloatingDragPreview
-        dragPreview={dragPreview}
-      />
-    </section>
+      </div>
+    </article>
   );
 }
+
+/* =========================================================
+   EXPORTS
+========================================================= */
+
 export { DashboardWidget };
+
 export default DashboardWidget;
