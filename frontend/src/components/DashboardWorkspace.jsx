@@ -1,11 +1,29 @@
 
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import AddWidgetPanel from "./AddWidgetPanel";
 import { DashboardWidget } from "./DashboardWidget";
 import WidgetSettingsModal from "./WidgetSettingsModal";
+
+/* =========================================================
+   CONFIGURATION
+========================================================= */
+
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:5000"
+).replace(/\/+$/, "");
+
+const DRAG_THRESHOLD = 10;
 
 /* =========================================================
    DEFAULT DASHBOARD
@@ -56,7 +74,9 @@ export const defaultWidgets = [
   },
 ];
 
-const DRAG_THRESHOLD = 10;
+/* =========================================================
+   NORMALIZE WIDGETS
+========================================================= */
 
 function normalizeWidgets(value) {
   if (!Array.isArray(value)) return [];
@@ -72,8 +92,6 @@ function normalizeWidgets(value) {
       widget.type.length > 0
   );
 
-  // Preserve the same reference when the layout is already valid.
-  // This prevents a parent/child state synchronization loop.
   return normalized.length === value.length
     ? value
     : normalized;
@@ -181,6 +199,20 @@ export default function DashboardWorkspace({
 
   const [apiStatus, setApiStatus] = useState("connecting");
   const [lastUpdated, setLastUpdated] = useState(null);
+
+  // -------------------------------------------------------
+  // SENSOR SOURCE
+  // -------------------------------------------------------
+
+  const [userRole, setUserRole] = useState(null);
+
+  const [sensorSource, setSensorSource] = useState("demo");
+
+  const [hasRealSensor, setHasRealSensor] = useState(false);
+
+  // -------------------------------------------------------
+  // DASHBOARD UI STATE
+  // -------------------------------------------------------
 
   const [addPanelOpen, setAddPanelOpen] = useState(false);
 
@@ -315,21 +347,16 @@ export default function DashboardWorkspace({
   );
 
   /* =====================================================
-     FETCH SENSOR READINGS
+     FETCH AUTHENTICATED USER ROLE
   ===================================================== */
 
   useEffect(() => {
     let active = true;
 
-    const API_URL = (
-      process.env.NEXT_PUBLIC_API_URL ||
-      "http://localhost:5000"
-    ).replace(/\/+$/, "");
-
-    async function fetchReadings() {
+    async function fetchUserRole() {
       try {
         const response = await fetch(
-          `${API_URL}/api/readings`,
+          `${API_URL}/api/auth/me`,
           {
             method: "GET",
             credentials: "include",
@@ -346,7 +373,7 @@ export default function DashboardWorkspace({
 
         if (!response.ok) {
           throw new Error(
-            `Telemetry request failed (${response.status})`
+            "Unable to verify account permissions."
           );
         }
 
@@ -354,8 +381,176 @@ export default function DashboardWorkspace({
 
         if (!active) return;
 
+        const role =
+          result.user?.role === "admin"
+            ? "admin"
+            : "user";
+
+        setUserRole(role);
+
+        // Admin starts with Demo Sensor.
+        if (role === "admin") {
+          setSensorSource("demo");
+        }
+      } catch (error) {
+        if (!active) return;
+
+        console.error(
+          "[CURA] Role verification failed:",
+          error.message
+        );
+
+        setApiStatus("offline");
+      }
+    }
+
+    fetchUserRole();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  /* =====================================================
+     FETCH SENSOR READINGS
+     ADMIN: DEMO / REAL SOURCE
+     USER: REAL SENSOR READINGS
+  ===================================================== */
+
+  useEffect(() => {
+    if (!userRole) return;
+
+    let active = true;
+
+    async function fetchReadings() {
+      try {
+        // -----------------------------------------------
+        // FETCH PHYSICAL SENSOR READINGS
+        // -----------------------------------------------
+
+        const realResponse = await fetch(
+          `${API_URL}/api/readings`,
+          {
+            method: "GET",
+            credentials: "include",
+            cache: "no-store",
+          }
+        );
+
+        if (!active) return;
+
+        if (realResponse.status === 401) {
+          setApiStatus("auth");
+          return;
+        }
+
+        if (!realResponse.ok) {
+          throw new Error(
+            `Telemetry request failed (${realResponse.status})`
+          );
+        }
+
+        const realResult = await realResponse.json();
+
+        const realReadings = Array.isArray(realResult.data)
+          ? realResult.data
+          : [];
+
+        // -----------------------------------------------
+        // NORMAL USER
+        // Existing dashboard behaviour remains unchanged.
+        // -----------------------------------------------
+
+        if (userRole !== "admin") {
+          setReadings(realReadings);
+
+          setApiStatus("online");
+          setLastUpdated(new Date());
+
+          return;
+        }
+
+        // -----------------------------------------------
+        // ADMIN: DETECT PHYSICAL HARDWARE
+        // -----------------------------------------------
+
+        const realSensorConnected = realReadings.some(
+          (reading) =>
+            reading.is_connected === true &&
+            reading.source !== "demo"
+        );
+
+        setHasRealSensor(realSensorConnected);
+
+        // -----------------------------------------------
+        // AUTOMATIC FALLBACK
+        // -----------------------------------------------
+
+        const effectiveSource =
+          sensorSource === "real" && realSensorConnected
+            ? "real"
+            : "demo";
+
+        if (
+          sensorSource === "real" &&
+          !realSensorConnected
+        ) {
+          setSensorSource("demo");
+        }
+
+        // -----------------------------------------------
+        // REAL SENSOR SOURCE
+        // -----------------------------------------------
+
+        if (effectiveSource === "real") {
+          setReadings(realReadings);
+
+          setApiStatus("online");
+          setLastUpdated(new Date());
+
+          return;
+        }
+
+        // -----------------------------------------------
+        // DEMO SENSOR SOURCE
+        // -----------------------------------------------
+
+        const demoResponse = await fetch(
+          `${API_URL}/api/admin/demo/readings`,
+          {
+            method: "GET",
+            credentials: "include",
+            cache: "no-store",
+          }
+        );
+
+        if (!active) return;
+
+        if (demoResponse.status === 401) {
+          setApiStatus("auth");
+          return;
+        }
+
+        if (demoResponse.status === 403) {
+          throw new Error(
+            "Admin permissions required for Demo Sensor."
+          );
+        }
+
+        if (!demoResponse.ok) {
+          throw new Error(
+            `Demo sensor request failed (${demoResponse.status})`
+          );
+        }
+
+        const demoResult = await demoResponse.json();
+
+        if (!active) return;
+
         setReadings(
-          Array.isArray(result.data) ? result.data : []
+          Array.isArray(demoResult.data)
+            ? demoResult.data
+            : []
         );
 
         setApiStatus("online");
@@ -383,7 +578,7 @@ export default function DashboardWorkspace({
       active = false;
       window.clearInterval(interval);
     };
-  }, []);
+  }, [userRole, sensorSource]);
 
   /* =====================================================
      HIDE SOURCE WIDGET DURING INTERNAL DRAG
@@ -752,8 +947,6 @@ export default function DashboardWorkspace({
 
     if (!drag.moved) return;
 
-    // Prevent a drag release from triggering click-to-add.
-
     if (drag.source === "library") {
       suppressLibraryClickRef.current = true;
 
@@ -765,8 +958,6 @@ export default function DashboardWorkspace({
     const targetIndex = cancelled
       ? null
       : findDropLocation(event);
-
-    // Invalid drop: restore the previous layout.
 
     if (targetIndex === null) {
       animateGridUpdate(() => {
@@ -782,8 +973,6 @@ export default function DashboardWorkspace({
 
       return;
     }
-
-    // Add new library widget.
 
     if (drag.source === "library") {
       const newWidget = createWidgetInstance(
@@ -812,8 +1001,6 @@ export default function DashboardWorkspace({
 
       return;
     }
-
-    // Reposition an existing dashboard widget.
 
     animateGridUpdate(() => {
       setWidgets((current) => {
@@ -978,7 +1165,7 @@ export default function DashboardWorkspace({
   }
 
   /* =====================================================
-     SAVE STATUS FROM DASHBOARD MANAGER
+     SAVE STATUS
   ===================================================== */
 
   const saveDetails = useMemo(() => {
@@ -1067,12 +1254,44 @@ export default function DashboardWorkspace({
         </div>
 
         <div className="cura-builder-header-actions">
+
+          {/* ADMIN SENSOR SOURCE SELECTOR */}
+
+          {userRole === "admin" && (
+            <label className="cura-sensor-source-control">
+              <span>Sensor Source</span>
+
+              <select
+                className="cura-sensor-source-select"
+                value={sensorSource}
+                onChange={(event) =>
+                  setSensorSource(event.target.value)
+                }
+                aria-label="Select sensor source"
+              >
+                <option value="demo">
+                  Demo Sensor
+                </option>
+
+                {hasRealSensor && (
+                  <option value="real">
+                    Real Sensor
+                  </option>
+                )}
+              </select>
+            </label>
+          )}
+
+          {/* API STATUS */}
+
           <div
             className={`cura-api-indicator ${statusDetails.className}`}
           >
             <i />
             <span>{statusDetails.label}</span>
           </div>
+
+          {/* ADD WIDGET */}
 
           <button
             type="button"

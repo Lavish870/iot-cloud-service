@@ -1,14 +1,19 @@
 
 const http = require("http");
 
-// Load environment configuration before importing application modules.
+// Load environment configuration first.
 const config = require("./config/env");
 
-const { mongoose, connectDatabase } = require("./config/database");
+const {
+  mongoose,
+  connectDatabase,
+} = require("./config/database");
 
 const createApp = require("./app");
+
 const createTelemetryService = require("./services/telemetryService");
 const createMqttService = require("./services/mqttService");
+const createDemoSensorService = require("./services/demoSensorService");
 
 const {
   evaluateAutomationRules,
@@ -34,13 +39,21 @@ function publishDeviceCommand(deviceId, command) {
 }
 
 // --------------------------------------------------
-// TELEMETRY SERVICE
+// REAL SENSOR TELEMETRY SERVICE
 // --------------------------------------------------
 
 const telemetryService = createTelemetryService({
   offlineAfterMs: DEVICE_OFFLINE_AFTER_MS,
   evaluateAutomationRules,
   publishDeviceCommand,
+});
+
+// --------------------------------------------------
+// DEMO SENSOR SERVICE
+// --------------------------------------------------
+
+const demoSensorService = createDemoSensorService({
+  evaluateAutomationRules,
 });
 
 // --------------------------------------------------
@@ -60,9 +73,13 @@ mqttService = createMqttService({
 
 const app = createApp({
   frontendOrigins: config.FRONTEND_ORIGINS,
+
   telemetryService,
   mqttService,
+  demoSensorService,
+
   mongoose,
+
   offlineAfterMs: DEVICE_OFFLINE_AFTER_MS,
 });
 
@@ -95,14 +112,16 @@ async function startServer() {
     console.log("-----------------------------------");
     console.log("[CURA] API server started");
     console.log(`[CURA] Port: ${config.PORT}`);
-    console.log(
-      `[CURA] Environment: ${config.NODE_ENV}`
-    );
+    console.log(`[CURA] Environment: ${config.NODE_ENV}`);
+
     console.log(
       `[CURA] Sensor offline threshold: ${
         DEVICE_OFFLINE_AFTER_MS / 1000
       } seconds`
     );
+
+    console.log("[CURA] Demo Sensor service initialized.");
+
     console.log("-----------------------------------");
   } catch (error) {
     console.error(
@@ -111,6 +130,7 @@ async function startServer() {
     );
 
     try {
+      demoSensorService.stop();
       await mqttService.stop();
       await mongoose.disconnect();
     } catch (shutdownError) {
@@ -131,9 +151,7 @@ async function startServer() {
 let shuttingDown = false;
 
 async function shutdown(signal) {
-  if (shuttingDown) {
-    return;
-  }
+  if (shuttingDown) return;
 
   shuttingDown = true;
 
@@ -142,23 +160,22 @@ async function shutdown(signal) {
   );
 
   try {
-    // Stop accepting new HTTP connections.
     if (server.listening) {
       await new Promise((resolve, reject) => {
         server.close((error) => {
-          if (error) {
-            return reject(error);
-          }
-
+          if (error) return reject(error);
           resolve();
         });
       });
     }
 
+    // Stop all demo simulation timers.
+    demoSensorService.stop();
+
     // Close MQTT connection.
     await mqttService.stop();
 
-    // Disconnect MongoDB.
+    // Disconnect database.
     await mongoose.disconnect();
 
     console.log("[CURA] Shutdown complete.");

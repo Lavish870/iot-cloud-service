@@ -8,14 +8,17 @@ const dashboardRoutes = require("./routes/dashboardRoutes");
 const createDeviceControlRoutes = require("./routes/deviceControlRoutes");
 const createReadingRoutes = require("./routes/readingRoutes");
 const createHealthRoutes = require("./routes/healthRoutes");
+const createAdminRoutes = require("./routes/adminRoutes");
 
 const { requireAuth } = require("./middleware/authMiddleware");
+const requireAdmin = require("./middleware/adminMiddleware");
 const errorHandler = require("./middleware/errorHandler");
 
 function createApp({
   frontendOrigins = [],
   telemetryService,
   mqttService,
+  demoSensorService,
   mongoose,
   offlineAfterMs = 30000,
 }) {
@@ -87,7 +90,21 @@ function createApp({
   );
 
   // ------------------------------------------------
-  // HEALTH CHECK ROUTE
+  // ADMIN ROUTES
+  // Both authentication and admin role are required.
+  // ------------------------------------------------
+
+  app.use(
+    "/api/admin",
+    requireAuth,
+    requireAdmin,
+    createAdminRoutes({
+      demoSensorService,
+    })
+  );
+
+  // ------------------------------------------------
+  // HEALTH CHECK
   // ------------------------------------------------
 
   app.use(
@@ -102,7 +119,6 @@ function createApp({
 
   // ------------------------------------------------
   // CENTRAL ERROR HANDLER
-  // Must remain after all routes.
   // ------------------------------------------------
 
   app.use(errorHandler);
