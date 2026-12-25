@@ -174,37 +174,61 @@ const staticWidgets = [
     size: "small",
     symbol: "⚠",
   },
+
+  /* BUTTONS */
+
   {
     id: "template-device-controller",
     type: "device-controller",
-    title: "Device Controller",
-    description: "Switch an output and configure its auto-off timer",
-    category: "Controls",
+    title: "Relay Button",
+    description: "Turn Relay 1 ON or OFF",
+    category: "Buttons",
     size: "small",
     symbol: "⏻",
     outputId: "relay_1",
-    autoOffSeconds: 0,
   },
+
+  /* SLIDERS */
+
   {
-    id: "template-universal-slider",
-    type: "universal-slider",
-    title: "Control Slider",
-    description: "Adjust PWM, sensor interval or output timer",
-    category: "Controls",
+    id: "template-pwm-slider",
+    type: "pwm-slider",
+    title: "PWM Intensity",
+    description: "Adjust PWM Output 1 from 0% to 100%",
+    category: "Sliders",
     size: "small",
     symbol: "≋",
-    controlType: "pwm",
-    outputId: "pwm_1",
-    minValue: 0,
-    maxValue: 100,
-    step: 1,
+    deviceId: "",
   },
+  {
+    id: "template-sampling-slider",
+    type: "sampling-interval-slider",
+    title: "Sampling Interval",
+    description: "Control how frequently sensor data is published",
+    category: "Sliders",
+    size: "small",
+    symbol: "◷",
+    deviceId: "",
+  },
+  {
+    id: "template-auto-off-slider",
+    type: "auto-off-slider",
+    title: "Auto-off Timer",
+    description: "Set an automatic shut-off duration for Relay 1",
+    category: "Sliders",
+    size: "small",
+    symbol: "◴",
+    deviceId: "",
+  },
+
+  /* AUTOMATION */
+
   {
     id: "template-automation-rules",
     type: "automation-rules",
     title: "Automation Rules",
     description: "Automate outputs from sensor thresholds",
-    category: "Controls",
+    category: "Automation",
     size: "medium",
     symbol: "⚙",
   },
@@ -432,7 +456,11 @@ function WidgetThumbnail({ item }) {
     );
   }
 
-  if (item.type === "universal-slider") {
+  if (
+    item.type === "pwm-slider" ||
+    item.type === "sampling-interval-slider" ||
+    item.type === "auto-off-slider"
+  ) {
     return (
       <div className="cura-library-thumbnail cura-thumbnail-control-slider">
         <i />
@@ -470,7 +498,9 @@ const categories = [
   "All",
   "Sensors",
   "Devices",
-  "Controls",
+  "Buttons",
+  "Sliders",
+  "Automation",
   "Analytics",
 ];
 
@@ -536,6 +566,7 @@ export default function AddWidgetPanel({
         aria-label="Add widgets"
       >
         {/* HEADER */}
+
         <div className="cura-add-panel-header">
           <div className="cura-add-panel-title">
             <span className="cura-add-panel-icon">
@@ -563,6 +594,7 @@ export default function AddWidgetPanel({
         </div>
 
         {/* SEARCH */}
+
         <label className="cura-widget-search">
           <span>⌕</span>
 
@@ -590,6 +622,7 @@ export default function AddWidgetPanel({
         </label>
 
         {/* CATEGORIES */}
+
         <div
           className="cura-widget-categories"
           role="tablist"
@@ -619,6 +652,7 @@ export default function AddWidgetPanel({
         </div>
 
         {/* LIBRARY META */}
+
         <div className="cura-widget-library-meta">
           <span>
             {activeCategory === "All"
@@ -630,6 +664,7 @@ export default function AddWidgetPanel({
         </div>
 
         {/* WIDGET GRID */}
+
         <div className="cura-widget-library-scroll">
           {filteredItems.length > 0 ? (
             <div className="cura-widget-library-grid">
@@ -691,6 +726,7 @@ export default function AddWidgetPanel({
         </div>
 
         {/* FOOTER */}
+
         <div className="cura-add-panel-footer">
           <span>
             <i />

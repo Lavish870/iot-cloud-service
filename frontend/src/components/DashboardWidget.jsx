@@ -2,6 +2,9 @@
 
 import {
   DeviceControllerWidget,
+  PwmIntensitySliderWidget,
+  SamplingIntervalSliderWidget,
+  AutoOffTimerSliderWidget,
   UniversalSliderWidget,
   AutomationRulesWidget,
 } from "./DeviceControlWidgets";
@@ -227,6 +230,9 @@ function WidgetGlyph({ type }) {
     alerts: "⚠",
     "device-controller": "⏻",
     "universal-slider": "≋",
+    "pwm-slider": "≋",
+    "sampling-interval-slider": "◷",
+    "auto-off-slider": "◴",
     "automation-rules": "⚙",
   };
 
@@ -1147,6 +1153,31 @@ function WidgetContent({ widget, readings }) {
         />
       );
 
+    case "pwm-slider":
+      return (
+        <PwmIntensitySliderWidget
+          widget={widget}
+          readings={readings}
+        />
+      );
+
+    case "sampling-interval-slider":
+      return (
+        <SamplingIntervalSliderWidget
+          widget={widget}
+          readings={readings}
+        />
+      );
+
+    case "auto-off-slider":
+      return (
+        <AutoOffTimerSliderWidget
+          widget={widget}
+          readings={readings}
+        />
+      );
+
+    // Keep previously saved universal-slider widgets working.
     case "universal-slider":
       return (
         <UniversalSliderWidget

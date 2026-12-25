@@ -17799,3 +17799,1563 @@ p {
     max-width: 180px;
   }
 }
+/* =========================================================
+   CURA INTERACTIVE CONTROL WIDGETS
+========================================================= */
+
+.cura-control-eyebrow {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--subtle, #85858e);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cura-control-type-label {
+  flex-shrink: 0;
+}
+
+/* ---------------------------------------------------------
+   DEVICE BUTTON PANEL
+--------------------------------------------------------- */
+
+.cura-control-power-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 15px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.09));
+  border-radius: 15px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.045),
+    rgba(255, 255, 255, 0.015)
+  );
+  transition:
+    border-color 180ms ease,
+    background 180ms ease;
+}
+
+.cura-control-power-panel.is-active {
+  border-color: rgba(34, 197, 94, 0.25);
+  background: linear-gradient(
+    135deg,
+    rgba(34, 197, 94, 0.09),
+    rgba(34, 197, 94, 0.025)
+  );
+}
+
+.cura-control-power-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.cura-control-power-copy strong {
+  color: var(--text, #fafafa);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.cura-control-power-copy small {
+  margin-top: 5px;
+  color: var(--muted, #a1a1aa);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.cura-control-power-indicator {
+  display: grid;
+  width: 47px;
+  height: 47px;
+  flex: 0 0 47px;
+  place-items: center;
+  border: 1px solid rgba(255, 79, 0, 0.2);
+  border-radius: 14px;
+  background: rgba(255, 79, 0, 0.09);
+  color: var(--orange, #ff4f00);
+  font-size: 24px;
+  transition:
+    background 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.cura-control-power-indicator.is-on {
+  border-color: rgba(34, 197, 94, 0.28);
+  background: rgba(34, 197, 94, 0.1);
+  color: #4ade80;
+  box-shadow: 0 0 22px rgba(34, 197, 94, 0.08);
+}
+
+/* ---------------------------------------------------------
+   ACTUAL ON / OFF BUTTON
+--------------------------------------------------------- */
+
+.cura-control-power-button {
+  min-height: 62px;
+  justify-content: space-between;
+  padding: 0 16px;
+  border-radius: 14px;
+}
+
+.cura-control-power-button.is-off {
+  color: var(--text, #fafafa);
+}
+
+.cura-control-power-button.is-on {
+  color: #4ade80;
+}
+
+.cura-control-power-icon {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  font-size: 20px;
+}
+
+.cura-control-button-arrow {
+  margin-left: auto;
+  opacity: 0.7;
+  font-size: 19px;
+  transition:
+    transform 180ms ease,
+    opacity 180ms ease;
+}
+
+.cura-control-power-button:hover:not(:disabled)
+.cura-control-button-arrow {
+  transform: translateX(3px);
+  opacity: 1;
+}
+
+.cura-control-bottom-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--subtle, #71717a);
+  font-size: 10px;
+}
+
+.cura-control-bottom-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cura-control-bottom-meta i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #71717a;
+}
+
+.cura-control-bottom-meta i.is-active {
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.4);
+}
+
+/* ---------------------------------------------------------
+   SLIDER WIDGET LAYOUT
+--------------------------------------------------------- */
+
+.cura-slider-main {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  padding: 16px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  border-radius: 15px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.035),
+    rgba(255, 255, 255, 0.01)
+  );
+}
+
+.cura-slider-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cura-slider-heading > div:first-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.cura-slider-heading strong {
+  color: var(--text, #fafafa);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.cura-slider-heading small {
+  margin-top: 5px;
+  color: var(--muted, #a1a1aa);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.cura-slider-value {
+  flex-shrink: 0;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 79, 0, 0.22);
+  border-radius: 10px;
+  background: rgba(255, 79, 0, 0.08);
+  color: var(--orange, #ff4f00);
+  font-size: 17px;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------
+   RANGE SLIDER
+--------------------------------------------------------- */
+
+.cura-slider-track-wrap {
+  display: flex;
+  align-items: center;
+  min-height: 22px;
+}
+
+.cura-slider-widget .cura-control-range {
+  width: 100%;
+  height: 7px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  background: linear-gradient(
+    to right,
+    var(--orange, #ff4f00) 0%,
+    var(--orange, #ff4f00) var(--cura-range-progress, 0%),
+    var(--surface-2, #24242a) var(--cura-range-progress, 0%),
+    var(--surface-2, #24242a) 100%
+  );
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.cura-slider-widget .cura-control-range::-webkit-slider-runnable-track {
+  height: 7px;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.cura-slider-widget .cura-control-range::-webkit-slider-thumb {
+  width: 19px;
+  height: 19px;
+  margin-top: -6px;
+  border: 3px solid var(--text, #fafafa);
+  border-radius: 50%;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--orange, #ff4f00);
+  box-shadow:
+    0 0 0 4px rgba(255, 79, 0, 0.13),
+    0 2px 8px rgba(0, 0, 0, 0.25);
+  transition:
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.cura-slider-widget .cura-control-range::-moz-range-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-2, #24242a);
+}
+
+.cura-slider-widget .cura-control-range::-moz-range-progress {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--orange, #ff4f00);
+}
+
+.cura-slider-widget .cura-control-range::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border: 3px solid var(--text, #fafafa);
+  border-radius: 50%;
+  background: var(--orange, #ff4f00);
+  box-shadow: 0 0 0 4px rgba(255, 79, 0, 0.13);
+  transition: box-shadow 160ms ease;
+}
+
+.cura-slider-widget .cura-control-range:hover::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 6px rgba(255, 79, 0, 0.15),
+    0 2px 8px rgba(0, 0, 0, 0.25);
+  transform: scale(1.06);
+}
+
+.cura-slider-widget .cura-control-range:focus-visible {
+  outline: 2px solid rgba(255, 79, 0, 0.5);
+  outline-offset: 7px;
+}
+
+.cura-slider-widget .cura-control-range:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------------------------------------------------------
+   SLIDER STATUS
+--------------------------------------------------------- */
+
+.cura-slider-state-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.07));
+  color: var(--subtle, #85858e);
+  font-size: 9px;
+}
+
+.cura-slider-state-row > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cura-slider-state-row i {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: #71717a;
+}
+
+.cura-slider-state-row i.is-synced {
+  background: #22c55e;
+  box-shadow: 0 0 7px rgba(34, 197, 94, 0.35);
+}
+
+.cura-slider-state-row i.is-unsaved {
+  background: #f59e0b;
+  box-shadow: 0 0 7px rgba(245, 158, 11, 0.3);
+}
+
+.cura-control-apply-button {
+  width: 100%;
+  min-height: 42px;
+  justify-content: space-between;
+  padding: 0 15px;
+}
+
+.cura-control-apply-button span {
+  font-size: 17px;
+  transition: transform 180ms ease;
+}
+
+.cura-control-apply-button:hover:not(:disabled) span {
+  transform: translateX(3px);
+}
+
+/* ---------------------------------------------------------
+   WIDGET SETTINGS PREVIEW
+--------------------------------------------------------- */
+
+.cura-config-control-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 13px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  background: var(--surface-2, #202025);
+}
+
+.cura-config-control-preview > span {
+  color: var(--subtle, #85858e);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.cura-config-control-preview > strong {
+  color: var(--text, #fafafa);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.cura-config-control-preview > p {
+  margin: 0;
+  color: var(--muted, #a1a1aa);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* ---------------------------------------------------------
+   WIDGET LIBRARY CATEGORY LAYOUT
+--------------------------------------------------------- */
+
+.cura-widget-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cura-widget-categories button {
+  flex: 0 0 auto;
+}
+
+/* ---------------------------------------------------------
+   RESPONSIVE
+--------------------------------------------------------- */
+
+@media (max-width: 480px) {
+  .cura-control-power-panel {
+    padding: 12px;
+  }
+
+  .cura-control-power-copy strong {
+    font-size: 13px;
+  }
+
+  .cura-slider-main {
+    padding: 13px;
+    gap: 15px;
+  }
+
+  .cura-slider-heading {
+    flex-wrap: wrap;
+  }
+
+  .cura-slider-value {
+    font-size: 15px;
+  }
+
+  .cura-slider-state-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+/* =========================================================
+   CURA — IMPOSSIBLE LOGIN / SIGNUP
+   Scoped styles. Does not affect dashboard components.
+========================================================= */
+
+@property --cura-impossible-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.cura-impossible-auth {
+  --cia-card: #17171b;
+  --cia-field: #101013;
+  --cia-dock: #0d0d10;
+
+  --cia-line: #353238;
+  --cia-line-soft: rgba(255, 255, 255, 0.09);
+
+  --cia-text: #f5f0ea;
+  --cia-soft: #c4bbb2;
+  --cia-muted: #929097;
+
+  --cia-accent: #ff4f00;
+  --cia-accent-light: #ff7840;
+  --cia-accent-dark: #39190e;
+  --cia-accent-ink: #1d0b04;
+
+  --cia-error: #ff7272;
+  --cia-success: #65c995;
+
+  --cia-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  position: relative;
+  isolation: isolate;
+
+  display: grid;
+  place-items: center;
+
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+
+  padding: 38px 18px;
+
+  overflow: hidden;
+
+  color: var(--cia-text);
+  font-family: "Manrope", "Inter", system-ui, sans-serif;
+
+  background:
+    radial-gradient(
+      circle,
+      rgba(255, 255, 255, 0.065) 1px,
+      transparent 1.2px
+    ) 0 0 / 24px 24px,
+    #09090b;
+
+  -webkit-font-smoothing: antialiased;
+}
+
+.cura-impossible-auth *,
+.cura-impossible-auth *::before,
+.cura-impossible-auth *::after {
+  box-sizing: border-box;
+}
+
+.cura-impossible-auth button,
+.cura-impossible-auth input {
+  font: inherit;
+}
+
+.cura-impossible-auth button {
+  color: inherit;
+}
+
+.cura-impossible-auth button:focus-visible,
+.cura-impossible-auth a:focus-visible {
+  outline: 2px solid var(--cia-accent-light);
+  outline-offset: 4px;
+}
+
+.cura-impossible-auth svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* =========================================================
+   BACKGROUND GLOWS
+========================================================= */
+
+.cura-impossible-glow {
+  position: absolute;
+  z-index: -1;
+
+  width: 440px;
+  height: 440px;
+
+  border-radius: 50%;
+  filter: blur(100px);
+
+  pointer-events: none;
+  opacity: 0.32;
+}
+
+.cura-impossible-glow-one {
+  top: -220px;
+  left: -150px;
+
+  background: rgba(255, 79, 0, 0.2);
+}
+
+.cura-impossible-glow-two {
+  right: -210px;
+  bottom: -240px;
+
+  background: rgba(130, 40, 17, 0.25);
+}
+
+/* =========================================================
+   MAIN CONTENT
+========================================================= */
+
+.cura-impossible-content {
+  position: relative;
+  z-index: 1;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  width: 100%;
+  max-width: 460px;
+  gap: 24px;
+}
+
+/* =========================================================
+   CURA BRAND
+========================================================= */
+
+.cura-impossible-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 10px;
+
+  color: var(--cia-text);
+  user-select: none;
+}
+
+.cura-impossible-brand > svg {
+  width: 43px;
+  height: 43px;
+  flex: none;
+}
+
+.cura-impossible-brand > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cura-impossible-brand strong {
+  font-family: "Manrope", sans-serif;
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -1.4px;
+}
+
+.cura-impossible-brand strong span {
+  color: var(--cia-accent);
+}
+
+.cura-impossible-brand small {
+  color: var(--cia-muted);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+/* =========================================================
+   AUTH CARD
+========================================================= */
+
+.cura-impossible-card {
+  --cura-impossible-angle: 0deg;
+
+  position: relative;
+  isolation: isolate;
+
+  width: 100%;
+  padding: 38px 36px 27px;
+
+  background:
+    linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.025),
+      transparent 38%
+    ),
+    var(--cia-card);
+
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 25px;
+
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.52),
+    0 8px 24px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.045);
+
+  transition:
+    border-color 0.45s ease,
+    box-shadow 0.45s ease;
+}
+
+/* Animated orange light beams around the card */
+
+.cura-impossible-card::before,
+.cura-impossible-card::after {
+  content: "";
+
+  position: absolute;
+  z-index: 0;
+  inset: -1px;
+
+  padding: 1.5px;
+  border-radius: inherit;
+
+  background: conic-gradient(
+    from var(--cura-impossible-angle),
+    transparent 0deg 105deg,
+    rgba(255, 79, 0, 0.36) 140deg,
+    var(--cia-accent-light) 168deg,
+    #fff0e8 180deg,
+    transparent 183deg 285deg,
+    rgba(255, 79, 0, 0.42) 320deg,
+    var(--cia-accent-light) 348deg,
+    #fff0e8 360deg
+  );
+
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+
+  -webkit-mask-composite: xor;
+
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+
+  mask-composite: exclude;
+
+  pointer-events: none;
+
+  animation: cura-impossible-border-spin 6s linear infinite;
+}
+
+.cura-impossible-card::before {
+  inset: -3px;
+  padding: 4px;
+
+  filter: blur(9px);
+  opacity: 0.62;
+}
+
+.cura-impossible-card::after {
+  opacity: 0.75;
+}
+
+.cura-impossible-card.success {
+  border-color: rgba(255, 79, 0, 0.65);
+
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.52),
+    0 0 35px rgba(255, 79, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.cura-impossible-card.success::before,
+.cura-impossible-card.success::after {
+  animation-duration: 1.5s;
+}
+
+.cura-impossible-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes cura-impossible-border-spin {
+  to {
+    --cura-impossible-angle: 360deg;
+  }
+}
+
+/* =========================================================
+   CARD TOPLINE
+========================================================= */
+
+.cura-impossible-topline {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  margin-bottom: 23px;
+
+  color: var(--cia-muted);
+
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+}
+
+.cura-impossible-status-dot {
+  width: 7px;
+  height: 7px;
+
+  border-radius: 50%;
+
+  background: var(--cia-accent);
+  box-shadow: 0 0 10px rgba(255, 79, 0, 0.65);
+
+  animation: cura-impossible-status-pulse 2s ease-in-out infinite;
+}
+
+@keyframes cura-impossible-status-pulse {
+  50% {
+    opacity: 0.45;
+    box-shadow: 0 0 3px rgba(255, 79, 0, 0.3);
+  }
+}
+
+/* =========================================================
+   HEADING
+========================================================= */
+
+.cura-impossible-card header {
+  margin-bottom: 30px;
+}
+
+.cura-impossible-eyebrow {
+  margin: 0 0 9px;
+
+  color: var(--cia-accent-light);
+
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.7px;
+}
+
+.cura-impossible-card h1 {
+  margin: 0;
+
+  color: var(--cia-text);
+
+  font-family: "Manrope", sans-serif;
+  font-size: clamp(25px, 5vw, 30px);
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -1.2px;
+}
+
+.cura-impossible-sub {
+  margin: 11px 0 0;
+
+  color: var(--cia-muted);
+
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.7;
+}
+
+/* =========================================================
+   FORM FIELDS
+========================================================= */
+
+.cura-impossible-card form {
+  display: block;
+  width: 100%;
+}
+
+.cura-impossible-field {
+  margin-bottom: 23px;
+}
+
+.cura-impossible-field > label,
+.cura-impossible-label-row label {
+  display: block;
+
+  margin-bottom: 10px;
+
+  color: var(--cia-soft);
+
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.15px;
+}
+
+.cura-impossible-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.cura-impossible-label-row label {
+  margin-bottom: 10px;
+}
+
+/* =========================================================
+   INPUT CONTROL
+========================================================= */
+
+.cura-impossible-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  width: 100%;
+  height: 54px;
+
+  padding: 0 14px;
+
+  color: var(--cia-muted);
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.018),
+      transparent 60%
+    ),
+    var(--cia-field);
+
+  border: 1px solid var(--cia-line);
+  border-radius: 13px;
+
+  box-shadow:
+    inset 0 2px 7px rgba(0, 0, 0, 0.22);
+
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease;
+}
+
+.cura-impossible-control > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+
+  color: #8b8581;
+}
+
+.cura-impossible-control:focus-within {
+  border-color: rgba(255, 79, 0, 0.75);
+
+  box-shadow:
+    0 0 0 4px rgba(255, 79, 0, 0.1),
+    inset 0 2px 7px rgba(0, 0, 0, 0.2);
+}
+
+.cura-impossible-control input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+
+  padding: 0;
+
+  color: var(--cia-text);
+
+  background: transparent;
+  border: 0;
+  outline: 0;
+
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+
+  caret-color: var(--cia-accent);
+}
+
+.cura-impossible-control input::placeholder {
+  color: #68646a;
+  opacity: 1;
+}
+
+.cura-impossible-control input:-webkit-autofill,
+.cura-impossible-control input:-webkit-autofill:hover,
+.cura-impossible-control input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--cia-text);
+  transition: background-color 9999s ease-out;
+  box-shadow: 0 0 0 100px var(--cia-field) inset;
+}
+
+/* =========================================================
+   VALIDATION STATES
+========================================================= */
+
+.cura-impossible-field.valid .cura-impossible-control {
+  border-color: rgba(101, 201, 149, 0.45);
+}
+
+.cura-impossible-field.error .cura-impossible-control {
+  border-color: var(--cia-error);
+
+  box-shadow:
+    0 0 0 4px rgba(255, 114, 114, 0.11);
+
+  animation: cura-impossible-nudge 0.4s ease;
+}
+
+.cura-impossible-field .ok {
+  display: grid;
+  place-items: center;
+
+  flex: none;
+
+  width: 0;
+  height: 20px;
+
+  overflow: hidden;
+
+  color: #17100c;
+  background: var(--cia-success);
+
+  border-radius: 50%;
+
+  scale: 0;
+
+  transition:
+    scale 0.4s var(--cia-spring),
+    width 0.3s ease;
+}
+
+.cura-impossible-field .ok svg {
+  width: 13px;
+  height: 13px;
+
+  stroke-width: 3;
+}
+
+.cura-impossible-field.valid .ok {
+  width: 20px;
+  scale: 1;
+}
+
+.cura-impossible-error {
+  display: block;
+
+  margin-top: 8px;
+
+  color: var(--cia-error);
+
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cura-impossible-hint {
+  display: block;
+
+  margin-top: 8px;
+
+  color: var(--cia-muted);
+
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+@keyframes cura-impossible-nudge {
+  25% {
+    transform: translateX(-5px);
+  }
+
+  50% {
+    transform: translateX(4px);
+  }
+
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+/* =========================================================
+   FORGOT PASSWORD LINK
+========================================================= */
+
+.cura-impossible-link {
+  display: inline-flex;
+  align-items: center;
+
+  padding: 0;
+
+  color: var(--cia-accent-light);
+
+  background: transparent;
+  border: 0;
+
+  font-size: 11px;
+  font-weight: 800;
+
+  cursor: pointer;
+
+  transition:
+    color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.cura-impossible-link:hover {
+  color: #ffb08e;
+}
+
+/* =========================================================
+   PASSWORD VISIBILITY BUTTON
+========================================================= */
+
+.cura-impossible-control .eye {
+  display: grid;
+  place-items: center;
+
+  flex: none;
+
+  width: 29px;
+  height: 29px;
+
+  padding: 0;
+
+  color: #89838a;
+
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+
+  cursor: pointer;
+
+  transition:
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.cura-impossible-control .eye:hover {
+  color: var(--cia-text);
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.cura-impossible-control .eye svg {
+  width: 17px;
+  height: 17px;
+}
+
+.cura-impossible-control .eye .slash {
+  stroke-dasharray: 23;
+  transition: stroke-dashoffset 0.3s ease;
+}
+
+.cura-impossible-control .eye.on .slash {
+  stroke-dashoffset: 23;
+}
+
+/* =========================================================
+   RUNAWAY BUTTON DOCK
+========================================================= */
+
+.cura-impossible-dock {
+  position: relative;
+
+  width: 100%;
+  height: 86px;
+
+  margin: 31px 0 5px;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.018),
+      transparent 55%
+    ),
+    var(--cia-dock);
+
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 999px;
+
+  box-shadow:
+    inset 0 3px 14px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.025);
+}
+
+/* Home socket */
+
+.cura-impossible-dock .socket {
+  position: absolute;
+
+  left: 50%;
+  top: 50%;
+
+  width: var(--w, 150px);
+  height: 49px;
+
+  translate: -50% -50%;
+
+  border: 1.5px dashed rgba(255, 79, 0, 0.8);
+  border-radius: 999px;
+
+  opacity: 0;
+
+  pointer-events: none;
+}
+
+/* Tether */
+
+.cura-impossible-dock .tether {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  overflow: visible;
+
+  opacity: 0;
+
+  pointer-events: none;
+
+  filter:
+    drop-shadow(0 0 5px rgba(255, 79, 0, 0.65));
+}
+
+.cura-impossible-dock .tether line {
+  stroke: var(--cia-accent);
+  stroke-width: 2.5;
+}
+
+.cura-impossible-dock .tether circle {
+  fill: var(--cia-dock);
+  stroke: var(--cia-accent-light);
+  stroke-width: 2;
+}
+
+/* =========================================================
+   CTA BUTTON
+========================================================= */
+
+.cura-impossible-dock .cta {
+  position: absolute;
+
+  left: 50%;
+  top: 50%;
+
+  z-index: 2;
+
+  display: grid;
+  place-items: center;
+
+  min-width: 150px;
+  max-width: calc(100% - 24px);
+  height: 49px;
+
+  padding: 0 25px;
+
+  color: var(--cia-soft);
+
+  background:
+    linear-gradient(
+      145deg,
+      #333035,
+      #252328
+    );
+
+  border: 1px solid #484047;
+  border-radius: 999px;
+
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1px;
+
+  cursor: pointer;
+
+  transform: translate(-50%, -50%);
+
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.055);
+
+  transition:
+    background 0.35s ease,
+    color 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease,
+    opacity 0.2s ease;
+
+  will-change: transform;
+}
+
+.cura-impossible-dock .cta > * {
+  grid-area: 1 / 1;
+}
+
+.cura-impossible-dock .cta.ready {
+  color: #fff7f2;
+
+  background:
+    linear-gradient(
+      135deg,
+      #ff7840,
+      #ff4f00 65%,
+      #e53f00
+    );
+
+  border-color: #ff6c2b;
+
+  box-shadow:
+    0 0 0 5px rgba(255, 79, 0, 0.1),
+    0 10px 30px rgba(255, 79, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.cura-impossible-dock .cta.ready:hover {
+  box-shadow:
+    0 0 0 7px rgba(255, 79, 0, 0.13),
+    0 13px 38px rgba(255, 79, 0, 0.43),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.cura-impossible-dock .cta:disabled {
+  cursor: wait;
+  opacity: 0.92;
+}
+
+/* Button label */
+
+.cura-impossible-dock .cta .label {
+  white-space: nowrap;
+  transition: opacity 0.2s ease;
+}
+
+/* Loading spinner */
+
+.cura-impossible-dock .spinner {
+  width: 19px;
+  height: 19px;
+
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+
+  opacity: 0;
+}
+
+.cura-impossible-dock .cta.loading .label {
+  opacity: 0;
+}
+
+.cura-impossible-dock .cta.loading .spinner {
+  opacity: 1;
+  animation: cura-impossible-spinner 0.7s linear infinite;
+}
+
+@keyframes cura-impossible-spinner {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* =========================================================
+   CARD FOOTER
+========================================================= */
+
+.cura-impossible-foot {
+  margin-top: 27px;
+  padding-top: 22px;
+
+  border-top: 1px solid var(--cia-line-soft);
+
+  color: var(--cia-muted);
+
+  font-size: 11px;
+  font-weight: 600;
+
+  text-align: center;
+}
+
+.cura-impossible-foot button {
+  display: inline;
+
+  padding: 0;
+
+  color: var(--cia-accent-light);
+
+  background: transparent;
+  border: 0;
+
+  font-size: inherit;
+  font-weight: 800;
+
+  cursor: pointer;
+
+  transition: color 0.2s ease;
+}
+
+.cura-impossible-foot button:hover {
+  color: #ffb08e;
+}
+
+/* =========================================================
+   BOTTOM BRAND MESSAGE
+========================================================= */
+
+.cura-impossible-footer-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  margin: 0;
+
+  color: #777178;
+
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.45px;
+}
+
+.cura-impossible-footer-note svg {
+  width: 15px;
+  height: 15px;
+
+  color: var(--cia-accent);
+}
+
+/* =========================================================
+   TOAST
+========================================================= */
+
+.cura-impossible-toast {
+  position: fixed;
+  z-index: 1000;
+
+  left: 50%;
+  bottom: 28px;
+
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  width: max-content;
+  max-width: min(440px, calc(100% - 32px));
+
+  padding: 13px 17px;
+
+  color: var(--cia-text);
+
+  background: #202024;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 13px;
+
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.42);
+
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+
+  opacity: 0;
+  visibility: hidden;
+
+  transform: translate(-50%, 14px);
+
+  transition:
+    opacity 0.25s ease,
+    visibility 0.25s ease,
+    transform 0.3s var(--cia-spring);
+
+  pointer-events: none;
+}
+
+.cura-impossible-toast.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.cura-impossible-toast-icon {
+  display: grid;
+  place-items: center;
+
+  flex: none;
+
+  width: 23px;
+  height: 23px;
+
+  color: #fff;
+  background: var(--cia-accent);
+  border-radius: 50%;
+}
+
+.cura-impossible-toast-icon svg {
+  width: 13px;
+  height: 13px;
+
+  stroke-width: 2.7;
+}
+
+/* =========================================================
+   TABLET
+========================================================= */
+
+@media (max-width: 600px) {
+  .cura-impossible-auth {
+    padding: 28px 16px;
+  }
+
+  .cura-impossible-content {
+    max-width: 430px;
+    gap: 20px;
+  }
+
+  .cura-impossible-card {
+    padding: 33px 28px 25px;
+    border-radius: 23px;
+  }
+
+  .cura-impossible-card h1 {
+    font-size: 27px;
+  }
+}
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 420px) {
+  .cura-impossible-auth {
+    padding: 24px 13px;
+  }
+
+  .cura-impossible-brand > svg {
+    width: 38px;
+    height: 38px;
+  }
+
+  .cura-impossible-brand strong {
+    font-size: 22px;
+  }
+
+  .cura-impossible-card {
+    padding: 29px 21px 23px;
+    border-radius: 21px;
+  }
+
+  .cura-impossible-topline {
+    margin-bottom: 19px;
+  }
+
+  .cura-impossible-card header {
+    margin-bottom: 25px;
+  }
+
+  .cura-impossible-card h1 {
+    font-size: 25px;
+    letter-spacing: -0.9px;
+  }
+
+  .cura-impossible-sub {
+    font-size: 12px;
+  }
+
+  .cura-impossible-field {
+    margin-bottom: 20px;
+  }
+
+  .cura-impossible-control {
+    height: 51px;
+    padding-inline: 12px;
+  }
+
+  .cura-impossible-dock {
+    height: 80px;
+    margin-top: 27px;
+  }
+
+  .cura-impossible-dock .cta {
+    min-width: 140px;
+    height: 47px;
+    padding-inline: 19px;
+    font-size: 12px;
+  }
+
+  .cura-impossible-foot {
+    margin-top: 23px;
+    padding-top: 19px;
+  }
+
+  .cura-impossible-footer-note {
+    font-size: 9px;
+  }
+}
+
+/* =========================================================
+   REDUCED MOTION ACCESSIBILITY
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .cura-impossible-auth *,
+  .cura-impossible-auth *::before,
+  .cura-impossible-auth *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
