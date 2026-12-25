@@ -1,0 +1,113 @@
+
+const express = require("express");
+const cors = require("cors");
+const cookieParser = require("cookie-parser");
+
+const authRoutes = require("./routes/authRoutes");
+const dashboardRoutes = require("./routes/dashboardRoutes");
+const createDeviceControlRoutes = require("./routes/deviceControlRoutes");
+const createReadingRoutes = require("./routes/readingRoutes");
+const createHealthRoutes = require("./routes/healthRoutes");
+
+const { requireAuth } = require("./middleware/authMiddleware");
+const errorHandler = require("./middleware/errorHandler");
+
+function createApp({
+  frontendOrigins = [],
+  telemetryService,
+  mqttService,
+  mongoose,
+  offlineAfterMs = 30000,
+}) {
+  const app = express();
+
+  // ------------------------------------------------
+  // GLOBAL MIDDLEWARE
+  // ------------------------------------------------
+
+  app.use(
+    cors({
+      origin(origin, callback) {
+        if (!origin || frontendOrigins.includes(origin)) {
+          return callback(null, true);
+        }
+
+        return callback(
+          new Error("Origin not allowed by CORS")
+        );
+      },
+      credentials: true,
+    })
+  );
+
+  app.use(express.json({ limit: "100kb" }));
+  app.use(cookieParser());
+
+  // ------------------------------------------------
+  // AUTHENTICATION ROUTES
+  // ------------------------------------------------
+
+  app.use("/api/auth", authRoutes);
+
+  // ------------------------------------------------
+  // DASHBOARD ROUTES
+  // ------------------------------------------------
+
+  app.use(
+    "/api/dashboards",
+    requireAuth,
+    dashboardRoutes
+  );
+
+  // ------------------------------------------------
+  // DEVICE CONTROL ROUTES
+  // ------------------------------------------------
+
+  app.use(
+    "/api/control",
+    requireAuth,
+    createDeviceControlRoutes({
+      getDevices: telemetryService.getDeviceSnapshots,
+      isDeviceOnline: telemetryService.isDeviceOnline,
+      publishDeviceCommand: mqttService.publishDeviceCommand,
+    })
+  );
+
+  // ------------------------------------------------
+  // SENSOR READING ROUTES
+  // ------------------------------------------------
+
+  app.use(
+    "/api/readings",
+    requireAuth,
+    createReadingRoutes({
+      telemetryService,
+      offlineAfterMs,
+    })
+  );
+
+  // ------------------------------------------------
+  // HEALTH CHECK ROUTE
+  // ------------------------------------------------
+
+  app.use(
+    "/api/health",
+    createHealthRoutes({
+      mongoose,
+      mqttService,
+      telemetryService,
+      offlineAfterMs,
+    })
+  );
+
+  // ------------------------------------------------
+  // CENTRAL ERROR HANDLER
+  // Must remain after all routes.
+  // ------------------------------------------------
+
+  app.use(errorHandler);
+
+  return app;
+}
+
+module.exports = createApp;

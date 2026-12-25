@@ -13,10 +13,6 @@ function Icon({ name, size = 18 }) {
   const icons = {
     menu: <path d="M4 7h24M4 16h24M4 25h24" />,
 
-    cloud: (
-      <path d="M8 24a7 7 0 1 1 1-14 9 9 0 0 1 17 3 6 6 0 0 1-1 11H8Z" />
-    ),
-
     notifications: (
       <>
         <path d="M25 12a9 9 0 0 0-18 0c0 9-3 9-3 11h24c0-2-3-2-3-11Z" />
@@ -161,6 +157,7 @@ export default function DashboardOverview() {
     <main className="cura-dashboard">
 
       {/* MOBILE SIDEBAR OVERLAY */}
+
       {mobileSidebarOpen && (
         <button
           type="button"
@@ -171,6 +168,7 @@ export default function DashboardOverview() {
       )}
 
       {/* SIDEBAR */}
+
       <CuraDashboardSidebar
         activeNav={activeNav}
         onNavigate={handleNavigation}
@@ -181,12 +179,15 @@ export default function DashboardOverview() {
       />
 
       {/* MAIN COLUMN */}
+
       <div className="db-main-column">
 
         {/* TOPBAR */}
+
         <header className="db-topbar">
 
           <div className="db-topbar-left">
+
             <button
               type="button"
               className="db-menu-button"
@@ -207,22 +208,20 @@ export default function DashboardOverview() {
 
               <strong>{activeNav}</strong>
             </div>
+
           </div>
 
           <div className="db-topbar-actions">
 
-            {/* CLOUD STATUS */}
-            <span className="db-cloud-status">
-              <Icon name="cloud" size={14} />
-              Demo Mode
-            </span>
-
             {/* NOTIFICATIONS */}
+
             <div className="db-menu-container">
+
               <button
                 type="button"
-                className={`db-icon-button ${notificationOpen ? "selected" : ""
-                  }`}
+                className={`db-icon-button ${
+                  notificationOpen ? "selected" : ""
+                }`}
                 aria-label="Toggle notifications"
                 aria-expanded={notificationOpen}
                 onClick={() => {
@@ -240,6 +239,7 @@ export default function DashboardOverview() {
 
               {notificationOpen && (
                 <div className="db-popover db-notification-menu">
+
                   <div className="db-popover-heading">
                     <strong>Active Alerts (7)</strong>
 
@@ -272,12 +272,16 @@ export default function DashboardOverview() {
                       Industrial Sensor Unit 04 • 14m ago
                     </span>
                   </div>
+
                 </div>
               )}
+
             </div>
 
             {/* PROFILE */}
+
             <div className="db-menu-container">
+
               <button
                 type="button"
                 className="db-profile-button"
@@ -300,6 +304,7 @@ export default function DashboardOverview() {
 
               {profileOpen && (
                 <div className="db-popover db-profile-menu">
+
                   <button
                     type="button"
                     onClick={() =>
@@ -331,23 +336,30 @@ export default function DashboardOverview() {
                       ? "Signing out..."
                       : "Sign Out"}
                   </button>
+
                 </div>
               )}
+
             </div>
+
           </div>
+
         </header>
 
         {/* CUSTOMIZABLE DASHBOARD */}
+
         <DashboardWorkspaceManager />
 
       </div>
 
       {/* GLOBAL TOAST */}
+
       {notice && (
         <div className="db-toast" role="status">
           {notice}
         </div>
       )}
+
     </main>
   );
 }

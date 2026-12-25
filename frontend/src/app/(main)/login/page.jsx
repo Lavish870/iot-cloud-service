@@ -107,7 +107,7 @@ export default function LoginPage() {
   const lineRef = useRef(null);
   const anchorRef = useRef(null);
 
-  const escapeRef = useRef(() => {});
+  const escapeRef = useRef(() => { });
   const toastTimerRef = useRef(null);
 
   const emailIsValid = EMAIL_PATTERN.test(email.trim());
@@ -202,17 +202,6 @@ export default function LoginPage() {
   }
 
   /* -----------------------------------------------
-     FORGOT PASSWORD
-     No password-reset endpoint exists in the backend yet.
-  ------------------------------------------------ */
-
-  function handleForgotPassword() {
-    showToast(
-      "Password recovery is not available yet. Please contact your CURA administrator."
-    );
-  }
-
-  /* -----------------------------------------------
      MODE SWITCH
      Login and signup both use this existing route.
   ------------------------------------------------ */
@@ -293,7 +282,7 @@ export default function LoginPage() {
       if (!response.ok) {
         throw new Error(
           result.message ||
-            "Authentication failed. Please try again."
+          "Authentication failed. Please try again."
         );
       }
 
@@ -518,16 +507,16 @@ export default function LoginPage() {
         (
           velocity.x +
           (target.x - position.x) *
-            stiffness *
-            delta
+          stiffness *
+          delta
         ) * damping;
 
       velocity.y =
         (
           velocity.y +
           (target.y - position.y) *
-            stiffness *
-            delta
+          stiffness *
+          delta
         ) * damping;
 
       const speed = Math.hypot(
@@ -561,8 +550,8 @@ export default function LoginPage() {
 
       tilt = clamp(
         tilt +
-          (lean - tilt) *
-            (1 - Math.pow(0.85, delta)),
+        (lean - tilt) *
+        (1 - Math.pow(0.85, delta)),
         -10,
         10
       );
@@ -636,7 +625,7 @@ export default function LoginPage() {
 
       window.cancelAnimationFrame(animationFrame);
 
-      escapeRef.current = () => {};
+      escapeRef.current = () => { };
     };
   }, []);
 
@@ -779,16 +768,6 @@ export default function LoginPage() {
                 <label htmlFor="cura-auth-password">
                   Password
                 </label>
-
-                {!isSignup && (
-                  <button
-                    type="button"
-                    className="cura-impossible-link"
-                    onClick={handleForgotPassword}
-                  >
-                    Lost it?
-                  </button>
-                )}
               </div>
 
               <div className="cura-impossible-control">
