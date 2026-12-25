@@ -13,6 +13,7 @@ const createAdminRoutes = require("./routes/adminRoutes");
 const createApiKeyRoutes = require("./routes/apiKeyRoutes");
 const createFirmwareRoutes = require("./routes/firmwareRoutes");
 const createOtaRoutes = require("./routes/otaRoutes");
+const createAdminDeviceRoutes = require("./routes/adminDeviceRoutes");
 
 const { requireAuth } = require("./middleware/authMiddleware");
 const requireAdmin = require("./middleware/adminMiddleware");
@@ -60,7 +61,6 @@ function createApp({
 
   // ------------------------------------------------
   // API KEY MANAGEMENT
-  // Logged-in users manage their own API keys.
   // ------------------------------------------------
 
   app.use(
@@ -110,7 +110,6 @@ function createApp({
 
   // ------------------------------------------------
   // ADMIN FIRMWARE MANAGEMENT
-  // Admin accounts only.
   // ------------------------------------------------
 
   app.use(
@@ -123,9 +122,20 @@ function createApp({
   );
 
   // ------------------------------------------------
+  // ADMIN DEVICE REGISTRATION AND ASSIGNMENT
+  // ------------------------------------------------
+
+  app.use(
+    "/api/admin/devices",
+    requireAuth,
+    requireAdmin,
+    createAdminDeviceRoutes({
+      isDeviceOnline: telemetryService.isDeviceOnline,
+    })
+  );
+
+  // ------------------------------------------------
   // CONSUMER OTA ROUTES
-  // Authenticated users can access only their
-  // own registered devices and deployments.
   // ------------------------------------------------
 
   app.use(
@@ -139,7 +149,6 @@ function createApp({
 
   // ------------------------------------------------
   // OTHER ADMIN ROUTES
-  // Both authentication and admin role are required.
   // ------------------------------------------------
 
   app.use(

@@ -1,935 +1,617 @@
+
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+
+import CuraDashboardSidebar from "../../components/CuraDashboardSidebar";
+import DashboardWorkspaceManager from "../../components/DashboardWorkspaceManager";
+import ApiKeyManagement from "../../components/ApiKeyManagement";
+import AdminOtaManagement from "../../components/AdminOtaManagement";
+import ConsumerOtaUpdates from "../../components/ConsumerOtaUpdates";
+import AdminDeviceManagement from "../../components/AdminDeviceManagement";
 
 const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:5000"
 ).replace(/\/+$/, "");
 
-const EMAIL_PATTERN = /^\S+@\S+\.\S{2,}$/;
+/* =========================================================
+   TOPBAR ICONS
+========================================================= */
 
-const wait = (ms) =>
-  new Promise((resolve) => window.setTimeout(resolve, ms));
-
-function CuraLogo() {
-  return (
-    <div className="cura-impossible-brand">
-      <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
-        <path
-          d="M49 13 A26 26 0 1 0 49 51"
-          stroke="currentColor"
-          strokeWidth="5.5"
-        />
-        <path
-          d="M43 19 A19 19 0 1 0 43 45"
-          stroke="currentColor"
-          strokeWidth="5"
-        />
-        <path
-          d="M34 17 A16 16 0 0 1 34 47"
-          stroke="currentColor"
-          strokeWidth="4.5"
-        />
-        <circle cx="32" cy="32" r="5" fill="#FF4F00" />
-      </svg>
-
-      <span>
-        <strong>
-          CUR<span>A</span>
-        </strong>
-        <small>IoT CLOUD PLATFORM</small>
-      </span>
-    </div>
-  );
-}
-
-function Icon({ name, className = "" }) {
+function Icon({ name, size = 18 }) {
   const icons = {
-    email: (
+    menu: <path d="M4 7h24M4 16h24M4 25h24" />,
+
+    notifications: (
       <>
-        <rect x="3" y="5" width="18" height="14" rx="3" />
-        <path d="m4 7 8 6 8-6" />
+        <path d="M25 12a9 9 0 0 0-18 0c0 9-3 9-3 11h24c0-2-3-2-3-11Z" />
+        <path d="M13 27h6" />
       </>
     ),
-    lock: (
+
+    chevron: <path d="m7 11 9 9 9-9" />,
+
+    settings: (
       <>
-        <rect x="5" y="11" width="14" height="10" rx="2.5" />
-        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        <circle cx="16" cy="16" r="4" />
+        <path d="m19 3 .8 3.1 2.8 1.2 2.9-1 2.2 3.8-2.2 2.2v3l2.2 2.2-2.2 3.8-2.9-1-2.8 1.2L19 25h-6l-.8-3.2-2.8-1.2-2.9 1L4.3 18l2.2-2.2v-3L4.3 10l2.2-3.8 2.9 1 2.8-1.2L13 3h6Z" />
       </>
     ),
-    eye: (
+
+    users: (
       <>
-        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-        <circle cx="12" cy="12" r="3" />
-        <path className="slash" d="M4 4l16 16" />
+        <circle cx="12" cy="10" r="4" />
+        <path d="M4 27v-3a8 8 0 0 1 16 0v3H4Z" />
+        <path d="M21 6a4 4 0 0 1 0 8m3 4a7 7 0 0 1 4 6v3h-5" />
       </>
     ),
-    check: <path d="m6 12.5 4 4 8-9" />,
-    spark: (
-      <path d="m12 2 1.8 7.2L21 11l-7.2 1.8L12 20l-1.8-7.2L3 11l7.2-1.8L12 2Z" />
+
+    logout: (
+      <>
+        <path d="M13 5H5v22h8" />
+        <path d="M10 16h17m-6-6 6 6-6 6" />
+      </>
+    ),
+
+    alert: (
+      <>
+        <path d="M12 3 2.5 20h19L12 3Z" />
+        <path d="M12 9v4M12 17h.01" />
+      </>
+    ),
+
+    refresh: (
+      <>
+        <path d="M20 7v5h-5M4 17v-5h5" />
+        <path d="M5.6 9a7 7 0 0 1 11.8-2L20 12M18.4 15a7 7 0 0 1-11.8 2L4 12" />
+      </>
     ),
   };
 
   return (
     <svg
-      className={className}
-      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
     >
-      {icons[name]}
+      {icons[name] || <circle cx="16" cy="16" r="10" />}
     </svg>
   );
 }
 
-export default function LoginPage() {
-  const [mode, setMode] = useState("signin");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
+/* =========================================================
+   AUTHENTICATION STATE
+========================================================= */
 
-  const [errors, setErrors] = useState({
-    email: false,
-    password: false,
-  });
+function DashboardAuthenticationLoading() {
+  return (
+    <main className="cura-dashboard-auth-state">
+      <div className="cura-dashboard-auth-logo">
+        CURA
+        <span>.</span>
+      </div>
 
-  const [toastMessage, setToastMessage] = useState("");
-  const [toastVisible, setToastVisible] = useState(false);
+      <div className="cura-dashboard-auth-spinner" />
 
-  const cardRef = useRef(null);
-  const emailRef = useRef(null);
-  const passwordRef = useRef(null);
-  const dockRef = useRef(null);
-  const ctaRef = useRef(null);
-  const socketRef = useRef(null);
-  const tetherRef = useRef(null);
-  const lineRef = useRef(null);
-  const anchorRef = useRef(null);
+      <p>Verifying your CURA account...</p>
+    </main>
+  );
+}
 
-  const escapeRef = useRef(() => { });
-  const toastTimerRef = useRef(null);
+function DashboardAuthenticationError({
+  message,
+  onRetry,
+}) {
+  return (
+    <main className="cura-dashboard-auth-state">
+      <div className="cura-dashboard-auth-error-icon">
+        <Icon name="alert" size={25} />
+      </div>
 
-  const emailIsValid = EMAIL_PATTERN.test(email.trim());
-  const passwordIsValid = password.length >= 8;
-  const validCount =
-    Number(emailIsValid) + Number(passwordIsValid);
-  const formIsReady = validCount === 2;
+      <h2>Unable to verify your account</h2>
 
-  // Refs let the animation read the latest form state
-  // without restarting the animation loop on every keystroke.
-  const validCountRef = useRef(validCount);
-  const submittingRef = useRef(isSubmitting);
+      <p>{message}</p>
 
-  validCountRef.current = validCount;
-  submittingRef.current = isSubmitting;
+      <button
+        type="button"
+        onClick={onRetry}
+      >
+        <Icon name="refresh" size={16} />
+        Try again
+      </button>
+    </main>
+  );
+}
 
-  /* -----------------------------------------------
-     TOAST MESSAGE
-  ------------------------------------------------ */
+/* =========================================================
+   DASHBOARD PAGE
+========================================================= */
 
-  function showToast(message) {
-    setToastMessage(message);
-    setToastVisible(true);
+export default function DashboardOverview() {
+  const [activeNav, setActiveNav] = useState("Overview");
 
-    if (toastTimerRef.current) {
-      window.clearTimeout(toastTimerRef.current);
-    }
+  const [mobileSidebarOpen, setMobileSidebarOpen] =
+    useState(false);
 
-    toastTimerRef.current = window.setTimeout(() => {
-      setToastVisible(false);
-    }, 3200);
-  }
+  const [notificationOpen, setNotificationOpen] =
+    useState(false);
+
+  const [profileOpen, setProfileOpen] = useState(false);
+
+  const [notice, setNotice] = useState("");
+
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  // Authenticated account comes from the backend.
+  const [user, setUser] = useState(null);
+
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState("");
+
+  const [authRetry, setAuthRetry] = useState(0);
+
+  /* =====================================================
+     VERIFY AUTHENTICATED ACCOUNT AND ROLE
+  ===================================================== */
 
   useEffect(() => {
+    let active = true;
+
+    async function verifyAccount() {
+      setAuthLoading(true);
+      setAuthError("");
+
+      try {
+        const response = await fetch(
+          `${API_URL}/api/auth/me`,
+          {
+            method: "GET",
+            credentials: "include",
+            cache: "no-store",
+            headers: {
+              Accept: "application/json",
+            },
+          }
+        );
+
+        const result = await response
+          .json()
+          .catch(() => ({}));
+
+        if (!active) return;
+
+        if (response.status === 401) {
+          window.location.replace("/login");
+          return;
+        }
+
+        if (!response.ok || !result.user) {
+          throw new Error(
+            result.message ||
+            "The server could not verify your account."
+          );
+        }
+
+        if (
+          !["admin", "user"].includes(result.user.role)
+        ) {
+          throw new Error(
+            "Your account has an unsupported permission role."
+          );
+        }
+
+        setUser({
+          id: result.user.id,
+          email: result.user.email,
+          role: result.user.role,
+        });
+      } catch (error) {
+        if (!active) return;
+
+        setAuthError(
+          error.message ||
+          "Unable to communicate with the CURA server."
+        );
+      } finally {
+        if (active) {
+          setAuthLoading(false);
+        }
+      }
+    }
+
+    verifyAccount();
+
     return () => {
-      if (toastTimerRef.current) {
-        window.clearTimeout(toastTimerRef.current);
-      }
+      active = false;
     };
-  }, []);
+  }, [authRetry]);
 
-  /* -----------------------------------------------
-     FORM INPUTS
-  ------------------------------------------------ */
+  /* =====================================================
+     ROLE INFORMATION
+  ===================================================== */
 
-  function handleEmailChange(event) {
-    setEmail(event.target.value);
+  const isAdmin = user?.role === "admin";
 
-    setErrors((current) => ({
-      ...current,
-      email: false,
-    }));
-  }
+  const displayName =
+    user?.email || "CURA Account";
 
-  function handlePasswordChange(event) {
-    setPassword(event.target.value);
+  const avatarText = user?.email
+    ? user.email.slice(0, 2).toUpperCase()
+    : "CU";
 
-    setErrors((current) => ({
-      ...current,
-      password: false,
-    }));
-  }
+  /* =====================================================
+     LOGOUT
+  ===================================================== */
 
-  function handleEmailBlur() {
-    if (email.length > 0 && !emailIsValid) {
-      setErrors((current) => ({
-        ...current,
-        email: true,
-      }));
-    }
-  }
+  async function handleLogout() {
+    if (isSigningOut) return;
 
-  function handlePasswordBlur() {
-    if (password.length > 0 && !passwordIsValid) {
-      setErrors((current) => ({
-        ...current,
-        password: true,
-      }));
-    }
-  }
-
-  /* -----------------------------------------------
-     PASSWORD VISIBILITY
-  ------------------------------------------------ */
-
-  function togglePasswordVisibility() {
-    setShowPassword((current) => !current);
-
-    window.requestAnimationFrame(() => {
-      passwordRef.current?.focus();
-    });
-  }
-
-  /* -----------------------------------------------
-     MODE SWITCH
-     Login and signup both use this existing route.
-  ------------------------------------------------ */
-
-  function switchMode(nextMode) {
-    if (isSubmitting || nextMode === mode) return;
-
-    setMode(nextMode);
-    setEmail("");
-    setPassword("");
-    setShowPassword(false);
-    setIsSuccess(false);
-
-    setErrors({
-      email: false,
-      password: false,
-    });
-  }
-
-  /* -----------------------------------------------
-     AUTHENTICATION
-     Existing backend endpoints:
-     POST /api/auth/signin
-     POST /api/auth/signup
-  ------------------------------------------------ */
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-
-    if (isSubmitting) return;
-
-    const currentEmailIsValid =
-      EMAIL_PATTERN.test(email.trim());
-
-    const currentPasswordIsValid =
-      password.length >= 8;
-
-    if (!currentEmailIsValid || !currentPasswordIsValid) {
-      setErrors({
-        email: !currentEmailIsValid,
-        password: !currentPasswordIsValid,
-      });
-
-      if (!currentEmailIsValid) {
-        emailRef.current?.focus();
-      } else {
-        passwordRef.current?.focus();
-      }
-
-      return;
-    }
-
-    const isSignup = mode === "signup";
-    const startedAt = Date.now();
-
-    setIsSubmitting(true);
+    setIsSigningOut(true);
 
     try {
-      const endpoint = isSignup ? "signup" : "signin";
-
       const response = await fetch(
-        `${API_URL}/api/auth/${endpoint}`,
+        `${API_URL}/api/auth/logout`,
         {
           method: "POST",
           credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            email: email.trim(),
-            password,
-          }),
         }
       );
 
-      const result = await response.json().catch(() => ({}));
+      const result = await response
+        .json()
+        .catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(
           result.message ||
-          "Authentication failed. Please try again."
+          "Unable to sign out. Please try again."
         );
       }
 
-      // Keep the success state visible briefly.
-      const remainingTime = Math.max(
-        0,
-        800 - (Date.now() - startedAt)
-      );
-
-      if (remainingTime > 0) {
-        await wait(remainingTime);
-      }
-
-      setIsSuccess(true);
-
-      showToast(
-        isSignup
-          ? "Account created successfully!"
-          : "Signed in successfully!"
-      );
-
-      // The backend has already set the HttpOnly auth cookie.
-      await wait(650);
-
-      window.location.assign("/dashboard");
+      window.location.replace("/");
     } catch (error) {
       const message =
         error instanceof TypeError
-          ? "Cannot reach CURA server. Please check that the backend is running."
-          : error.message;
+          ? "Unable to reach the CURA server. Please try again."
+          : error.message || "Sign out failed.";
 
-      showToast(message);
-    } finally {
-      setIsSubmitting(false);
+      setNotice(message);
+      setIsSigningOut(false);
     }
   }
 
-  /* -----------------------------------------------
-     RUNAWAY BUTTON ANIMATION
-  ------------------------------------------------ */
+  /* =====================================================
+     NAVIGATION
+  ===================================================== */
 
-  useEffect(() => {
-    const dock = dockRef.current;
-    const cta = ctaRef.current;
-    const socket = socketRef.current;
-    const tether = tetherRef.current;
-    const line = lineRef.current;
-    const anchor = anchorRef.current;
-
-    if (!dock || !cta || !socket || !tether || !line || !anchor) {
-      return undefined;
+  function handleNavigation(label) {
+    // Prevent a normal user from opening the admin
+    // device management interface through the UI.
+    if (
+      label === "Device Management" &&
+      !isAdmin
+    ) {
+      setNotice("This section is available to administrators only.");
+      return;
     }
 
-    const finePointer = window.matchMedia(
-      "(pointer: fine)"
-    ).matches;
+    setActiveNav(label);
 
-    const clamp = (value, min, max) =>
-      Math.min(Math.max(value, min), max);
+    setMobileSidebarOpen(false);
+    setNotificationOpen(false);
+    setProfileOpen(false);
+    setNotice("");
+  }
 
-    const position = { x: 0, y: 0 };
-    const velocity = { x: 0, y: 0 };
-    const target = { x: 0, y: 0 };
+  /* =====================================================
+     NOTIFICATION VIEW
+  ===================================================== */
 
-    let tilt = 0;
-    let mouse = null;
-    let lastEscape = 0;
-    let lastTime = performance.now();
-    let animationFrame = 0;
+  function handleNotificationNavigation(label) {
+    setNotificationOpen(false);
+    handleNavigation(label);
+  }
 
-    function limits() {
-      const rect = dock.getBoundingClientRect();
+  /* =====================================================
+     PAGE CONTENT ROUTER
+  ===================================================== */
 
-      return {
-        rect,
-        maxX: Math.max(
-          0,
-          (rect.width - cta.offsetWidth) / 2 - 8
-        ),
-        maxY: Math.max(
-          0,
-          (rect.height - cta.offsetHeight) / 2 - 6
-        ),
-      };
-    }
+  function renderPageContent() {
+    switch (activeNav) {
+      case "Overview":
+        return <DashboardWorkspaceManager />;
 
-    function escape() {
-      const { maxX } = limits();
+      case "API Key Management":
+        return <ApiKeyManagement />;
 
-      target.x = position.x > 0 ? -maxX : maxX;
-      lastEscape = performance.now();
-    }
+      case "OTA Updates":
+        return isAdmin
+          ? <AdminOtaManagement />
+          : <ConsumerOtaUpdates />;
 
-    escapeRef.current = escape;
-
-    function handlePointerMove(event) {
-      if (event.pointerType === "mouse") {
-        mouse = {
-          x: event.clientX,
-          y: event.clientY,
-        };
-      }
-    }
-
-    function handlePointerLeave() {
-      mouse = null;
-    }
-
-    function handleResize() {
-      target.x = 0;
-      target.y = 0;
-    }
-
-    function frame(now) {
-      const delta = clamp(
-        (now - lastTime) / 16.667,
-        0,
-        2
-      );
-
-      lastTime = Math.max(lastTime, now);
-
-      const completedFields = validCountRef.current;
-
-      const calm =
-        completedFields === 2 ||
-        submittingRef.current ||
-        !finePointer;
-
-      const { rect, maxX, maxY } = limits();
-
-      let near = false;
-
-      // Push the button away from the cursor.
-      if (!calm && mouse) {
-        const dx =
-          rect.left +
-          rect.width / 2 +
-          position.x -
-          mouse.x;
-
-        const dy =
-          rect.top +
-          rect.height / 2 +
-          position.y -
-          mouse.y;
-
-        const distance = Math.hypot(dx, dy) || 0.001;
-
-        const radius =
-          completedFields === 0 ? 160 : 120;
-
-        const power =
-          completedFields === 0 ? 14 : 5;
-
-        if (distance < radius) {
-          near = true;
-
-          const t = (radius - distance) / radius;
-          const push = t * t * (3 - 2 * t);
-
-          target.x +=
-            (dx / distance) *
-            push *
-            power *
-            delta;
-
-          target.y +=
-            (dy / distance) *
-            push *
-            power *
-            0.4 *
-            delta;
-
-          const constrainedX = clamp(
-            target.x,
-            -maxX,
-            maxX
+      case "Device Management":
+        return isAdmin
+          ? <AdminDeviceManagement />
+          : (
+            <DashboardAuthenticationError
+              message="You do not have administrator permissions to access device management."
+              onRetry={() => setActiveNav("Overview")}
+            />
           );
 
-          if (
-            constrainedX !== target.x &&
-            distance < radius * 0.6 &&
-            now - lastEscape > 700
-          ) {
-            escape();
-          } else {
-            target.x = constrainedX;
-          }
+      case "AI Anomaly Detection":
+        return (
+          <section className="cura-dashboard-coming-soon">
+            <div>
+              <span>INTELLIGENCE PLATFORM</span>
+              <h2>AI Anomaly Detection</h2>
+              <p>
+                This module is being prepared for CURA's
+                sensor intelligence and anomaly monitoring
+                services.
+              </p>
+            </div>
+          </section>
+        );
+
+      default:
+        return (
+          <DashboardWorkspaceManager />
+        );
+    }
+  }
+
+  /* =====================================================
+     AUTHENTICATION GATE
+  ===================================================== */
+
+  if (authLoading) {
+    return <DashboardAuthenticationLoading />;
+  }
+
+  if (!user) {
+    return (
+      <DashboardAuthenticationError
+        message={
+          authError ||
+          "Your authenticated account could not be loaded."
         }
-      }
-
-      target.x = clamp(target.x, -maxX, maxX);
-      target.y = clamp(target.y, -maxY, maxY);
-
-      // Pull the button back when the cursor moves away.
-      if (!near) {
-        const pull =
-          1 -
-          Math.pow(
-            1 - (calm ? 0.1 : 0.02),
-            delta
-          );
-
-        target.x -= target.x * pull;
-        target.y -= target.y * pull;
-      }
-
-      // Spring physics.
-      const stiffness = calm
-        ? 0.07
-        : completedFields === 0
-          ? 0.09
-          : 0.045;
-
-      const damping = Math.pow(
-        calm ? 0.74 : 0.8,
-        delta
-      );
-
-      velocity.x =
-        (
-          velocity.x +
-          (target.x - position.x) *
-          stiffness *
-          delta
-        ) * damping;
-
-      velocity.y =
-        (
-          velocity.y +
-          (target.y - position.y) *
-          stiffness *
-          delta
-        ) * damping;
-
-      const speed = Math.hypot(
-        velocity.x,
-        velocity.y
-      );
-
-      if (speed > 11) {
-        velocity.x *= 11 / speed;
-        velocity.y *= 11 / speed;
-      }
-
-      position.x = clamp(
-        position.x + velocity.x * delta,
-        -maxX,
-        maxX
-      );
-
-      position.y = clamp(
-        position.y + velocity.y * delta,
-        -maxY,
-        maxY
-      );
-
-      // Button tilt.
-      const lean = clamp(
-        velocity.x * 1.6,
-        -10,
-        10
-      );
-
-      tilt = clamp(
-        tilt +
-        (lean - tilt) *
-        (1 - Math.pow(0.85, delta)),
-        -10,
-        10
-      );
-
-      cta.style.transform = `
-        translate(-50%, -50%)
-        translate(
-          ${position.x.toFixed(2)}px,
-          ${position.y.toFixed(2)}px
-        )
-        rotate(${tilt.toFixed(2)}deg)
-      `;
-
-      // Tether line from home position to moving button.
-      const visibility = clamp(
-        (Math.hypot(position.x, position.y) - 6) / 40,
-        0,
-        1
-      );
-
-      const centerX = rect.width / 2;
-      const centerY = rect.height / 2;
-
-      line.setAttribute("x1", centerX);
-      line.setAttribute("y1", centerY);
-      line.setAttribute("x2", centerX + position.x);
-      line.setAttribute("y2", centerY + position.y);
-
-      anchor.setAttribute("cx", centerX);
-      anchor.setAttribute("cy", centerY);
-
-      tether.style.opacity = visibility;
-      socket.style.opacity = visibility * 0.9;
-
-      socket.style.setProperty(
-        "--w",
-        `${cta.offsetWidth}px`
-      );
-
-      animationFrame =
-        window.requestAnimationFrame(frame);
-    }
-
-    window.addEventListener(
-      "pointermove",
-      handlePointerMove
+        onRetry={() =>
+          setAuthRetry((current) => current + 1)
+        }
+      />
     );
-
-    document.documentElement.addEventListener(
-      "pointerleave",
-      handlePointerLeave
-    );
-
-    window.addEventListener("resize", handleResize);
-
-    animationFrame =
-      window.requestAnimationFrame(frame);
-
-    return () => {
-      window.removeEventListener(
-        "pointermove",
-        handlePointerMove
-      );
-
-      document.documentElement.removeEventListener(
-        "pointerleave",
-        handlePointerLeave
-      );
-
-      window.removeEventListener("resize", handleResize);
-
-      window.cancelAnimationFrame(animationFrame);
-
-      escapeRef.current = () => { };
-    };
-  }, []);
-
-  /* -----------------------------------------------
-     BUTTON POINTER EVENTS
-  ------------------------------------------------ */
-
-  function handleButtonPointerDown(event) {
-    if (
-      window.matchMedia("(pointer: fine)").matches &&
-      event.pointerType === "mouse" &&
-      validCountRef.current < 2
-    ) {
-      event.preventDefault();
-      escapeRef.current();
-    }
   }
 
-  function handleButtonClick(event) {
-    if (
-      window.matchMedia("(pointer: fine)").matches &&
-      event.detail > 0 &&
-      validCountRef.current < 2
-    ) {
-      event.preventDefault();
-    }
-  }
-
-  /* -----------------------------------------------
-     RENDER
-  ------------------------------------------------ */
-
-  const isSignup = mode === "signup";
+  /* =====================================================
+     PAGE UI
+  ===================================================== */
 
   return (
-    <main className="cura-impossible-auth">
-      <div
-        className="cura-impossible-glow cura-impossible-glow-one"
-        aria-hidden="true"
+    <main className="cura-dashboard">
+
+      {/* MOBILE SIDEBAR OVERLAY */}
+
+      {mobileSidebarOpen && (
+        <button
+          type="button"
+          className="db-mobile-overlay"
+          aria-label="Close navigation"
+          onClick={() => setMobileSidebarOpen(false)}
+        />
+      )}
+
+      {/* SIDEBAR */}
+
+      <CuraDashboardSidebar
+        activeNav={activeNav}
+        onNavigate={handleNavigation}
+        onLogout={handleLogout}
+        onClose={() => setMobileSidebarOpen(false)}
+        isSigningOut={isSigningOut}
+        isMobileOpen={mobileSidebarOpen}
+        userRole={user.role}
+        userEmail={user.email}
       />
 
-      <div
-        className="cura-impossible-glow cura-impossible-glow-two"
-        aria-hidden="true"
-      />
+      {/* MAIN COLUMN */}
 
-      <div className="cura-impossible-content">
-        <CuraLogo />
+      <div className="db-main-column">
 
-        <section
-          ref={cardRef}
-          className={[
-            "cura-impossible-card",
-            isSuccess ? "success" : "",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-        >
-          <div className="cura-impossible-topline">
-            <span className="cura-impossible-status-dot" />
-            SECURE ACCESS
+        {/* TOPBAR */}
+
+        <header className="db-topbar">
+
+          <div className="db-topbar-left">
+
+            <button
+              type="button"
+              className="db-menu-button"
+              aria-label="Open navigation"
+              onClick={() =>
+                setMobileSidebarOpen(true)
+              }
+            >
+              <Icon name="menu" size={19} />
+            </button>
+
+            <div className="db-breadcrumb">
+              <span>CURA Cloud</span>
+
+              <span className="db-breadcrumb-separator">
+                /
+              </span>
+
+              <strong>{activeNav}</strong>
+            </div>
+
           </div>
 
-          <header>
-            <p className="cura-impossible-eyebrow">
-              {isSignup ? "GET STARTED WITH CURA" : "WELCOME BACK"}
-            </p>
+          <div className="db-topbar-actions">
 
-            <h1>
-              {isSignup
-                ? "Create your account"
-                : "Welcome back"}
-            </h1>
+            {/* NOTIFICATIONS */}
 
-            <p className="cura-impossible-sub">
-              {isSignup
-                ? "Set up your account and bring your IoT workspace together."
-                : "Enter your details to access your CURA workspace."}
-            </p>
-          </header>
-
-          <form onSubmit={handleSubmit} noValidate>
-            {/* EMAIL FIELD */}
-
-            <div
-              className={[
-                "cura-impossible-field",
-                emailIsValid ? "valid" : "",
-                errors.email ? "error" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            >
-              <label htmlFor="cura-auth-email">
-                Work email
-              </label>
-
-              <div className="cura-impossible-control">
-                <Icon name="email" />
-
-                <input
-                  ref={emailRef}
-                  id="cura-auth-email"
-                  name="email"
-                  type="email"
-                  value={email}
-                  onChange={handleEmailChange}
-                  onBlur={handleEmailBlur}
-                  placeholder="name@domain.com"
-                  autoComplete="email"
-                  spellCheck="false"
-                  aria-invalid={errors.email}
-                  required
-                />
-
-                <span className="ok">
-                  <Icon name="check" />
-                </span>
-              </div>
-
-              {errors.email && (
-                <small className="cura-impossible-error">
-                  Enter a valid email address.
-                </small>
-              )}
-            </div>
-
-            {/* PASSWORD FIELD */}
-
-            <div
-              className={[
-                "cura-impossible-field",
-                passwordIsValid ? "valid" : "",
-                errors.password ? "error" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            >
-              <div className="cura-impossible-label-row">
-                <label htmlFor="cura-auth-password">
-                  Password
-                </label>
-              </div>
-
-              <div className="cura-impossible-control">
-                <Icon name="lock" />
-
-                <input
-                  ref={passwordRef}
-                  id="cura-auth-password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={handlePasswordChange}
-                  onBlur={handlePasswordBlur}
-                  placeholder="Min. 8 characters"
-                  autoComplete={
-                    isSignup ? "new-password" : "current-password"
-                  }
-                  aria-invalid={errors.password}
-                  required
-                />
-
-                <button
-                  type="button"
-                  className={[
-                    "eye",
-                    showPassword ? "on" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                  onPointerDown={(event) =>
-                    event.preventDefault()
-                  }
-                  onClick={togglePasswordVisibility}
-                  aria-label={
-                    showPassword
-                      ? "Hide password"
-                      : "Show password"
-                  }
-                  aria-pressed={showPassword}
-                >
-                  <Icon name="eye" />
-                </button>
-
-                <span className="ok">
-                  <Icon name="check" />
-                </span>
-              </div>
-
-              {errors.password && (
-                <small className="cura-impossible-error">
-                  Password must contain at least 8 characters.
-                </small>
-              )}
-
-              {isSignup && (
-                <small className="cura-impossible-hint">
-                  Use at least 8 characters. Avoid common passwords.
-                </small>
-              )}
-            </div>
-
-            {/* RUNAWAY BUTTON */}
-
-            <div
-              ref={dockRef}
-              className="cura-impossible-dock"
-            >
-              <span
-                ref={socketRef}
-                className="socket"
-              />
-
-              <svg
-                ref={tetherRef}
-                className="tether"
-                aria-hidden="true"
-              >
-                <line ref={lineRef} />
-                <circle
-                  ref={anchorRef}
-                  r="4"
-                />
-              </svg>
+            <div className="db-menu-container">
 
               <button
-                ref={ctaRef}
-                type="submit"
-                className={[
-                  "cta",
-                  formIsReady ? "ready" : "",
-                  isSubmitting ? "loading" : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-                disabled={isSubmitting}
-                onPointerDown={handleButtonPointerDown}
-                onClick={handleButtonClick}
+                type="button"
+                className={`db-icon-button ${
+                  notificationOpen ? "selected" : ""
+                }`}
+                aria-label="Toggle notifications"
+                aria-expanded={notificationOpen}
+                onClick={() => {
+                  setNotificationOpen(!notificationOpen);
+                  setProfileOpen(false);
+                }}
               >
-                <span className="label">
-                  {isSubmitting
-                    ? "Please wait..."
-                    : isSignup
-                      ? "Create account"
-                      : "Continue"}
+                <Icon
+                  name="notifications"
+                  size={18}
+                />
+
+                <i />
+              </button>
+
+              {notificationOpen && (
+                <div className="db-popover db-notification-menu">
+
+                  <div className="db-popover-heading">
+                    <strong>Active Alerts</strong>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleNotificationNavigation(
+                          "AI Anomaly Detection"
+                        )
+                      }
+                    >
+                      View all
+                    </button>
+                  </div>
+
+                  <div className="db-notification-item">
+                    <strong>
+                      High Temperature Threshold
+                    </strong>
+
+                    <span>
+                      Sensor alert
+                    </span>
+                  </div>
+
+                  <div className="db-notification-item">
+                    <strong>
+                      Device Heartbeat Lost
+                    </strong>
+
+                    <span>
+                      Device connectivity alert
+                    </span>
+                  </div>
+
+                </div>
+              )}
+
+            </div>
+
+            {/* PROFILE */}
+
+            <div className="db-menu-container">
+
+              <button
+                type="button"
+                className="db-profile-button"
+                aria-expanded={profileOpen}
+                onClick={() => {
+                  setProfileOpen(!profileOpen);
+                  setNotificationOpen(false);
+                }}
+              >
+                <span className="db-avatar">
+                  {avatarText}
                 </span>
 
-                <span className="spinner" />
+                <span className="db-profile-name">
+                  {displayName}
+                </span>
+
+                <Icon name="chevron" size={15} />
               </button>
+
+              {profileOpen && (
+                <div className="db-popover db-profile-menu">
+
+                  <div className="cura-profile-account-info">
+                    <strong>{displayName}</strong>
+                    <span>
+                      {isAdmin ? "Administrator" : "Consumer account"}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleNavigation("Settings")
+                    }
+                  >
+                    <Icon name="settings" size={16} />
+                    Account Settings
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleNavigation("Team & Access")
+                    }
+                  >
+                    <Icon name="users" size={16} />
+                    Workspace Members
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    disabled={isSigningOut}
+                  >
+                    <Icon name="logout" size={16} />
+
+                    {isSigningOut
+                      ? "Signing out..."
+                      : "Sign Out"}
+                  </button>
+
+                </div>
+              )}
+
             </div>
-          </form>
 
-          {/* SIGNUP / SIGNIN SWITCH */}
-
-          <div className="cura-impossible-foot">
-            {isSignup ? (
-              <>
-                Already have an account?{" "}
-                <button
-                  type="button"
-                  onClick={() => switchMode("signin")}
-                >
-                  Sign in
-                </button>
-              </>
-            ) : (
-              <>
-                Don't have an account?{" "}
-                <button
-                  type="button"
-                  onClick={() => switchMode("signup")}
-                >
-                  Sign up free
-                </button>
-              </>
-            )}
           </div>
-        </section>
 
-        <p className="cura-impossible-footer-note">
-          <Icon name="spark" />
-          Your devices. Your data. Your control.
-        </p>
+        </header>
+
+        {/* ROLE-BASED PAGE CONTENT */}
+
+        {renderPageContent()}
+
       </div>
 
-      {/* TOAST */}
+      {/* GLOBAL TOAST */}
 
-      <div
-        className={[
-          "cura-impossible-toast",
-          toastVisible ? "show" : "",
-        ]
-          .filter(Boolean)
-          .join(" ")}
-        role="status"
-        aria-live="polite"
-      >
-        <span className="cura-impossible-toast-icon">
-          <Icon name="check" />
-        </span>
+      {notice && (
+        <div className="db-toast" role="status">
+          {notice}
+        </div>
+      )}
 
-        <span>{toastMessage}</span>
-      </div>
     </main>
   );
 }
