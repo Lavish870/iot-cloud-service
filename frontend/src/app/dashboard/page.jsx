@@ -1,9 +1,11 @@
+
 "use client";
 
 import { useState } from "react";
 
 import CuraDashboardSidebar from "../../components/CuraDashboardSidebar";
 import DashboardWorkspaceManager from "../../components/DashboardWorkspaceManager";
+import ApiKeyManagement from "../../components/ApiKeyManagement";
 
 /* =========================================================
    TOPBAR ICONS
@@ -136,7 +138,10 @@ export default function DashboardOverview() {
     setNotificationOpen(false);
     setProfileOpen(false);
 
-    if (label !== "Overview") {
+    if (
+      label !== "Overview" &&
+      label !== "API Key Management"
+    ) {
       setNotice(
         `${label} screen will be built next.`
       );
@@ -346,9 +351,13 @@ export default function DashboardOverview() {
 
         </header>
 
-        {/* CUSTOMIZABLE DASHBOARD */}
+        {/* PAGE CONTENT */}
 
-        <DashboardWorkspaceManager />
+        {activeNav === "API Key Management" ? (
+          <ApiKeyManagement />
+        ) : (
+          <DashboardWorkspaceManager />
+        )}
 
       </div>
 

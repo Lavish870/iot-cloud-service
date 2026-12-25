@@ -19359,3 +19359,1338 @@ p {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =========================================================
+   CURA API KEY MANAGEMENT
+========================================================= */
+
+.cura-api-keys {
+  --api-bg: #09090b;
+  --api-surface: #17171b;
+  --api-surface-2: #202025;
+  --api-line: rgba(255, 255, 255, 0.085);
+  --api-text: #fafafa;
+  --api-muted: #a1a1aa;
+  --api-subtle: #71717a;
+  --api-orange: #ff4f00;
+
+  width: 100%;
+  min-width: 0;
+  min-height: calc(100vh - 72px);
+  padding: 34px 38px 50px;
+  color: var(--api-text);
+  font-family: "Inter", Arial, sans-serif;
+  animation: cura-api-page-enter 350ms ease both;
+}
+
+@keyframes cura-api-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cura-api-keys *,
+.cura-api-keys *::before,
+.cura-api-keys *::after {
+  box-sizing: border-box;
+}
+
+.cura-api-keys button,
+.cura-api-keys input,
+.cura-api-keys select {
+  font: inherit;
+}
+
+.cura-api-keys button {
+  color: inherit;
+}
+
+.cura-api-keys svg {
+  display: block;
+  flex-shrink: 0;
+  fill: none;
+}
+
+.cura-api-keys button:focus-visible,
+.cura-api-keys input:focus-visible,
+.cura-api-keys select:focus-visible {
+  outline: 2px solid rgba(255, 79, 0, 0.75);
+  outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------
+   PAGE HEADER
+--------------------------------------------------------- */
+
+.cura-api-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 31px;
+}
+
+.cura-api-header > div:first-child {
+  min-width: 0;
+}
+
+.cura-api-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 11px;
+  color: var(--api-orange);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.15em;
+}
+
+.cura-api-eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--api-orange);
+  box-shadow: 0 0 12px rgba(255, 79, 0, 0.55);
+}
+
+.cura-api-header h1 {
+  margin: 0;
+  color: var(--api-text);
+  font-family: "Manrope", "Inter", sans-serif;
+  font-size: clamp(25px, 3vw, 32px);
+  font-weight: 850;
+  line-height: 1.2;
+  letter-spacing: -1.2px;
+}
+
+.cura-api-header p {
+  max-width: 570px;
+  margin: 10px 0 0;
+  color: var(--api-muted);
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+/* ---------------------------------------------------------
+   BUTTONS
+--------------------------------------------------------- */
+
+.cura-api-primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 43px;
+  flex: 0 0 auto;
+  padding: 0 17px;
+  border: 1px solid rgba(255, 125, 69, 0.4);
+  border-radius: 11px;
+  background: linear-gradient(135deg, #ff6422, #ed4400);
+  color: #fff !important;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow:
+    0 6px 18px rgba(255, 79, 0, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.cura-api-primary-button:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+  box-shadow:
+    0 9px 24px rgba(255, 79, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.cura-api-primary-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.cura-api-primary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cura-api-secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 15px;
+  border: 1px solid var(--api-line);
+  border-radius: 10px;
+  background: var(--api-surface-2);
+  color: var(--api-text);
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease;
+}
+
+.cura-api-secondary-button:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: #29292f;
+}
+
+.cura-api-secondary-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------------------------------------------------------
+   STATISTICS
+--------------------------------------------------------- */
+
+.cura-api-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  margin-bottom: 22px;
+}
+
+.cura-api-stat-card {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  min-height: 93px;
+  padding: 17px;
+  border: 1px solid var(--api-line);
+  border-radius: 15px;
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.035),
+      transparent 70%
+    ),
+    var(--api-surface);
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.025);
+  transition:
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+
+.cura-api-stat-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.cura-api-stat-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border: 1px solid rgba(255, 79, 0, 0.2);
+  border-radius: 12px;
+  background: rgba(255, 79, 0, 0.09);
+  color: var(--api-orange);
+}
+
+.cura-api-stat-icon.is-active {
+  border-color: rgba(34, 197, 94, 0.2);
+  background: rgba(34, 197, 94, 0.08);
+  color: #4ade80;
+}
+
+.cura-api-stat-icon.is-revoked {
+  border-color: rgba(248, 113, 113, 0.18);
+  background: rgba(248, 113, 113, 0.075);
+  color: #f87171;
+}
+
+.cura-api-stat-icon.is-expired {
+  border-color: rgba(245, 158, 11, 0.2);
+  background: rgba(245, 158, 11, 0.08);
+  color: #fbbf24;
+}
+
+.cura-api-stat-card > div:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cura-api-stat-card span {
+  overflow: hidden;
+  color: var(--api-muted);
+  font-size: 10px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cura-api-stat-card strong {
+  color: var(--api-text);
+  font-family: "Manrope", sans-serif;
+  font-size: 24px;
+  font-weight: 850;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------
+   API KEY LIST CARD
+--------------------------------------------------------- */
+
+.cura-api-list-card {
+  overflow: hidden;
+  border: 1px solid var(--api-line);
+  border-radius: 16px;
+  background: var(--api-surface);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.12);
+}
+
+.cura-api-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 17px;
+  min-height: 94px;
+  padding: 19px 22px;
+  border-bottom: 1px solid var(--api-line);
+}
+
+.cura-api-list-header > div {
+  min-width: 0;
+}
+
+.cura-api-list-header h2 {
+  margin: 0;
+  color: var(--api-text);
+  font-family: "Manrope", sans-serif;
+  font-size: 15px;
+  font-weight: 850;
+  letter-spacing: -0.3px;
+}
+
+.cura-api-list-header p {
+  margin: 5px 0 0;
+  color: var(--api-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.cura-api-refresh-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 35px;
+  padding: 0 11px;
+  border: 1px solid var(--api-line);
+  border-radius: 9px;
+  background: var(--api-surface-2);
+  color: var(--api-muted);
+  font-size: 10px;
+  font-weight: 750;
+  cursor: pointer;
+  transition:
+    color 180ms ease,
+    border-color 180ms ease;
+}
+
+.cura-api-refresh-button:hover:not(:disabled) {
+  border-color: rgba(255, 79, 0, 0.35);
+  color: var(--api-orange);
+}
+
+.cura-api-refresh-button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* ---------------------------------------------------------
+   API KEY TABLE
+--------------------------------------------------------- */
+
+.cura-api-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-color: #42424a transparent;
+  scrollbar-width: thin;
+}
+
+.cura-api-table {
+  width: 100%;
+  min-width: 1050px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.cura-api-table th {
+  height: 45px;
+  padding: 0 15px;
+  border-bottom: 1px solid var(--api-line);
+  background: rgba(255, 255, 255, 0.018);
+  color: var(--api-subtle);
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.cura-api-table th:first-child,
+.cura-api-table td:first-child {
+  padding-left: 22px;
+}
+
+.cura-api-table th:last-child,
+.cura-api-table td:last-child {
+  padding-right: 22px;
+}
+
+.cura-api-table td {
+  height: 76px;
+  padding: 12px 15px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+  color: var(--api-text);
+  font-size: 10px;
+  vertical-align: middle;
+}
+
+.cura-api-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.cura-api-table tbody tr {
+  transition: background 160ms ease;
+}
+
+.cura-api-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.022);
+}
+
+.cura-api-key-name {
+  display: flex;
+  min-width: 145px;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cura-api-key-name strong {
+  overflow: hidden;
+  color: var(--api-text);
+  font-size: 11px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cura-api-key-name small {
+  color: var(--api-subtle);
+  font-size: 9px;
+}
+
+.cura-api-masked-key {
+  display: inline-block;
+  max-width: 190px;
+  overflow: hidden;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 7px;
+  background: #101013;
+  color: #b9b9c1;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cura-api-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 125px;
+}
+
+.cura-api-scopes span {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 7px;
+  border: 1px solid rgba(255, 79, 0, 0.16);
+  border-radius: 5px;
+  background: rgba(255, 79, 0, 0.07);
+  color: #ff986e;
+  font-size: 8px;
+  font-weight: 800;
+}
+
+.cura-api-muted {
+  color: var(--api-muted);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.cura-api-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  border: 1px solid rgba(34, 197, 94, 0.17);
+  border-radius: 7px;
+  background: rgba(34, 197, 94, 0.065);
+  color: #4ade80;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.cura-api-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 7px currentColor;
+}
+
+.cura-api-status.is-revoked {
+  border-color: rgba(248, 113, 113, 0.17);
+  background: rgba(248, 113, 113, 0.065);
+  color: #f87171;
+}
+
+.cura-api-status.is-expired {
+  border-color: rgba(245, 158, 11, 0.18);
+  background: rgba(245, 158, 11, 0.065);
+  color: #fbbf24;
+}
+
+.cura-api-revoke-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 31px;
+  padding: 0 9px;
+  border: 1px solid rgba(248, 113, 113, 0.13);
+  border-radius: 7px;
+  background: rgba(248, 113, 113, 0.045);
+  color: #f87171;
+  font-size: 9px;
+  font-weight: 750;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+.cura-api-revoke-button:hover:not(:disabled) {
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.1);
+}
+
+.cura-api-revoke-button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* ---------------------------------------------------------
+   EMPTY AND LOADING STATES
+--------------------------------------------------------- */
+
+.cura-api-state {
+  display: flex;
+  min-height: 275px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 30px;
+  color: var(--api-muted);
+  text-align: center;
+}
+
+.cura-api-state > span {
+  font-size: 11px;
+}
+
+.cura-api-state.is-error {
+  color: #f87171;
+}
+
+.cura-api-state strong {
+  color: var(--api-text);
+  font-size: 13px;
+}
+
+.cura-api-state p {
+  max-width: 370px;
+  margin: 0;
+  color: var(--api-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.cura-api-spinner {
+  width: 26px;
+  height: 26px;
+  border: 2px solid rgba(255, 79, 0, 0.15);
+  border-top-color: var(--api-orange);
+  border-radius: 50%;
+  animation: cura-api-spin 700ms linear infinite;
+}
+
+@keyframes cura-api-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cura-api-empty {
+  display: flex;
+  min-height: 325px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 20px;
+  text-align: center;
+}
+
+.cura-api-empty-icon {
+  display: grid;
+  width: 63px;
+  height: 63px;
+  place-items: center;
+  margin-bottom: 15px;
+  border: 1px solid rgba(255, 79, 0, 0.2);
+  border-radius: 19px;
+  background: rgba(255, 79, 0, 0.075);
+  color: var(--api-orange);
+  box-shadow: 0 0 32px rgba(255, 79, 0, 0.055);
+}
+
+.cura-api-empty h3 {
+  margin: 0;
+  color: var(--api-text);
+  font-family: "Manrope", sans-serif;
+  font-size: 16px;
+  font-weight: 850;
+}
+
+.cura-api-empty p {
+  max-width: 380px;
+  margin: 8px 0 19px;
+  color: var(--api-muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* ---------------------------------------------------------
+   ONE-TIME SECRET PANEL
+--------------------------------------------------------- */
+
+.cura-api-secret-panel {
+  margin-bottom: 20px;
+  padding: 19px;
+  border: 1px solid rgba(34, 197, 94, 0.23);
+  border-radius: 15px;
+  background:
+    linear-gradient(
+      135deg,
+      rgba(34, 197, 94, 0.065),
+      transparent 65%
+    ),
+    var(--api-surface);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.13);
+  animation: cura-api-page-enter 250ms ease both;
+}
+
+.cura-api-secret-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.cura-api-secret-icon {
+  display: grid;
+  width: 39px;
+  height: 39px;
+  flex: 0 0 39px;
+  place-items: center;
+  border: 1px solid rgba(34, 197, 94, 0.2);
+  border-radius: 11px;
+  background: rgba(34, 197, 94, 0.09);
+  color: #4ade80;
+}
+
+.cura-api-secret-heading > div:nth-child(2) {
+  min-width: 0;
+  flex: 1;
+}
+
+.cura-api-secret-heading strong {
+  color: #86efac;
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.cura-api-secret-heading p {
+  margin: 4px 0 0;
+  color: var(--api-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.cura-api-secret-close {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 31px;
+  place-items: center;
+  border: 1px solid var(--api-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--api-muted);
+  cursor: pointer;
+}
+
+.cura-api-secret-close:hover {
+  color: var(--api-text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.cura-api-secret-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  background: #0e0e11;
+}
+
+.cura-api-secret-field code {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  color: #d4d4d8;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.7;
+  user-select: all;
+}
+
+.cura-api-copy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  flex: 0 0 auto;
+  padding: 0 11px;
+  border: 1px solid rgba(34, 197, 94, 0.2);
+  border-radius: 8px;
+  background: rgba(34, 197, 94, 0.09);
+  color: #4ade80;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cura-api-copy-button:hover {
+  background: rgba(34, 197, 94, 0.15);
+}
+
+.cura-api-secret-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 13px;
+  color: #fbbf24;
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.cura-api-secret-warning svg {
+  margin-top: 1px;
+}
+
+.cura-api-secret-dismiss {
+  display: block;
+  margin: 13px 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #86efac;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cura-api-secret-dismiss:hover {
+  text-decoration: underline;
+}
+
+/* ---------------------------------------------------------
+   NOTICE MESSAGES
+--------------------------------------------------------- */
+
+.cura-api-notice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 16px;
+  padding: 11px 13px;
+  border: 1px solid rgba(34, 197, 94, 0.18);
+  border-radius: 10px;
+  background: rgba(34, 197, 94, 0.065);
+  color: #4ade80;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.cura-api-notice > span {
+  min-width: 0;
+  flex: 1;
+}
+
+.cura-api-notice.is-error {
+  border-color: rgba(248, 113, 113, 0.2);
+  background: rgba(248, 113, 113, 0.07);
+  color: #f87171;
+}
+
+.cura-api-notice > button {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: currentColor;
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------
+   SECURITY NOTE
+--------------------------------------------------------- */
+
+.cura-api-security-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  margin-top: 19px;
+  padding: 16px 18px;
+  border: 1px solid var(--api-line);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.cura-api-security-icon {
+  display: grid;
+  width: 35px;
+  height: 35px;
+  flex: 0 0 35px;
+  place-items: center;
+  border: 1px solid rgba(255, 79, 0, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 79, 0, 0.07);
+  color: var(--api-orange);
+}
+
+.cura-api-security-note strong {
+  display: block;
+  margin: 1px 0 4px;
+  color: var(--api-text);
+  font-size: 10px;
+  font-weight: 850;
+}
+
+.cura-api-security-note p {
+  max-width: 760px;
+  margin: 0;
+  color: var(--api-muted);
+  font-size: 9px;
+  line-height: 1.7;
+}
+
+/* ---------------------------------------------------------
+   CREATE KEY MODAL
+--------------------------------------------------------- */
+
+.cura-api-modal-overlay {
+  position: fixed;
+  z-index: 3000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.76);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: cura-api-overlay-enter 180ms ease both;
+}
+
+@keyframes cura-api-overlay-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.cura-api-modal {
+  position: relative;
+  width: min(100%, 480px);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 25px;
+  border: 1px solid rgba(255, 255, 255, 0.105);
+  border-radius: 19px;
+  background:
+    radial-gradient(
+      circle at 100% 0,
+      rgba(255, 79, 0, 0.075),
+      transparent 35%
+    ),
+    #17171b;
+  box-shadow:
+    0 30px 100px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  animation: cura-api-modal-enter 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes cura-api-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.cura-api-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 17px;
+}
+
+.cura-api-modal-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid rgba(255, 79, 0, 0.22);
+  border-radius: 13px;
+  background: rgba(255, 79, 0, 0.09);
+  color: var(--api-orange);
+}
+
+.cura-api-modal-close {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid var(--api-line);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--api-muted);
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    background 160ms ease;
+}
+
+.cura-api-modal-close:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--api-text);
+}
+
+.cura-api-modal-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cura-api-modal h2 {
+  margin: 0;
+  color: var(--api-text);
+  font-family: "Manrope", sans-serif;
+  font-size: 21px;
+  font-weight: 850;
+  letter-spacing: -0.7px;
+}
+
+.cura-api-modal-description {
+  margin: 7px 0 23px;
+  color: var(--api-muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.cura-api-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+}
+
+.cura-api-form-group {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cura-api-form-group > label {
+  color: #e4e4e7;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.cura-api-form-group > input,
+.cura-api-form-group > select {
+  width: 100%;
+  min-width: 0;
+  height: 45px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.095);
+  border-radius: 9px;
+  outline: none;
+  background: #101013;
+  color: var(--api-text);
+  font-size: 11px;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.cura-api-form-group > input::placeholder {
+  color: #686873;
+}
+
+.cura-api-form-group > input:focus,
+.cura-api-form-group > select:focus {
+  border-color: rgba(255, 79, 0, 0.65);
+  box-shadow: 0 0 0 3px rgba(255, 79, 0, 0.1);
+}
+
+.cura-api-form-group > select {
+  appearance: none;
+  padding-right: 35px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  cursor: pointer;
+}
+
+.cura-api-form-group > select option {
+  background: #17171b;
+  color: #fafafa;
+}
+
+.cura-api-form-group > small {
+  color: var(--api-subtle);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+/* ---------------------------------------------------------
+   PERMISSION OPTIONS
+--------------------------------------------------------- */
+
+.cura-api-permission-option {
+  position: relative;
+}
+
+.cura-api-permission-option > label {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 65px;
+  padding: 11px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.018);
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease;
+}
+
+.cura-api-permission-option > label:has(input:checked) {
+  border-color: rgba(255, 79, 0, 0.34);
+  background: rgba(255, 79, 0, 0.055);
+}
+
+.cura-api-permission-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cura-api-checkbox-custom {
+  display: grid;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 5px;
+  background: #101013;
+  color: transparent;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+.cura-api-permission-option input:checked
+~ .cura-api-checkbox-custom {
+  border-color: var(--api-orange);
+  background: var(--api-orange);
+  color: #fff;
+}
+
+.cura-api-permission-option input:focus-visible
+~ .cura-api-checkbox-custom {
+  outline: 2px solid rgba(255, 79, 0, 0.8);
+  outline-offset: 3px;
+}
+
+.cura-api-permission-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cura-api-permission-copy strong {
+  color: var(--api-text);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.cura-api-permission-copy small {
+  color: var(--api-muted);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+/* ---------------------------------------------------------
+   MODAL ERRORS AND ACTIONS
+--------------------------------------------------------- */
+
+.cura-api-form-error {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid rgba(248, 113, 113, 0.2);
+  border-radius: 8px;
+  background: rgba(248, 113, 113, 0.065);
+  color: #f87171;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.cura-api-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 3px;
+  padding-top: 17px;
+  border-top: 1px solid var(--api-line);
+}
+
+.cura-api-modal-footnote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 17px;
+  color: var(--api-subtle);
+  font-size: 9px;
+}
+
+/* ---------------------------------------------------------
+   RESPONSIVE TABLET
+--------------------------------------------------------- */
+
+@media (max-width: 1100px) {
+  .cura-api-keys {
+    padding: 29px 26px 40px;
+  }
+
+  .cura-api-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cura-api-stat-card {
+    min-height: 84px;
+  }
+}
+
+/* ---------------------------------------------------------
+   RESPONSIVE MOBILE
+--------------------------------------------------------- */
+
+@media (max-width: 640px) {
+  .cura-api-keys {
+    min-height: calc(100vh - 64px);
+    padding: 23px 15px 34px;
+  }
+
+  .cura-api-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 17px;
+    margin-bottom: 22px;
+  }
+
+  .cura-api-header h1 {
+    font-size: 25px;
+  }
+
+  .cura-api-header p {
+    max-width: 100%;
+    font-size: 11px;
+  }
+
+  .cura-api-header > .cura-api-primary-button {
+    width: 100%;
+  }
+
+  .cura-api-stats {
+    gap: 9px;
+    margin-bottom: 16px;
+  }
+
+  .cura-api-stat-card {
+    gap: 9px;
+    min-height: 76px;
+    padding: 11px;
+  }
+
+  .cura-api-stat-icon {
+    width: 35px;
+    height: 35px;
+    flex-basis: 35px;
+    border-radius: 10px;
+  }
+
+  .cura-api-stat-card span {
+    font-size: 9px;
+  }
+
+  .cura-api-stat-card strong {
+    font-size: 20px;
+  }
+
+  .cura-api-list-header {
+    min-height: 82px;
+    padding: 15px;
+  }
+
+  .cura-api-list-header h2 {
+    font-size: 13px;
+  }
+
+  .cura-api-list-header p {
+    font-size: 9px;
+  }
+
+  .cura-api-refresh-button {
+    width: 35px;
+    min-width: 35px;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .cura-api-empty {
+    min-height: 290px;
+  }
+
+  .cura-api-security-note {
+    padding: 13px;
+  }
+
+  .cura-api-secret-panel {
+    padding: 14px;
+  }
+
+  .cura-api-secret-field {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .cura-api-copy-button {
+    width: 100%;
+  }
+
+  .cura-api-modal-overlay {
+    align-items: flex-end;
+    padding: 10px;
+  }
+
+  .cura-api-modal {
+    max-height: calc(100vh - 20px);
+    padding: 21px 18px;
+    border-radius: 18px;
+  }
+}
+
+@media (max-width: 360px) {
+  .cura-api-keys {
+    padding-inline: 11px;
+  }
+
+  .cura-api-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .cura-api-stat-card {
+    min-height: 68px;
+  }
+
+  .cura-api-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .cura-api-modal-actions button {
+    width: 100%;
+  }
+}
+
+/* ---------------------------------------------------------
+   REDUCED MOTION
+--------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .cura-api-keys *,
+  .cura-api-keys *::before,
+  .cura-api-keys *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

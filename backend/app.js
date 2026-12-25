@@ -9,6 +9,7 @@ const createDeviceControlRoutes = require("./routes/deviceControlRoutes");
 const createReadingRoutes = require("./routes/readingRoutes");
 const createHealthRoutes = require("./routes/healthRoutes");
 const createAdminRoutes = require("./routes/adminRoutes");
+const createApiKeyRoutes = require("./routes/apiKeyRoutes");
 
 const { requireAuth } = require("./middleware/authMiddleware");
 const requireAdmin = require("./middleware/adminMiddleware");
@@ -51,6 +52,20 @@ function createApp({
   // ------------------------------------------------
 
   app.use("/api/auth", authRoutes);
+
+  // ------------------------------------------------
+  // API KEY MANAGEMENT
+  // Logged-in users can manage their own API keys.
+  // This is NOT an admin-only feature.
+  // ------------------------------------------------
+
+  app.use(
+    "/api/keys",
+    requireAuth,
+    createApiKeyRoutes({
+      frontendOrigins,
+    })
+  );
 
   // ------------------------------------------------
   // DASHBOARD ROUTES
