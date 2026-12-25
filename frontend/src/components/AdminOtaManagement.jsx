@@ -121,6 +121,9 @@ export default function AdminOtaManagement() {
   const [form, setForm] = useState(INITIAL_FORM);
   const [selectedFile, setSelectedFile] = useState(null);
 
+  // Drag-and-drop state
+  const [isDragging, setIsDragging] = useState(false);
+
   const [isUploading, setIsUploading] = useState(false);
   const [publishingId, setPublishingId] = useState(null);
   const [archivingId, setArchivingId] = useState(null);
@@ -270,6 +273,91 @@ export default function AdminOtaManagement() {
     setSelectedFile(file);
   }
 
+  function clearSelectedFile() {
+    setSelectedFile(null);
+    setIsDragging(false);
+
+    const fileInput = document.getElementById(
+      "cura-ota-firmware-file"
+    );
+
+    if (fileInput) {
+      fileInput.value = "";
+    }
+  }
+
+  // --------------------------------------------------
+  // DRAG AND DROP HANDLERS
+  // --------------------------------------------------
+
+  function handleDragEnter(event) {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (isUploading) return;
+
+    setIsDragging(true);
+  }
+
+  function handleDragOver(event) {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (isUploading) {
+      event.dataTransfer.dropEffect = "none";
+      return;
+    }
+
+    event.dataTransfer.dropEffect = "copy";
+    setIsDragging(true);
+  }
+
+  function handleDragLeave(event) {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (
+      !event.currentTarget.contains(event.relatedTarget)
+    ) {
+      setIsDragging(false);
+    }
+  }
+
+  function handleFileDrop(event) {
+    event.preventDefault();
+    event.stopPropagation();
+
+    setIsDragging(false);
+
+    if (isUploading) return;
+
+    const files = event.dataTransfer?.files;
+
+    if (!files || files.length === 0) {
+      return;
+    }
+
+    if (files.length > 1) {
+      setNotice({
+        type: "error",
+        message: "Please drop only one firmware file at a time.",
+      });
+      return;
+    }
+
+    selectFile(files[0]);
+
+    // Reset the native input so the same file can be
+    // selected again after removing a previous selection.
+    const fileInput = document.getElementById(
+      "cura-ota-firmware-file"
+    );
+
+    if (fileInput) {
+      fileInput.value = "";
+    }
+  }
+
   // --------------------------------------------------
   // UPLOAD RELEASE
   // --------------------------------------------------
@@ -327,15 +415,7 @@ export default function AdminOtaManagement() {
       }
 
       setForm(INITIAL_FORM);
-      setSelectedFile(null);
-
-      const fileInput = document.getElementById(
-        "cura-ota-firmware-file"
-      );
-
-      if (fileInput) {
-        fileInput.value = "";
-      }
+      clearSelectedFile();
 
       setNotice({
         type: "success",
@@ -658,7 +738,7 @@ export default function AdminOtaManagement() {
               </div>
             </div>
 
-            {/* FIRMWARE FILE */}
+            {/* FIRMWARE FILE - DRAG AND DROP */}
 
             <div className="cura-ota-form-field">
               <label>Firmware application</label>
@@ -667,12 +747,19 @@ export default function AdminOtaManagement() {
                 htmlFor="cura-ota-firmware-file"
                 className={`cura-ota-file-drop ${
                   selectedFile ? "has-file" : ""
+                } ${isDragging ? "is-dragging" : ""} ${
+                  isUploading ? "is-disabled" : ""
                 }`}
+                onDragEnter={handleDragEnter}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleFileDrop}
               >
                 <input
                   id="cura-ota-firmware-file"
                   type="file"
                   accept=".py,text/x-python,text/plain"
+                  disabled={isUploading}
                   onChange={(event) =>
                     selectFile(event.target.files?.[0])
                   }
@@ -688,6 +775,7 @@ export default function AdminOtaManagement() {
                 {selectedFile ? (
                   <>
                     <strong>{selectedFile.name}</strong>
+
                     <small>
                       {formatBytes(selectedFile.size)} · Ready to upload
                     </small>
@@ -695,10 +783,13 @@ export default function AdminOtaManagement() {
                 ) : (
                   <>
                     <strong>
-                      Choose your main.py file
+                      {isDragging
+                        ? "Drop your firmware file here"
+                        : "Drag & drop your main.py file"}
                     </strong>
+
                     <small>
-                      Only main.py · Maximum 128 KB
+                      Or click to browse · Only main.py · Maximum 128 KB
                     </small>
                   </>
                 )}
@@ -708,15 +799,8 @@ export default function AdminOtaManagement() {
                 <button
                   type="button"
                   className="cura-ota-remove-file"
-                  onClick={() => {
-                    setSelectedFile(null);
-
-                    const input = document.getElementById(
-                      "cura-ota-firmware-file"
-                    );
-
-                    if (input) input.value = "";
-                  }}
+                  onClick={clearSelectedFile}
+                  disabled={isUploading}
                 >
                   <Icon name="close" size={13} />
                   Remove selected file

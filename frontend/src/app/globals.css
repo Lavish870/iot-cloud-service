@@ -23740,3 +23740,83 @@ p {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =========================================================
+   CURA OTA — DRAG & DROP INTERACTION
+========================================================= */
+
+.cura-ota-file-drop {
+  transition:
+    border-color 180ms ease,
+    background 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.cura-ota-file-drop.is-dragging {
+  border: 1px dashed #ff6b35;
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(255, 79, 0, 0.2),
+      transparent 70%
+    ),
+    rgba(255, 79, 0, 0.055);
+
+  box-shadow:
+    0 0 0 3px rgba(255, 79, 0, 0.09),
+    0 10px 35px rgba(255, 79, 0, 0.12);
+
+  transform: scale(1.01);
+}
+
+.cura-ota-file-drop.is-dragging .cura-ota-file-icon {
+  border-color: rgba(255, 107, 53, 0.5);
+  background: rgba(255, 79, 0, 0.18);
+  color: #ff8152;
+  animation: cura-ota-drop-pulse 1s ease-in-out infinite;
+}
+
+.cura-ota-file-drop.is-dragging strong {
+  color: #ff986e;
+}
+
+.cura-ota-file-drop.is-dragging small {
+  color: #d4a18c;
+}
+
+.cura-ota-file-drop.has-file {
+  border-color: rgba(74, 222, 128, 0.35);
+}
+
+.cura-ota-file-drop.has-file .cura-ota-file-icon {
+  border-color: rgba(74, 222, 128, 0.25);
+  background: rgba(74, 222, 128, 0.08);
+  color: #4ade80;
+}
+
+.cura-ota-file-drop.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+@keyframes cura-ota-drop-pulse {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cura-ota-file-drop,
+  .cura-ota-file-drop.is-dragging .cura-ota-file-icon {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

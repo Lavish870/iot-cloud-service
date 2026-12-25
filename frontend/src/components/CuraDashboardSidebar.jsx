@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -14,6 +15,12 @@ const navigationGroups = [
         label: "Overview",
         icon: "layout-dashboard",
         description: "Custom dashboard workspace",
+      },
+      {
+        label: "Device Management",
+        icon: "cpu",
+        description: "Register and manage devices",
+        adminOnly: true,
       },
       {
         label: "AI Anomaly Detection",
@@ -59,6 +66,13 @@ function SidebarIcon({ name, size = 20 }) {
         <rect x="13" y="3" width="8" height="5" rx="1.5" />
         <rect x="13" y="10" width="8" height="11" rx="1.5" />
         <rect x="3" y="13" width="8" height="8" rx="1.5" />
+      </>
+    ),
+
+    cpu: (
+      <>
+        <rect x="5" y="5" width="14" height="14" rx="2" />
+        <path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" />
       </>
     ),
 
@@ -146,7 +160,7 @@ function SidebarIcon({ name, size = 20 }) {
       </>
     ),
 
-    "x": (
+    x: (
       <path d="m18 6-12 12M6 6l12 12" />
     ),
   };
@@ -235,7 +249,6 @@ function NavigationItem({
 
       <span className="cura-nav-item-copy">
         <strong>{item.label}</strong>
-
         <small>{item.description}</small>
       </span>
 
@@ -263,10 +276,26 @@ export default function CuraDashboardSidebar({
   onClose = () => {},
   isSigningOut = false,
   isMobileOpen = false,
+  userRole = "user",
+  userEmail = "",
 }) {
   const [isPinned, setIsPinned] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
+
+  const isAdmin = userRole === "admin";
+
+  const accountName = userEmail
+    ? userEmail.split("@")[0]
+    : "CURA User";
+
+  const avatarLabel = userEmail
+    ? userEmail.charAt(0).toUpperCase()
+    : "CU";
+
+  const accountRole = isAdmin
+    ? "Administrator"
+    : "Consumer";
 
   useEffect(() => {
     try {
@@ -356,6 +385,7 @@ export default function CuraDashboardSidebar({
       }}
     >
       {/* BRAND */}
+
       <div className="cura-nav-header">
         <a
           href="/dashboard"
@@ -406,6 +436,7 @@ export default function CuraDashboardSidebar({
       </div>
 
       {/* WORKSPACE */}
+
       <div className="cura-nav-workspace">
         <span className="cura-nav-workspace-icon">
           <SidebarIcon name="layers-3" size={19} />
@@ -429,32 +460,39 @@ export default function CuraDashboardSidebar({
       </div>
 
       {/* NAVIGATION */}
+
       <nav
         className="cura-nav-navigation"
         aria-label="CURA platform navigation"
       >
-        {navigationGroups.map((group) => (
-          <div
-            className="cura-nav-group"
-            key={group.heading}
-          >
-            <div className="cura-nav-group-label">
-              {group.heading}
-            </div>
+        {navigationGroups.map((group) => {
+          const visibleItems = group.items.filter(
+            (item) => !item.adminOnly || isAdmin
+          );
 
-            {group.items.map((item) => (
-              <NavigationItem
-                key={item.label}
-                item={item}
-                active={activeNav === item.label}
-                expanded={isExpanded}
-                onClick={() =>
-                  handleNavigation(item.label)
-                }
-              />
-            ))}
-          </div>
-        ))}
+          return (
+            <div
+              className="cura-nav-group"
+              key={group.heading}
+            >
+              <div className="cura-nav-group-label">
+                {group.heading}
+              </div>
+
+              {visibleItems.map((item) => (
+                <NavigationItem
+                  key={item.label}
+                  item={item}
+                  active={activeNav === item.label}
+                  expanded={isExpanded}
+                  onClick={() =>
+                    handleNavigation(item.label)
+                  }
+                />
+              ))}
+            </div>
+          );
+        })}
 
         <div className="cura-nav-divider" />
 
@@ -478,15 +516,19 @@ export default function CuraDashboardSidebar({
       </nav>
 
       {/* FOOTER */}
+
       <div className="cura-nav-footer">
         <div className="cura-nav-account">
           <div className="cura-nav-avatar">
-            CU
+            {avatarLabel}
           </div>
 
           <div className="cura-nav-account-copy">
-            <strong>Workspace Owner</strong>
-            <small>Administrator</small>
+            <strong title={userEmail || accountName}>
+              {accountName}
+            </strong>
+
+            <small>{accountRole}</small>
           </div>
         </div>
 

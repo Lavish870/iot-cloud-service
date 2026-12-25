@@ -1,11 +1,18 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import CuraDashboardSidebar from "../../components/CuraDashboardSidebar";
 import DashboardWorkspaceManager from "../../components/DashboardWorkspaceManager";
 import ApiKeyManagement from "../../components/ApiKeyManagement";
+import AdminDeviceManagement from "../../components/AdminDeviceManagement";
+import AdminOtaManagement from "../../components/AdminOtaManagement";
+import ConsumerOtaUpdates from "../../components/ConsumerOtaUpdates";
+
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
 
 /* =========================================================
    TOPBAR ICONS
@@ -65,23 +72,159 @@ function Icon({ name, size = 18 }) {
 }
 
 /* =========================================================
+   SIMPLE EMPTY / ACCESS STATES
+========================================================= */
+
+function DashboardMessage({ title, description }) {
+  return (
+    <section
+      style={{
+        minHeight: "360px",
+        display: "grid",
+        placeItems: "center",
+        padding: "32px",
+      }}
+    >
+      <div
+        style={{
+          width: "100%",
+          maxWidth: "480px",
+          padding: "32px",
+          border: "1px solid rgba(255,255,255,0.09)",
+          borderRadius: "20px",
+          background: "rgba(255,255,255,0.025)",
+          textAlign: "center",
+        }}
+      >
+        <div
+          style={{
+            width: "46px",
+            height: "46px",
+            margin: "0 auto 18px",
+            borderRadius: "14px",
+            display: "grid",
+            placeItems: "center",
+            background: "rgba(255,79,0,0.12)",
+            color: "#FF4F00",
+            fontSize: "21px",
+          }}
+        >
+          ✦
+        </div>
+
+        <h2
+          style={{
+            margin: "0 0 9px",
+            color: "#F4F4F5",
+            fontSize: "19px",
+            fontWeight: 650,
+          }}
+        >
+          {title}
+        </h2>
+
+        <p
+          style={{
+            margin: 0,
+            color: "#92929B",
+            fontSize: "13px",
+            lineHeight: 1.7,
+          }}
+        >
+          {description}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/* =========================================================
    DASHBOARD PAGE
 ========================================================= */
 
 export default function DashboardOverview() {
   const [activeNav, setActiveNav] = useState("Overview");
 
-  const [mobileSidebarOpen, setMobileSidebarOpen] =
-    useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState("");
 
-  const [notificationOpen, setNotificationOpen] =
-    useState(false);
-
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [notificationOpen, setNotificationOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-
   const [notice, setNotice] = useState("");
-
   const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const userRole =
+    currentUser?.role === "admin" ? "admin" : "user";
+
+  const userEmail = currentUser?.email || "";
+
+  const profileLabel = userEmail
+    ? userEmail.split("@")[0]
+    : "CURA User";
+
+  const avatarLabel = userEmail
+    ? userEmail.charAt(0).toUpperCase()
+    : "CU";
+
+  /* =====================================================
+     LOAD AUTHENTICATED USER
+  ===================================================== */
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadCurrentUser() {
+      try {
+        setAuthLoading(true);
+        setAuthError("");
+
+        const response = await fetch(`${API_URL}/api/auth/me`, {
+          method: "GET",
+          credentials: "include",
+          cache: "no-store",
+        });
+
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(
+            result.message ||
+              (response.status === 401
+                ? "Your session has expired. Please sign in again."
+                : "Unable to verify your account.")
+          );
+        }
+
+        if (!result.user) {
+          throw new Error("The server did not return your account details.");
+        }
+
+        if (!cancelled) {
+          setCurrentUser(result.user);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setAuthError(
+            error instanceof TypeError
+              ? "Unable to reach the CURA server. Check that your backend is running."
+              : error.message || "Unable to load your account."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setAuthLoading(false);
+        }
+      }
+    }
+
+    loadCurrentUser();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   /* =====================================================
      LOGOUT
@@ -93,29 +236,20 @@ export default function DashboardOverview() {
     setIsSigningOut(true);
 
     try {
-      const API_URL = (
-        process.env.NEXT_PUBLIC_API_URL ||
-        "http://localhost:5000"
-      ).replace(/\/+$/, "");
-
-      const response = await fetch(
-        `${API_URL}/api/auth/logout`,
-        {
-          method: "POST",
-          credentials: "include",
-        }
-      );
+      const response = await fetch(`${API_URL}/api/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
 
       const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(
-          result.message ||
-          "Unable to sign out. Please try again."
+          result.message || "Unable to sign out. Please try again."
         );
       }
 
-      window.location.replace("/");
+      window.location.replace("/login");
     } catch (error) {
       const message =
         error instanceof TypeError
@@ -132,25 +266,108 @@ export default function DashboardOverview() {
   ===================================================== */
 
   function handleNavigation(label) {
-    setActiveNav(label);
+    const adminOnlyItems = ["Device Management"];
 
+    if (
+      adminOnlyItems.includes(label) &&
+      userRole !== "admin"
+    ) {
+      setNotice("You do not have permission to access this section.");
+      return;
+    }
+
+    setActiveNav(label);
     setMobileSidebarOpen(false);
     setNotificationOpen(false);
     setProfileOpen(false);
+    setNotice("");
+  }
 
-    if (
-      label !== "Overview" &&
-      label !== "API Key Management"
-    ) {
-      setNotice(
-        `${label} screen will be built next.`
+  /* =====================================================
+     PAGE CONTENT
+  ===================================================== */
+
+  function renderActivePage() {
+    if (authLoading) {
+      return (
+        <div
+          style={{
+            minHeight: "360px",
+            display: "grid",
+            placeItems: "center",
+            color: "#A1A1AA",
+            fontSize: "14px",
+          }}
+        >
+          Verifying your CURA account...
+        </div>
       );
+    }
 
-      window.setTimeout(() => {
-        setNotice("");
-      }, 3000);
-    } else {
-      setNotice("");
+    if (authError) {
+      return (
+        <DashboardMessage
+          title="Unable to load your account"
+          description={authError}
+        />
+      );
+    }
+
+    switch (activeNav) {
+      case "Overview":
+        return <DashboardWorkspaceManager />;
+
+      case "API Key Management":
+        return <ApiKeyManagement />;
+
+      case "OTA Updates":
+        return userRole === "admin" ? (
+          <AdminOtaManagement />
+        ) : (
+          <ConsumerOtaUpdates />
+        );
+
+      case "Device Management":
+        return userRole === "admin" ? (
+          <AdminDeviceManagement />
+        ) : (
+          <DashboardMessage
+            title="Access restricted"
+            description="Device Management is available to CURA administrators only."
+          />
+        );
+
+      case "AI Anomaly Detection":
+        return (
+          <DashboardMessage
+            title="AI Anomaly Detection"
+            description="This section is not connected yet. The anomaly detection interface will be added here."
+          />
+        );
+
+      case "Team & Access":
+        return (
+          <DashboardMessage
+            title="Team & Access"
+            description="Workspace member management is not available yet."
+          />
+        );
+
+      case "Settings":
+        return (
+          <DashboardMessage
+            title="Settings"
+            description="Workspace preferences will be available here."
+          />
+        );
+
+      default:
+        return (
+          <DashboardMessage
+            title={activeNav}
+            description="This section is not available yet."
+          />
+        );
     }
   }
 
@@ -160,7 +377,6 @@ export default function DashboardOverview() {
 
   return (
     <main className="cura-dashboard">
-
       {/* MOBILE SIDEBAR OVERLAY */}
 
       {mobileSidebarOpen && (
@@ -181,25 +397,22 @@ export default function DashboardOverview() {
         onClose={() => setMobileSidebarOpen(false)}
         isSigningOut={isSigningOut}
         isMobileOpen={mobileSidebarOpen}
+        userRole={userRole}
+        userEmail={userEmail}
       />
 
       {/* MAIN COLUMN */}
 
       <div className="db-main-column">
-
         {/* TOPBAR */}
 
         <header className="db-topbar">
-
           <div className="db-topbar-left">
-
             <button
               type="button"
               className="db-menu-button"
               aria-label="Open navigation"
-              onClick={() =>
-                setMobileSidebarOpen(true)
-              }
+              onClick={() => setMobileSidebarOpen(true)}
             >
               <Icon name="menu" size={19} />
             </button>
@@ -213,15 +426,12 @@ export default function DashboardOverview() {
 
               <strong>{activeNav}</strong>
             </div>
-
           </div>
 
           <div className="db-topbar-actions">
-
             {/* NOTIFICATIONS */}
 
             <div className="db-menu-container">
-
               <button
                 type="button"
                 className={`db-icon-button ${
@@ -230,78 +440,45 @@ export default function DashboardOverview() {
                 aria-label="Toggle notifications"
                 aria-expanded={notificationOpen}
                 onClick={() => {
-                  setNotificationOpen(!notificationOpen);
+                  setNotificationOpen((current) => !current);
                   setProfileOpen(false);
                 }}
               >
-                <Icon
-                  name="notifications"
-                  size={18}
-                />
-
-                <i />
+                <Icon name="notifications" size={18} />
               </button>
 
               {notificationOpen && (
                 <div className="db-popover db-notification-menu">
-
                   <div className="db-popover-heading">
-                    <strong>Active Alerts (7)</strong>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleNavigation("Alerts")
-                      }
-                    >
-                      View all
-                    </button>
+                    <strong>Notifications</strong>
                   </div>
 
                   <div className="db-notification-item">
-                    <strong>
-                      High Temperature Threshold
-                    </strong>
-
+                    <strong>No new notifications</strong>
                     <span>
-                      Warehouse Temp Monitor • 2m ago
+                      Live notification delivery is not connected yet.
                     </span>
                   </div>
-
-                  <div className="db-notification-item">
-                    <strong>
-                      Device Heartbeat Lost
-                    </strong>
-
-                    <span>
-                      Industrial Sensor Unit 04 • 14m ago
-                    </span>
-                  </div>
-
                 </div>
               )}
-
             </div>
 
             {/* PROFILE */}
 
             <div className="db-menu-container">
-
               <button
                 type="button"
                 className="db-profile-button"
                 aria-expanded={profileOpen}
                 onClick={() => {
-                  setProfileOpen(!profileOpen);
+                  setProfileOpen((current) => !current);
                   setNotificationOpen(false);
                 }}
               >
-                <span className="db-avatar">
-                  CU
-                </span>
+                <span className="db-avatar">{avatarLabel}</span>
 
                 <span className="db-profile-name">
-                  Workspace Owner
+                  {authLoading ? "Loading..." : profileLabel}
                 </span>
 
                 <Icon name="chevron" size={15} />
@@ -309,12 +486,42 @@ export default function DashboardOverview() {
 
               {profileOpen && (
                 <div className="db-popover db-profile-menu">
+                  <div
+                    style={{
+                      padding: "10px 14px",
+                      borderBottom: "1px solid rgba(255,255,255,0.08)",
+                    }}
+                  >
+                    <strong style={{ display: "block" }}>
+                      {profileLabel}
+                    </strong>
+
+                    <small
+                      style={{
+                        display: "block",
+                        marginTop: "4px",
+                        color: "#92929B",
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {userEmail || "Account"}
+                    </small>
+
+                    <small
+                      style={{
+                        display: "inline-block",
+                        marginTop: "8px",
+                        color: "#FF8655",
+                        textTransform: "capitalize",
+                      }}
+                    >
+                      {userRole}
+                    </small>
+                  </div>
 
                   <button
                     type="button"
-                    onClick={() =>
-                      handleNavigation("Settings")
-                    }
+                    onClick={() => handleNavigation("Settings")}
                   >
                     <Icon name="settings" size={16} />
                     Account Settings
@@ -322,9 +529,7 @@ export default function DashboardOverview() {
 
                   <button
                     type="button"
-                    onClick={() =>
-                      handleNavigation("Team & Access")
-                    }
+                    onClick={() => handleNavigation("Team & Access")}
                   >
                     <Icon name="users" size={16} />
                     Workspace Members
@@ -336,29 +541,17 @@ export default function DashboardOverview() {
                     disabled={isSigningOut}
                   >
                     <Icon name="logout" size={16} />
-
-                    {isSigningOut
-                      ? "Signing out..."
-                      : "Sign Out"}
+                    {isSigningOut ? "Signing out..." : "Sign Out"}
                   </button>
-
                 </div>
               )}
-
             </div>
-
           </div>
-
         </header>
 
-        {/* PAGE CONTENT */}
+        {/* ACTIVE PAGE */}
 
-        {activeNav === "API Key Management" ? (
-          <ApiKeyManagement />
-        ) : (
-          <DashboardWorkspaceManager />
-        )}
-
+        {renderActivePage()}
       </div>
 
       {/* GLOBAL TOAST */}
@@ -368,7 +561,6 @@ export default function DashboardOverview() {
           {notice}
         </div>
       )}
-
     </main>
   );
 }
