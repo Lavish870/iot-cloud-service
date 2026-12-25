@@ -42,29 +42,169 @@ function getReadingName(reading, index) {
   );
 }
 
+function getControlDevices(readings = []) {
+  const devices = new Map();
+
+  readings.forEach((reading) => {
+    const deviceId =
+      reading.device_id ||
+      reading.deviceId;
+
+    if (!deviceId) return;
+
+    if (!devices.has(deviceId)) {
+      devices.set(deviceId, {
+        id: deviceId,
+        name: reading.device_name ||
+          reading.deviceName ||
+          deviceId,
+      });
+    }
+  });
+
+  return Array.from(devices.values());
+}
+
+function getSliderDefaults(controlType) {
+  if (controlType === "sampling_interval") {
+    return {
+      minValue: 1,
+      maxValue: 60,
+      step: 1,
+    };
+  }
+
+  if (controlType === "auto_off") {
+    return {
+      minValue: 0,
+      maxValue: 3600,
+      step: 60,
+    };
+  }
+
+  return {
+    minValue: 0,
+    maxValue: 100,
+    step: 1,
+  };
+}
+
 export default function WidgetSettingsModal({
   widget,
   readings = [],
   onClose,
   onSave,
 }) {
-  const [title, setTitle] = useState(widget.title || "");
-  const [size, setSize] = useState(widget.size || "small");
-  const [readingId, setReadingId] = useState(
-    widget.readingId || widget.deviceId || ""
-  );
-  const [metricKey, setMetricKey] = useState(
-    widget.metricKey || "temperature_c"
+  const safeWidget = widget || {};
+
+  const [title, setTitle] = useState(
+    safeWidget.title || ""
   );
 
+  const [size, setSize] = useState(
+    safeWidget.size || "small"
+  );
+
+  const [readingId, setReadingId] = useState(
+    safeWidget.readingId || safeWidget.deviceId || ""
+  );
+
+  const [metricKey, setMetricKey] = useState(
+    safeWidget.metricKey || "temperature_c"
+  );
+
+  const [deviceId, setDeviceId] = useState(
+    safeWidget.deviceId || ""
+  );
+
+  const [outputId, setOutputId] = useState(
+    safeWidget.outputId || "relay_1"
+  );
+
+  const [autoOffSeconds, setAutoOffSeconds] = useState(
+    Number(safeWidget.autoOffSeconds || 0)
+  );
+
+  const [controlType, setControlType] = useState(
+    safeWidget.controlType || "pwm"
+  );
+
+  const [minValue, setMinValue] = useState(
+    Number(safeWidget.minValue ?? 0)
+  );
+
+  const [maxValue, setMaxValue] = useState(
+    Number(safeWidget.maxValue ?? 100)
+  );
+
+  const [step, setStep] = useState(
+    Number(safeWidget.step ?? 1)
+  );
+
+  const devices = getControlDevices(readings);
+
   useEffect(() => {
+    if (!widget) return;
+
     setTitle(widget.title || "");
     setSize(widget.size || "small");
-    setReadingId(widget.readingId || widget.deviceId || "");
-    setMetricKey(widget.metricKey || "temperature_c");
+
+    setReadingId(
+      widget.readingId || widget.deviceId || ""
+    );
+
+    setMetricKey(
+      widget.metricKey || "temperature_c"
+    );
+
+    setDeviceId(widget.deviceId || "");
+
+    setOutputId(
+      widget.outputId ||
+      (widget.controlType === "pwm" ? "pwm_1" : "relay_1")
+    );
+
+    setAutoOffSeconds(
+      Number(widget.autoOffSeconds || 0)
+    );
+
+    const nextControlType =
+      widget.controlType || "pwm";
+
+    setControlType(nextControlType);
+
+    const defaults = getSliderDefaults(nextControlType);
+
+    setMinValue(
+      Number(widget.minValue ?? defaults.minValue)
+    );
+
+    setMaxValue(
+      Number(widget.maxValue ?? defaults.maxValue)
+    );
+
+    setStep(
+      Number(widget.step ?? defaults.step)
+    );
   }, [widget]);
 
   if (!widget) return null;
+
+  function handleControlTypeChange(nextType) {
+    setControlType(nextType);
+
+    const defaults = getSliderDefaults(nextType);
+
+    setMinValue(defaults.minValue);
+    setMaxValue(defaults.maxValue);
+    setStep(defaults.step);
+
+    if (nextType === "pwm") {
+      setOutputId("pwm_1");
+    } else if (nextType === "auto_off") {
+      setOutputId("relay_1");
+    }
+  }
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -101,8 +241,71 @@ export default function WidgetSettingsModal({
         `${updatedWidget.deviceLabel} · ${selectedMetric?.unit || ""}`;
     }
 
+    if (widget.type === "device-controller") {
+      const selectedDevice = devices.find(
+        (device) => device.id === deviceId
+      );
+
+      updatedWidget.deviceId = deviceId;
+      updatedWidget.outputId = "relay_1";
+      updatedWidget.autoOffSeconds = autoOffSeconds;
+      updatedWidget.deviceLabel =
+        selectedDevice?.name || deviceId;
+    }
+
+    if (widget.type === "universal-slider") {
+      const selectedDevice = devices.find(
+        (device) => device.id === deviceId
+      );
+
+      updatedWidget.deviceId = deviceId;
+      updatedWidget.controlType = controlType;
+      updatedWidget.minValue = minValue;
+      updatedWidget.maxValue = maxValue;
+      updatedWidget.step = step;
+
+      updatedWidget.outputId =
+        controlType === "pwm"
+          ? "pwm_1"
+          : controlType === "auto_off"
+            ? "relay_1"
+            : "";
+
+      updatedWidget.deviceLabel =
+        selectedDevice?.name || deviceId;
+
+      updatedWidget.description =
+        controlType === "pwm"
+          ? "PWM output intensity"
+          : controlType === "sampling_interval"
+            ? "Sensor sampling interval"
+            : "Automatic output turn-off";
+    }
+
+    if (widget.type === "automation-rules") {
+      updatedWidget.deviceId = deviceId;
+      updatedWidget.deviceLabel =
+        deviceId
+          ? devices.find((device) => device.id === deviceId)?.name || deviceId
+          : "All devices";
+    }
+
     onSave(updatedWidget);
   }
+
+  const requiresDevice =
+    widget.type === "device-controller" ||
+    widget.type === "universal-slider";
+
+  const invalidSliderRange =
+    widget.type === "universal-slider" &&
+    (
+      !Number.isFinite(minValue) ||
+      !Number.isFinite(maxValue) ||
+      !Number.isFinite(step) ||
+      maxValue <= minValue ||
+      step <= 0
+    );
 
   return (
     <div
@@ -120,8 +323,12 @@ export default function WidgetSettingsModal({
         <header className="cura-config-header">
           <div>
             <span>WIDGET CONFIGURATION</span>
+
             <h2>Widget Settings</h2>
-            <p>Customize how this widget appears on your dashboard.</p>
+
+            <p>
+              Customize how this widget appears on your dashboard.
+            </p>
           </div>
 
           <button
@@ -140,7 +347,9 @@ export default function WidgetSettingsModal({
             <input
               type="text"
               value={title}
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={(event) =>
+                setTitle(event.target.value)
+              }
               maxLength={60}
               required
             />
@@ -151,13 +360,17 @@ export default function WidgetSettingsModal({
 
             <select
               value={size}
-              onChange={(event) => setSize(event.target.value)}
+              onChange={(event) =>
+                setSize(event.target.value)
+              }
             >
               <option value="small">Small</option>
               <option value="medium">Medium</option>
               <option value="full">Full width</option>
             </select>
           </label>
+
+          {/* SENSOR METRIC SETTINGS */}
 
           {widget.type === "sensor-metric" && (
             <>
@@ -219,6 +432,260 @@ export default function WidgetSettingsModal({
               )}
             </>
           )}
+
+          {/* DEVICE CONTROLLER SETTINGS */}
+
+          {widget.type === "device-controller" && (
+            <>
+              <div className="cura-config-divider" />
+
+              <div className="cura-config-section-title">
+                DEVICE CONTROLLER
+              </div>
+
+              <label>
+                Select device
+
+                <select
+                  value={deviceId}
+                  onChange={(event) =>
+                    setDeviceId(event.target.value)
+                  }
+                  required
+                >
+                  <option value="" disabled>
+                    Choose a device
+                  </option>
+
+                  {devices.map((device) => (
+                    <option
+                      value={device.id}
+                      key={device.id}
+                    >
+                      {device.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                Output
+
+                <select
+                  value={outputId}
+                  onChange={(event) =>
+                    setOutputId(event.target.value)
+                  }
+                  disabled
+                >
+                  <option value="relay_1">Relay 1</option>
+                </select>
+              </label>
+
+              <label>
+                Default auto-off duration (seconds)
+
+                <input
+                  type="number"
+                  min="0"
+                  max="3600"
+                  step="60"
+                  value={autoOffSeconds}
+                  onChange={(event) =>
+                    setAutoOffSeconds(
+                      Number(event.target.value)
+                    )
+                  }
+                />
+              </label>
+
+              <p className="cura-config-hint">
+                Set 0 for no automatic turn-off. You can also
+                change the duration directly from the widget.
+              </p>
+            </>
+          )}
+
+          {/* UNIVERSAL SLIDER SETTINGS */}
+
+          {widget.type === "universal-slider" && (
+            <>
+              <div className="cura-config-divider" />
+
+              <div className="cura-config-section-title">
+                SLIDER CONFIGURATION
+              </div>
+
+              <label>
+                Select device
+
+                <select
+                  value={deviceId}
+                  onChange={(event) =>
+                    setDeviceId(event.target.value)
+                  }
+                  required
+                >
+                  <option value="" disabled>
+                    Choose a device
+                  </option>
+
+                  {devices.map((device) => (
+                    <option
+                      value={device.id}
+                      key={device.id}
+                    >
+                      {device.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                Slider purpose
+
+                <select
+                  value={controlType}
+                  onChange={(event) =>
+                    handleControlTypeChange(event.target.value)
+                  }
+                >
+                  <option value="pwm">
+                    Output intensity (PWM)
+                  </option>
+
+                  <option value="sampling_interval">
+                    Sensor sampling interval
+                  </option>
+
+                  <option value="auto_off">
+                    Automatic turn-off timer
+                  </option>
+                </select>
+              </label>
+
+              {controlType !== "sampling_interval" && (
+                <label>
+                  Output
+
+                  <select
+                    value={outputId}
+                    onChange={(event) =>
+                      setOutputId(event.target.value)
+                    }
+                    disabled
+                  >
+                    {controlType === "pwm" ? (
+                      <option value="pwm_1">
+                        PWM Output 1
+                      </option>
+                    ) : (
+                      <option value="relay_1">
+                        Relay 1
+                      </option>
+                    )}
+                  </select>
+                </label>
+              )}
+
+              <div className="cura-config-control-grid">
+                <label>
+                  Minimum
+
+                  <input
+                    type="number"
+                    value={minValue}
+                    onChange={(event) =>
+                      setMinValue(Number(event.target.value))
+                    }
+                    required
+                  />
+                </label>
+
+                <label>
+                  Maximum
+
+                  <input
+                    type="number"
+                    value={maxValue}
+                    onChange={(event) =>
+                      setMaxValue(Number(event.target.value))
+                    }
+                    required
+                  />
+                </label>
+
+                <label>
+                  Step
+
+                  <input
+                    type="number"
+                    min="0.1"
+                    value={step}
+                    onChange={(event) =>
+                      setStep(Number(event.target.value))
+                    }
+                    required
+                  />
+                </label>
+              </div>
+
+              <p className="cura-config-hint">
+                {controlType === "pwm"
+                  ? "The slider controls output intensity from 0 to 100%."
+                  : controlType === "sampling_interval"
+                    ? "The slider changes how frequently the device publishes sensor readings."
+                    : "The slider changes the automatic turn-off duration for Relay 1. Set 0 to disable the timer."}
+              </p>
+
+              {invalidSliderRange && (
+                <p className="cura-config-error">
+                  Maximum must be greater than minimum, and step must be positive.
+                </p>
+              )}
+            </>
+          )}
+
+          {/* AUTOMATION WIDGET SETTINGS */}
+
+          {widget.type === "automation-rules" && (
+            <>
+              <div className="cura-config-divider" />
+
+              <div className="cura-config-section-title">
+                AUTOMATION FILTER
+              </div>
+
+              <label>
+                Device filter
+
+                <select
+                  value={deviceId}
+                  onChange={(event) =>
+                    setDeviceId(event.target.value)
+                  }
+                >
+                  <option value="">
+                    Show rules from all devices
+                  </option>
+
+                  {devices.map((device) => (
+                    <option
+                      value={device.id}
+                      key={device.id}
+                    >
+                      {device.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <p className="cura-config-hint">
+                The Automation Rules widget can manage threshold
+                rules for the selected device or all devices.
+              </p>
+            </>
+          )}
         </div>
 
         <footer className="cura-config-footer">
@@ -235,8 +702,9 @@ export default function WidgetSettingsModal({
             className="cura-config-save"
             disabled={
               !title.trim() ||
-              (widget.type === "sensor-metric" &&
-                !readingId)
+              (widget.type === "sensor-metric" && !readingId) ||
+              (requiresDevice && !deviceId) ||
+              invalidSliderRange
             }
           >
             Save Settings

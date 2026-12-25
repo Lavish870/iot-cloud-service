@@ -17181,3 +17181,621 @@ p {
     max-width: 100%;
   }
 }
+/* =========================================================
+   CURA DEVICE CONTROL WIDGETS
+========================================================= */
+
+.cura-control-widget,
+.cura-automation-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  color: var(--text, #fafafa);
+}
+
+.cura-control-device-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.cura-control-device-row > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cura-control-device-row strong {
+  overflow: hidden;
+  color: var(--text, #fafafa);
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cura-control-device-row small {
+  color: var(--muted, #a1a1aa);
+  font-size: 11px;
+}
+
+.cura-control-status-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+  background: #71717a;
+}
+
+.cura-control-status-dot.is-online {
+  background: #22c55e;
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.35);
+}
+
+.cura-control-status-dot.is-offline {
+  background: #71717a;
+}
+
+.cura-control-state,
+.cura-control-type-label {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.09));
+  border-radius: 999px;
+  background: var(--surface-2, #202025);
+  color: var(--muted, #a1a1aa);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.cura-control-state.is-on {
+  border-color: rgba(34, 197, 94, 0.3);
+  background: rgba(34, 197, 94, 0.1);
+  color: #4ade80;
+}
+
+.cura-control-state.is-off {
+  color: var(--muted, #a1a1aa);
+}
+
+.cura-control-power-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 82px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.09));
+  border-radius: 16px;
+  background: var(--surface-2, #202025);
+  color: var(--text, #fafafa);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.cura-control-power-button.is-off:hover:not(:disabled) {
+  border-color: rgba(255, 79, 0, 0.5);
+  background: rgba(255, 79, 0, 0.09);
+}
+
+.cura-control-power-button.is-on {
+  border-color: rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.09);
+  color: #4ade80;
+}
+
+.cura-control-power-button.is-on:hover:not(:disabled) {
+  background: rgba(34, 197, 94, 0.15);
+}
+
+.cura-control-power-button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.cura-control-power-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cura-control-power-icon {
+  display: grid;
+  width: 39px;
+  height: 39px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.cura-control-divider {
+  width: 100%;
+  height: 1px;
+  background: var(--line, rgba(255, 255, 255, 0.09));
+}
+
+.cura-control-setting-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cura-control-setting-heading > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cura-control-setting-heading strong {
+  color: var(--text, #fafafa);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.cura-control-setting-heading small {
+  max-width: 240px;
+  color: var(--muted, #a1a1aa);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.cura-control-setting-heading > span,
+.cura-control-slider-value {
+  flex: 0 0 auto;
+  color: var(--orange, #ff4f00);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.cura-control-range {
+  width: 100%;
+  height: 5px;
+  margin: 5px 0;
+  border-radius: 999px;
+  outline: none;
+  appearance: none;
+  background: var(--surface-2, #202025);
+  accent-color: var(--orange, #ff4f00);
+  cursor: pointer;
+}
+
+.cura-control-range::-webkit-slider-thumb {
+  width: 17px;
+  height: 17px;
+  border: 3px solid var(--text, #fafafa);
+  border-radius: 50%;
+  appearance: none;
+  background: var(--orange, #ff4f00);
+  box-shadow: 0 0 0 4px rgba(255, 79, 0, 0.13);
+}
+
+.cura-control-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--text, #fafafa);
+  border-radius: 50%;
+  background: var(--orange, #ff4f00);
+  box-shadow: 0 0 0 4px rgba(255, 79, 0, 0.13);
+}
+
+.cura-control-range-labels {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--subtle, #71717a);
+  font-size: 10px;
+}
+
+.cura-control-hint {
+  margin: -5px 0 0;
+  color: var(--subtle, #71717a);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.cura-control-apply-button,
+.cura-automation-add-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--orange, #ff4f00);
+  border-radius: 10px;
+  background: var(--orange, #ff4f00);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    background 180ms ease;
+}
+
+.cura-control-apply-button:hover:not(:disabled),
+.cura-automation-add-button:hover:not(:disabled) {
+  background: #e64700;
+}
+
+.cura-control-apply-button:active:not(:disabled),
+.cura-automation-add-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.cura-control-apply-button:disabled,
+.cura-automation-add-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.cura-control-message {
+  padding: 10px 12px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.09));
+  border-radius: 10px;
+  background: var(--surface-2, #202025);
+  color: var(--muted, #a1a1aa);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.cura-control-message.is-warning {
+  border-color: rgba(245, 158, 11, 0.22);
+  background: rgba(245, 158, 11, 0.06);
+  color: #fbbf24;
+}
+
+.cura-control-message.is-error {
+  border-color: rgba(239, 68, 68, 0.22);
+  background: rgba(239, 68, 68, 0.06);
+  color: #fca5a5;
+}
+
+.cura-control-message.is-success {
+  border-color: rgba(34, 197, 94, 0.22);
+  background: rgba(34, 197, 94, 0.06);
+  color: #86efac;
+}
+
+/* =========================================================
+   AUTOMATION RULES WIDGET
+========================================================= */
+
+.cura-automation-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cura-automation-toolbar > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted, #a1a1aa);
+  font-size: 11px;
+}
+
+.cura-automation-count {
+  color: var(--text, #fafafa);
+  font-size: 17px;
+  font-weight: 850;
+}
+
+.cura-automation-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.09));
+  border-radius: 13px;
+  background: var(--surface-3, #111114);
+}
+
+.cura-automation-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: var(--muted, #a1a1aa);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.cura-automation-form input,
+.cura-automation-form select,
+.cura-control-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.09));
+  border-radius: 9px;
+  outline: none;
+  background: var(--surface-2, #202025);
+  color: var(--text, #fafafa);
+  font: inherit;
+  font-size: 12px;
+}
+
+.cura-automation-form input:focus,
+.cura-automation-form select:focus,
+.cura-control-select:focus {
+  border-color: rgba(255, 79, 0, 0.7);
+}
+
+.cura-automation-threshold-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cura-automation-action-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.09));
+  border-radius: 10px;
+  background: var(--surface-2, #202025);
+}
+
+.cura-automation-action-preview span {
+  color: var(--subtle, #71717a);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.cura-automation-action-preview strong {
+  color: var(--text, #fafafa);
+  font-size: 12px;
+}
+
+.cura-automation-action-preview small {
+  color: var(--muted, #a1a1aa);
+  font-size: 10px;
+}
+
+.cura-automation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.cura-automation-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.09));
+  border-radius: 11px;
+  background: var(--surface-2, #202025);
+}
+
+.cura-automation-rule-indicator {
+  padding-top: 4px;
+}
+
+.cura-automation-rule-indicator i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #71717a;
+}
+
+.cura-automation-rule-indicator i.is-active {
+  background: #22c55e;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);
+}
+
+.cura-automation-rule-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.cura-automation-rule-copy strong {
+  display: block;
+  color: var(--text, #fafafa);
+  font-size: 12px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.cura-automation-rule-copy p {
+  margin: 5px 0;
+  color: var(--muted, #a1a1aa);
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.cura-automation-rule-copy small {
+  color: var(--subtle, #71717a);
+  font-size: 9px;
+  overflow-wrap: anywhere;
+}
+
+.cura-automation-rule-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+}
+
+.cura-automation-toggle,
+.cura-automation-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.09));
+  border-radius: 8px;
+  background: var(--surface-3, #111114);
+  color: var(--muted, #a1a1aa);
+  font-size: 9px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cura-automation-toggle.is-enabled {
+  border-color: rgba(34, 197, 94, 0.25);
+  background: rgba(34, 197, 94, 0.08);
+  color: #4ade80;
+}
+
+.cura-automation-delete {
+  min-width: 28px;
+  font-size: 17px;
+}
+
+.cura-automation-delete:hover {
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #f87171;
+}
+
+/* =========================================================
+   ADD WIDGET LIBRARY THUMBNAILS
+========================================================= */
+
+.cura-thumbnail-control,
+.cura-thumbnail-control-slider,
+.cura-thumbnail-automation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px;
+}
+
+.cura-thumbnail-control > span {
+  display: grid;
+  width: 35px;
+  height: 35px;
+  place-items: center;
+  border: 1px solid rgba(255, 79, 0, 0.4);
+  border-radius: 50%;
+  color: var(--orange, #ff4f00);
+  font-size: 20px;
+}
+
+.cura-thumbnail-control > i {
+  width: 35%;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--surface-2, #202025);
+}
+
+.cura-thumbnail-control-slider {
+  position: relative;
+  flex-direction: column;
+}
+
+.cura-thumbnail-control-slider i {
+  width: 75%;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--surface-2, #202025);
+}
+
+.cura-thumbnail-control-slider span {
+  position: absolute;
+  top: 23px;
+  left: 43%;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--orange, #ff4f00);
+}
+
+.cura-thumbnail-control-slider b {
+  width: 55%;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--orange, #ff4f00);
+}
+
+.cura-thumbnail-automation {
+  flex-direction: column;
+}
+
+.cura-thumbnail-automation i,
+.cura-thumbnail-automation span,
+.cura-thumbnail-automation b {
+  display: block;
+  width: 75%;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--surface-2, #202025);
+}
+
+.cura-thumbnail-automation i {
+  width: 45%;
+  background: var(--orange, #ff4f00);
+}
+
+/* =========================================================
+   WIDGET SETTINGS MODAL ADDITIONS
+========================================================= */
+
+.cura-config-control-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.cura-config-control-grid label {
+  min-width: 0;
+}
+
+.cura-config-error {
+  margin: 0;
+  color: #f87171;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* =========================================================
+   RESPONSIVE CONTROL WIDGETS
+========================================================= */
+
+@media (max-width: 520px) {
+  .cura-automation-threshold-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cura-config-control-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cura-automation-rule {
+    flex-wrap: wrap;
+  }
+
+  .cura-automation-rule-actions {
+    margin-left: auto;
+  }
+
+  .cura-control-setting-heading small {
+    max-width: 180px;
+  }
+}

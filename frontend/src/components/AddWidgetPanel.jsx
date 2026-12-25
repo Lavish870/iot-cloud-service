@@ -174,6 +174,40 @@ const staticWidgets = [
     size: "small",
     symbol: "⚠",
   },
+  {
+    id: "template-device-controller",
+    type: "device-controller",
+    title: "Device Controller",
+    description: "Switch an output and configure its auto-off timer",
+    category: "Controls",
+    size: "small",
+    symbol: "⏻",
+    outputId: "relay_1",
+    autoOffSeconds: 0,
+  },
+  {
+    id: "template-universal-slider",
+    type: "universal-slider",
+    title: "Control Slider",
+    description: "Adjust PWM, sensor interval or output timer",
+    category: "Controls",
+    size: "small",
+    symbol: "≋",
+    controlType: "pwm",
+    outputId: "pwm_1",
+    minValue: 0,
+    maxValue: 100,
+    step: 1,
+  },
+  {
+    id: "template-automation-rules",
+    type: "automation-rules",
+    title: "Automation Rules",
+    description: "Automate outputs from sensor thresholds",
+    category: "Controls",
+    size: "medium",
+    symbol: "⚙",
+  },
 ];
 
 /* =========================================================
@@ -389,6 +423,35 @@ function WidgetThumbnail({ item }) {
     );
   }
 
+  if (item.type === "device-controller") {
+    return (
+      <div className="cura-library-thumbnail cura-thumbnail-control">
+        <span>⏻</span>
+        <i />
+      </div>
+    );
+  }
+
+  if (item.type === "universal-slider") {
+    return (
+      <div className="cura-library-thumbnail cura-thumbnail-control-slider">
+        <i />
+        <span />
+        <b />
+      </div>
+    );
+  }
+
+  if (item.type === "automation-rules") {
+    return (
+      <div className="cura-library-thumbnail cura-thumbnail-automation">
+        <i />
+        <span />
+        <b />
+      </div>
+    );
+  }
+
   return (
     <div className="cura-library-thumbnail cura-thumbnail-list">
       <i />
@@ -407,6 +470,7 @@ const categories = [
   "All",
   "Sensors",
   "Devices",
+  "Controls",
   "Analytics",
 ];
 

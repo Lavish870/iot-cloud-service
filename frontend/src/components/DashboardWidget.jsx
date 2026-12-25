@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  DeviceControllerWidget,
+  UniversalSliderWidget,
+  AutomationRulesWidget,
+} from "./DeviceControlWidgets";
+
 /* =========================================================
    READING HELPERS
 ========================================================= */
@@ -219,6 +225,9 @@ function WidgetGlyph({ type }) {
     "telemetry-table": "▤",
     "activity-timeline": "◷",
     alerts: "⚠",
+    "device-controller": "⏻",
+    "universal-slider": "≋",
+    "automation-rules": "⚙",
   };
 
   return (
@@ -1129,6 +1138,30 @@ function WidgetContent({ widget, readings }) {
 
     case "alerts":
       return <AlertsBody />;
+
+    case "device-controller":
+      return (
+        <DeviceControllerWidget
+          widget={widget}
+          readings={readings}
+        />
+      );
+
+    case "universal-slider":
+      return (
+        <UniversalSliderWidget
+          widget={widget}
+          readings={readings}
+        />
+      );
+
+    case "automation-rules":
+      return (
+        <AutomationRulesWidget
+          widget={widget}
+          readings={readings}
+        />
+      );
 
     default:
       return (

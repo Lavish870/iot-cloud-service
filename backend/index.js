@@ -16,6 +16,8 @@ const { rateLimit } = require("express-rate-limit");
 
 const User = require("./models/user");
 const dashboardRoutes = require("./routes/dashboardRoutes");
+const createDeviceControlRoutes = require("./routes/deviceControlRoutes");
+const { evaluateAutomationRules } = require("./services/automationEngine");
 
 const app = express();
 const server = http.createServer(app);
@@ -282,6 +284,7 @@ function publicUser(user) {
     createdAt: user.createdAt,
   };
 }
+
 // --------------------------------------------------
 // DASHBOARD ROUTES
 // --------------------------------------------------
@@ -446,6 +449,137 @@ function addConnectionStatus(reading, now = Date.now()) {
 }
 
 // --------------------------------------------------
+// Device control API and MQTT command publishing
+// --------------------------------------------------
+
+function getDeviceSnapshots() {
+  const latestByDevice = new Map();
+
+  for (const reading of latestReadings.values()) {
+    const current = latestByDevice.get(reading.device_id);
+
+    if (
+      !current ||
+      Date.parse(reading.received_at) >
+        Date.parse(current.received_at)
+    ) {
+      latestByDevice.set(reading.device_id, reading);
+    }
+  }
+
+  return Array.from(latestByDevice.values())
+    .map((reading) => addConnectionStatus(reading))
+    .sort((a, b) =>
+      String(a.device_name).localeCompare(String(b.device_name))
+    );
+}
+
+function isDeviceOnline(deviceId) {
+  return getDeviceSnapshots().some(
+    (device) =>
+      device.device_id === deviceId &&
+      device.is_connected
+  );
+}
+
+function publishDeviceCommand(deviceId, command) {
+  if (!mqttClient || !mqttClient.connected) {
+    return Promise.reject(
+      new Error("MQTT backend connection is unavailable.")
+    );
+  }
+
+  const topic = `cura/devices/${deviceId}/commands`;
+
+  return new Promise((resolve, reject) => {
+    mqttClient.publish(
+      topic,
+      JSON.stringify(command),
+      {
+        qos: 1,
+        retain: false,
+      },
+      (error) => {
+        if (error) {
+          return reject(error);
+        }
+
+        console.log("[MQTT] Command published", {
+          device: deviceId,
+          topic,
+          command,
+        });
+
+        resolve();
+      }
+    );
+  });
+}
+
+app.use(
+  "/api/control",
+  requireAuth,
+  createDeviceControlRoutes({
+    getDevices: getDeviceSnapshots,
+    isDeviceOnline,
+    publishDeviceCommand,
+  })
+);
+
+// --------------------------------------------------
+// Actuator state normalization
+// --------------------------------------------------
+
+function normalizeOutputStates(value) {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value)
+  ) {
+    return {};
+  }
+
+  const outputs = {};
+
+  for (const [key, state] of Object.entries(value)) {
+    if (
+      /^[a-zA-Z0-9_-]{1,32}$/.test(key) &&
+      typeof state === "boolean"
+    ) {
+      outputs[key] = state;
+    }
+  }
+
+  return outputs;
+}
+
+function normalizePwmOutputs(value) {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value)
+  ) {
+    return {};
+  }
+
+  const outputs = {};
+
+  for (const [key, level] of Object.entries(value)) {
+    if (
+      /^[a-zA-Z0-9_-]{1,32}$/.test(key) &&
+      typeof level === "number" &&
+      Number.isFinite(level) &&
+      level >= 0 &&
+      level <= 100
+    ) {
+      outputs[key] = level;
+    }
+  }
+
+  return outputs;
+}
+
+// --------------------------------------------------
 // MQTT telemetry processor
 // --------------------------------------------------
 
@@ -539,10 +673,38 @@ function processTelemetry(topic, message) {
 
     ...sensorValues,
 
+    outputs: normalizeOutputStates(data.outputs),
+
+    pwm_outputs: normalizePwmOutputs(data.pwm_outputs),
+
+    sampling_interval_seconds:
+      typeof data.sampling_interval_seconds === "number" &&
+      Number.isFinite(data.sampling_interval_seconds)
+        ? data.sampling_interval_seconds
+        : null,
+
+    auto_off_seconds:
+      typeof data.auto_off_seconds === "number" &&
+      Number.isFinite(data.auto_off_seconds)
+        ? data.auto_off_seconds
+        : 0,
+
     received_at: new Date().toISOString(),
   };
 
   latestReadings.set(readingId, reading);
+
+  // Evaluate saved automation rules for this device.
+  void evaluateAutomationRules({
+    deviceId,
+    reading,
+    publishDeviceCommand,
+  }).catch((error) => {
+    console.error(
+      "[AUTOMATION] Evaluation failed:",
+      error.message
+    );
+  });
 
   console.log("[MQTT] Telemetry received", {
     device: deviceId,
@@ -970,7 +1132,7 @@ async function startServer() {
       );
     });
 
-    // MQTT subscriber only. Broker is started separately.
+    // Existing MQTT connection handles telemetry and commands.
     startMqtt();
 
     server.listen(PORT, "0.0.0.0", () => {
