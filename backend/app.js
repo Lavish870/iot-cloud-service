@@ -5,11 +5,14 @@ const cookieParser = require("cookie-parser");
 
 const authRoutes = require("./routes/authRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
+
 const createDeviceControlRoutes = require("./routes/deviceControlRoutes");
 const createReadingRoutes = require("./routes/readingRoutes");
 const createHealthRoutes = require("./routes/healthRoutes");
 const createAdminRoutes = require("./routes/adminRoutes");
 const createApiKeyRoutes = require("./routes/apiKeyRoutes");
+const createFirmwareRoutes = require("./routes/firmwareRoutes");
+const createOtaRoutes = require("./routes/otaRoutes");
 
 const { requireAuth } = require("./middleware/authMiddleware");
 const requireAdmin = require("./middleware/adminMiddleware");
@@ -20,6 +23,8 @@ function createApp({
   telemetryService,
   mqttService,
   demoSensorService,
+  firmwareStorageService,
+  otaService,
   mongoose,
   offlineAfterMs = 30000,
 }) {
@@ -55,8 +60,7 @@ function createApp({
 
   // ------------------------------------------------
   // API KEY MANAGEMENT
-  // Logged-in users can manage their own API keys.
-  // This is NOT an admin-only feature.
+  // Logged-in users manage their own API keys.
   // ------------------------------------------------
 
   app.use(
@@ -105,7 +109,36 @@ function createApp({
   );
 
   // ------------------------------------------------
-  // ADMIN ROUTES
+  // ADMIN FIRMWARE MANAGEMENT
+  // Admin accounts only.
+  // ------------------------------------------------
+
+  app.use(
+    "/api/admin/firmware",
+    requireAuth,
+    requireAdmin,
+    createFirmwareRoutes({
+      firmwareStorageService,
+    })
+  );
+
+  // ------------------------------------------------
+  // CONSUMER OTA ROUTES
+  // Authenticated users can access only their
+  // own registered devices and deployments.
+  // ------------------------------------------------
+
+  app.use(
+    "/api/ota",
+    requireAuth,
+    createOtaRoutes({
+      otaService,
+      isDeviceOnline: telemetryService.isDeviceOnline,
+    })
+  );
+
+  // ------------------------------------------------
+  // OTHER ADMIN ROUTES
   // Both authentication and admin role are required.
   // ------------------------------------------------
 

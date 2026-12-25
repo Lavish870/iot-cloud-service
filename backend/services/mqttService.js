@@ -1,15 +1,48 @@
 
 const mqtt = require("mqtt");
 
-const MQTT_TOPIC = "cura/devices/+/telemetry";
+const TELEMETRY_TOPIC = "cura/devices/+/telemetry";
+const OTA_STATUS_TOPIC = "cura/devices/+/ota/status";
+
+const DEVICE_ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
 
 function createMqttService({
   url,
   username,
   password,
   processTelemetry,
+  processOtaStatus,
 } = {}) {
   let client = null;
+
+  // ------------------------------------------------
+  // SUBSCRIBE TO A TOPIC
+  // ------------------------------------------------
+
+  function subscribeTopic(topic) {
+    if (!client || !client.connected) {
+      return;
+    }
+
+    client.subscribe(
+      topic,
+      { qos: 1 },
+      (error) => {
+        if (error) {
+          console.error(
+            `[MQTT] Subscription failed (${topic}):`,
+            error.message
+          );
+
+          return;
+        }
+
+        console.log(
+          `[MQTT] Subscribed to ${topic}`
+        );
+      }
+    );
+  }
 
   // ------------------------------------------------
   // START MQTT CONNECTION
@@ -18,14 +51,17 @@ function createMqttService({
   function start() {
     if (!url || !username || !password) {
       console.warn(
-        "[MQTT] Missing configuration. Telemetry subscriber is disabled."
+        "[MQTT] Missing configuration. Subscriber is disabled."
       );
 
       return false;
     }
 
     if (client) {
-      console.warn("[MQTT] Client has already been initialized.");
+      console.warn(
+        "[MQTT] Client has already been initialized."
+      );
+
       return false;
     }
 
@@ -43,6 +79,9 @@ function createMqttService({
 
       reconnectPeriod: 3000,
       connectTimeout: 10000,
+
+      clean: true,
+      resubscribe: true,
     });
 
     // ----------------------------------------------
@@ -52,31 +91,59 @@ function createMqttService({
     client.on("connect", () => {
       console.log("[MQTT] Connected to broker.");
 
-      client.subscribe(
-        MQTT_TOPIC,
-        { qos: 0 },
-        (error) => {
-          if (error) {
-            console.error(
-              "[MQTT] Subscribe failed:",
-              error.message
+      subscribeTopic(TELEMETRY_TOPIC);
+      subscribeTopic(OTA_STATUS_TOPIC);
+    });
+
+    // ----------------------------------------------
+    // INCOMING MESSAGES
+    // ----------------------------------------------
+
+    client.on("message", (topic, message) => {
+      try {
+        if (
+          typeof topic !== "string" ||
+          !topic.startsWith("cura/devices/")
+        ) {
+          return;
+        }
+
+        // OTA DEVICE STATUS
+        if (
+          /^cura\/devices\/[a-zA-Z0-9_-]{1,64}\/ota\/status$/.test(
+            topic
+          )
+        ) {
+          if (typeof processOtaStatus !== "function") {
+            console.warn(
+              "[OTA MQTT] Status received, but no OTA handler is configured."
             );
 
             return;
           }
 
-          console.log(`[MQTT] Subscribed to ${MQTT_TOPIC}`);
+          Promise.resolve(
+            processOtaStatus(topic, message)
+          ).catch((error) => {
+            console.error(
+              "[OTA MQTT] Status processing failed:",
+              error.message
+            );
+          });
+
+          return;
         }
-      );
-    });
 
-    // ----------------------------------------------
-    // INCOMING TELEMETRY
-    // ----------------------------------------------
+        // SENSOR TELEMETRY
+        if (
+          /^cura\/devices\/[a-zA-Z0-9_-]{1,64}\/telemetry$/.test(
+            topic
+          )
+        ) {
+          processTelemetry(topic, message);
+          return;
+        }
 
-    client.on("message", (topic, message) => {
-      try {
-        processTelemetry(topic, message);
       } catch (error) {
         console.error(
           "[MQTT] Message processing error:",
@@ -90,7 +157,10 @@ function createMqttService({
     // ----------------------------------------------
 
     client.on("error", (error) => {
-      console.error("[MQTT] Error:", error.message);
+      console.error(
+        "[MQTT] Error:",
+        error.message
+      );
     });
 
     client.on("reconnect", () => {
@@ -98,7 +168,15 @@ function createMqttService({
     });
 
     client.on("offline", () => {
-      console.warn("[MQTT] Subscriber is offline.");
+      console.warn(
+        "[MQTT] Subscriber is offline."
+      );
+    });
+
+    client.on("close", () => {
+      console.warn(
+        "[MQTT] Connection closed."
+      );
     });
 
     return true;
@@ -109,13 +187,32 @@ function createMqttService({
   // ------------------------------------------------
 
   function publishDeviceCommand(deviceId, command) {
-    if (!client || !client.connected) {
+    if (!DEVICE_ID_PATTERN.test(deviceId || "")) {
       return Promise.reject(
-        new Error("MQTT backend connection is unavailable.")
+        new Error("Invalid device ID.")
       );
     }
 
-    const topic = `cura/devices/${deviceId}/commands`;
+    if (!client || !client.connected) {
+      return Promise.reject(
+        new Error(
+          "MQTT backend connection is unavailable."
+        )
+      );
+    }
+
+    if (
+      !command ||
+      typeof command !== "object" ||
+      Array.isArray(command)
+    ) {
+      return Promise.reject(
+        new Error("Invalid device command.")
+      );
+    }
+
+    const topic =
+      `cura/devices/${deviceId}/commands`;
 
     return new Promise((resolve, reject) => {
       client.publish(
@@ -130,11 +227,14 @@ function createMqttService({
             return reject(error);
           }
 
-          console.log("[MQTT] Command published", {
-            device: deviceId,
-            topic,
-            command,
-          });
+          console.log(
+            "[MQTT] Command published:",
+            {
+              device: deviceId,
+              topic,
+              commandType: command.type,
+            }
+          );
 
           resolve();
         }
@@ -163,10 +263,17 @@ function createMqttService({
     client = null;
 
     return new Promise((resolve) => {
-      currentClient.end(true, {}, () => {
-        console.log("[MQTT] Connection closed.");
-        resolve();
-      });
+      currentClient.end(
+        true,
+        {},
+        () => {
+          console.log(
+            "[MQTT] Connection closed."
+          );
+
+          resolve();
+        }
+      );
     });
   }
 

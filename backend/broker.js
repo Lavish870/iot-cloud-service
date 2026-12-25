@@ -1,3 +1,4 @@
+
 const net = require("node:net");
 const path = require("node:path");
 const { timingSafeEqual } = require("node:crypto");
@@ -18,6 +19,9 @@ const BACKEND_PASSWORD = process.env.MQTT_PASSWORD;
 
 const DEVICE_USERNAME = process.env.MQTT_DEVICE_USERNAME;
 const DEVICE_PASSWORD = process.env.MQTT_DEVICE_PASSWORD;
+
+const TELEMETRY_TOPIC = "cura/devices/+/telemetry";
+const OTA_STATUS_TOPIC = "cura/devices/+/ota/status";
 
 // --------------------------------------------------
 // Validate environment variables
@@ -43,7 +47,11 @@ function validateConfig() {
     );
   }
 
-  if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  if (
+    !Number.isInteger(PORT) ||
+    PORT < 1 ||
+    PORT > 65535
+  ) {
     throw new Error("Invalid MQTT port.");
   }
 }
@@ -67,7 +75,10 @@ function compareSecret(provided, expected) {
     return false;
   }
 
-  return timingSafeEqual(providedBuffer, expectedBuffer);
+  return timingSafeEqual(
+    providedBuffer,
+    expectedBuffer
+  );
 }
 
 // --------------------------------------------------
@@ -94,52 +105,97 @@ function getDeviceId(clientId) {
 }
 
 // --------------------------------------------------
+// Topic helpers
+// --------------------------------------------------
+
+function isValidDeviceId(deviceId) {
+  return /^[a-zA-Z0-9_-]{1,64}$/.test(deviceId);
+}
+
+function isDeviceTelemetryTopic(topic, deviceId) {
+  return (
+    topic ===
+    `cura/devices/${deviceId}/telemetry`
+  );
+}
+
+function isDeviceOTAStatusTopic(topic, deviceId) {
+  return (
+    topic ===
+    `cura/devices/${deviceId}/ota/status`
+  );
+}
+
+function isDeviceCommandTopic(topic) {
+  return /^cura\/devices\/[a-zA-Z0-9_-]{1,64}\/commands$/.test(
+    topic
+  );
+}
+
+// --------------------------------------------------
 // Topic authorization
 // --------------------------------------------------
 
 function authorizePublish(client, packet, callback) {
-  // Allow broker-generated internal messages.
   if (!client) {
     return callback(null);
   }
 
   const topic = packet.topic;
 
-  // Clients must never publish to reserved system topics.
-  if (topic.startsWith("$SYS/")) {
-    return callback(new Error("Not authorized."));
+  if (
+    typeof topic !== "string" ||
+    topic.startsWith("$SYS/")
+  ) {
+    return callback(
+      new Error("Not authorized.")
+    );
   }
 
-  // Backend can publish device commands.
+  // Backend can publish only device commands.
   if (client.curaRole === "backend") {
-    const allowed = /^cura\/devices\/[a-zA-Z0-9_-]+\/commands$/.test(
-      topic
-    );
-
     return callback(
-      allowed ? null : new Error("Not authorized.")
-    );
-  }
-
-  // Device can publish only its own telemetry.
-  if (client.curaRole === "device") {
-    const expectedTopic =
-      `cura/devices/${client.curaDeviceId}/telemetry`;
-
-    return callback(
-      topic === expectedTopic
+      isDeviceCommandTopic(topic)
         ? null
         : new Error("Not authorized.")
     );
   }
 
-  return callback(new Error("Not authorized."));
+  // Device can publish only its own telemetry
+  // and OTA status.
+  if (client.curaRole === "device") {
+    const deviceId = client.curaDeviceId;
+
+    const allowed =
+      isDeviceTelemetryTopic(topic, deviceId) ||
+      isDeviceOTAStatusTopic(topic, deviceId);
+
+    return callback(
+      allowed
+        ? null
+        : new Error("Not authorized.")
+    );
+  }
+
+  return callback(
+    new Error("Not authorized.")
+  );
 }
 
-function authorizeSubscribe(client, subscription, callback) {
+function authorizeSubscribe(
+  client,
+  subscription,
+  callback
+) {
   if (client.curaRole === "backend") {
-    const allowed =
-      subscription.topic === "cura/devices/+/telemetry";
+    const allowedTopics = [
+      TELEMETRY_TOPIC,
+      OTA_STATUS_TOPIC,
+    ];
+
+    const allowed = allowedTopics.includes(
+      subscription.topic
+    );
 
     return callback(
       null,
@@ -151,12 +207,11 @@ function authorizeSubscribe(client, subscription, callback) {
     const expectedTopic =
       `cura/devices/${client.curaDeviceId}/commands`;
 
-    const allowed =
-      subscription.topic === expectedTopic;
-
     return callback(
       null,
-      allowed ? subscription : null
+      subscription.topic === expectedTopic
+        ? subscription
+        : null
     );
   }
 
@@ -170,7 +225,6 @@ function authorizeSubscribe(client, subscription, callback) {
 async function startBroker() {
   validateConfig();
 
-  // Load Aedes as an ES module from this CommonJS project.
   const { Aedes } = await import("aedes");
 
   const aedes = await Aedes.createBroker({
@@ -274,6 +328,14 @@ async function startBroker() {
   aedes.on("publish", (packet, client) => {
     if (!client) return;
 
+    if (packet.topic.endsWith("/ota/status")) {
+      console.log(
+        `[OTA MQTT] Device status received: ${packet.topic}`
+      );
+
+      return;
+    }
+
     console.log(
       `[MQTT] Published by ${client.id}: ${packet.topic}`
     );
@@ -314,6 +376,7 @@ async function startBroker() {
   console.log(`[CURA MQTT] Host: ${HOST}`);
   console.log(`[CURA MQTT] Port: ${PORT}`);
   console.log("[CURA MQTT] Authentication enabled");
+  console.log("[CURA MQTT] OTA status channel enabled");
   console.log("-----------------------------------");
 
   // ------------------------------------------------

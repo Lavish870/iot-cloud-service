@@ -14,6 +14,8 @@ const createApp = require("./app");
 const createTelemetryService = require("./services/telemetryService");
 const createMqttService = require("./services/mqttService");
 const createDemoSensorService = require("./services/demoSensorService");
+const createFirmwareStorageService = require("./services/firmwareStorageService");
+const createOtaService = require("./services/otaService");
 
 const {
   evaluateAutomationRules,
@@ -30,6 +32,7 @@ const DEVICE_OFFLINE_AFTER_MS = 30 * 1000;
 // --------------------------------------------------
 
 let mqttService;
+let otaService;
 
 function publishDeviceCommand(deviceId, command) {
   return mqttService.publishDeviceCommand(
@@ -57,6 +60,16 @@ const demoSensorService = createDemoSensorService({
 });
 
 // --------------------------------------------------
+// FIRMWARE STORAGE SERVICE
+// --------------------------------------------------
+
+const firmwareStorageService =
+  createFirmwareStorageService({
+    mongoose,
+    bucketName: "curaFirmware",
+  });
+
+// --------------------------------------------------
 // MQTT INITIALIZATION
 // --------------------------------------------------
 
@@ -64,7 +77,34 @@ mqttService = createMqttService({
   url: config.MQTT_URL,
   username: config.MQTT_USERNAME,
   password: config.MQTT_PASSWORD,
+
   processTelemetry: telemetryService.processTelemetry,
+
+  // OTA service is initialized immediately below.
+  // This callback executes when MQTT messages arrive.
+  processOtaStatus: (topic, message) => {
+    if (!otaService) {
+      console.warn(
+        "[OTA] Service is not initialized."
+      );
+
+      return;
+    }
+
+    return otaService.processOtaStatus(
+      topic,
+      message
+    );
+  },
+});
+
+// --------------------------------------------------
+// OTA DEPLOYMENT SERVICE
+// --------------------------------------------------
+
+otaService = createOtaService({
+  firmwareStorageService,
+  publishDeviceCommand,
 });
 
 // --------------------------------------------------
@@ -77,6 +117,9 @@ const app = createApp({
   telemetryService,
   mqttService,
   demoSensorService,
+
+  firmwareStorageService,
+  otaService,
 
   mongoose,
 
@@ -121,6 +164,8 @@ async function startServer() {
     );
 
     console.log("[CURA] Demo Sensor service initialized.");
+    console.log("[CURA] Firmware storage initialized.");
+    console.log("[CURA] OTA deployment service initialized.");
 
     console.log("-----------------------------------");
   } catch (error) {
@@ -169,13 +214,10 @@ async function shutdown(signal) {
       });
     }
 
-    // Stop all demo simulation timers.
     demoSensorService.stop();
 
-    // Close MQTT connection.
     await mqttService.stop();
 
-    // Disconnect database.
     await mongoose.disconnect();
 
     console.log("[CURA] Shutdown complete.");
