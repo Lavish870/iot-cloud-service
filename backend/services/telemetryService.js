@@ -1,4 +1,3 @@
-
 const SENSOR_FIELD_ALIASES = {
   temperature_c: [
     "temperature_c",
@@ -58,10 +57,15 @@ const SENSOR_FIELD_ALIASES = {
   ],
 };
 
+/* =========================================================
+   TELEMETRY SERVICE
+========================================================= */
+
 function createTelemetryService({
   offlineAfterMs = 30000,
   evaluateAutomationRules,
   publishDeviceCommand,
+  saveHistoricalReading,
 } = {}) {
   const latestReadings = new Map();
 
@@ -204,6 +208,47 @@ function createTelemetryService({
   }
 
   // ------------------------------------------------
+  // HISTORICAL READING PERSISTENCE
+  // ------------------------------------------------
+
+  function persistHistoricalReading(reading) {
+    if (typeof saveHistoricalReading !== "function") {
+      return;
+    }
+
+    /*
+      Persistence runs independently from live telemetry.
+
+      The MQTT processing flow must never wait for MongoDB.
+      A database failure should not interrupt live readings.
+    */
+
+    void Promise.resolve()
+      .then(() => saveHistoricalReading(reading))
+      .then((result) => {
+        if (result?.saved === false) {
+          console.warn(
+            "[HISTORY] Reading was not saved:",
+            {
+              device: reading.device_id,
+              reason: result.reason,
+            }
+          );
+        }
+      })
+      .catch((error) => {
+        console.error(
+          "[HISTORY] Failed to save telemetry:",
+          {
+            device: reading.device_id,
+            sensor: reading.sensor,
+            error: error.message,
+          }
+        );
+      });
+  }
+
+  // ------------------------------------------------
   // PROCESS MQTT TELEMETRY
   // ------------------------------------------------
 
@@ -316,9 +361,22 @@ function createTelemetryService({
       received_at: new Date().toISOString(),
     };
 
+    // ----------------------------------------------
+    // UPDATE LIVE READING
+    // ----------------------------------------------
+
     latestReadings.set(readingId, reading);
 
-    // Evaluate saved automation rules.
+    // ----------------------------------------------
+    // SAVE HISTORICAL READING
+    // ----------------------------------------------
+
+    persistHistoricalReading(reading);
+
+    // ----------------------------------------------
+    // AUTOMATION ENGINE
+    // ----------------------------------------------
+
     if (typeof evaluateAutomationRules === "function") {
       void evaluateAutomationRules({
         deviceId,
@@ -331,6 +389,10 @@ function createTelemetryService({
         );
       });
     }
+
+    // ----------------------------------------------
+    // TELEMETRY LOG
+    // ----------------------------------------------
 
     console.log("[MQTT] Telemetry received", {
       device: deviceId,
@@ -367,6 +429,10 @@ function createTelemetryService({
       );
   }
 
+  // ------------------------------------------------
+  // DEVICE ONLINE STATUS
+  // ------------------------------------------------
+
   function isDeviceOnline(deviceId) {
     return getDeviceSnapshots().some(
       (device) =>
@@ -376,7 +442,7 @@ function createTelemetryService({
   }
 
   // ------------------------------------------------
-  // READING QUERIES
+  // LATEST READING QUERIES
   // ------------------------------------------------
 
   function getLatestReadings(now = Date.now()) {
@@ -398,6 +464,10 @@ function createTelemetryService({
       addConnectionStatus(reading, now)
     );
   }
+
+  // ------------------------------------------------
+  // EXPORT SERVICE METHODS
+  // ------------------------------------------------
 
   return {
     processTelemetry,

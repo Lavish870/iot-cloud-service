@@ -1,4 +1,3 @@
-
 const http = require("http");
 
 // Load environment configuration first.
@@ -12,6 +11,8 @@ const {
 const createApp = require("./app");
 
 const createTelemetryService = require("./services/telemetryService");
+const createTelemetryHistoryService = require("./services/telemetryHistoryService");
+
 const createMqttService = require("./services/mqttService");
 const createDemoSensorService = require("./services/demoSensorService");
 const createFirmwareStorageService = require("./services/firmwareStorageService");
@@ -42,6 +43,13 @@ function publishDeviceCommand(deviceId, command) {
 }
 
 // --------------------------------------------------
+// TELEMETRY HISTORY SERVICE
+// --------------------------------------------------
+
+const telemetryHistoryService =
+  createTelemetryHistoryService();
+
+// --------------------------------------------------
 // REAL SENSOR TELEMETRY SERVICE
 // --------------------------------------------------
 
@@ -49,6 +57,10 @@ const telemetryService = createTelemetryService({
   offlineAfterMs: DEVICE_OFFLINE_AFTER_MS,
   evaluateAutomationRules,
   publishDeviceCommand,
+
+  // Save every valid telemetry reading to MongoDB.
+  saveHistoricalReading:
+    telemetryHistoryService.saveReading,
 });
 
 // --------------------------------------------------
@@ -163,6 +175,7 @@ async function startServer() {
       } seconds`
     );
 
+    console.log("[CURA] Telemetry history service initialized.");
     console.log("[CURA] Demo Sensor service initialized.");
     console.log("[CURA] Firmware storage initialized.");
     console.log("[CURA] OTA deployment service initialized.");
