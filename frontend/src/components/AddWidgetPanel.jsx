@@ -138,6 +138,9 @@ const staticWidgets = [
     size: "medium",
     symbol: "▦",
   },
+
+  /* DEVICES */
+
   {
     id: "template-device-status",
     type: "device-status",
@@ -173,6 +176,18 @@ const staticWidgets = [
     category: "Devices",
     size: "small",
     symbol: "⚠",
+  },
+
+  /* AI */
+
+  {
+    id: "template-anomaly-reports",
+    type: "anomaly-reports",
+    title: "AI Anomaly Reports",
+    description: "Gemini-powered sensor diagnostics",
+    category: "AI",
+    size: "full",
+    symbol: "✦",
   },
 
   /* BUTTONS */
@@ -305,27 +320,16 @@ export function buildWidgetLibrary(readings = []) {
 
       sensorWidgets.push({
         id: `sensor-${encodeURIComponent(readingId)}-${field.key}`,
-
         type: "sensor-metric",
-
         title: field.title,
-
         description: `${deviceLabel} · ${field.unit}`,
-
         readingId,
-
         deviceId: readingId,
-
         deviceLabel,
-
         metricKey: field.key,
-
         unit: field.unit,
-
         symbol: field.symbol,
-
         category: "Sensors",
-
         size: "small",
       });
     });
@@ -447,6 +451,29 @@ function WidgetThumbnail({ item }) {
     );
   }
 
+  if (item.type === "anomaly-reports") {
+    return (
+      <div className="cura-library-thumbnail cura-thumbnail-anomaly">
+        <div className="cura-thumbnail-anomaly-heading">
+          <span>✦</span>
+          <i />
+        </div>
+
+        <div className="cura-thumbnail-anomaly-content">
+          <strong />
+          <span />
+          <span />
+        </div>
+
+        <div className="cura-thumbnail-anomaly-footer">
+          <i />
+          <i />
+          <i />
+        </div>
+      </div>
+    );
+  }
+
   if (item.type === "device-controller") {
     return (
       <div className="cura-library-thumbnail cura-thumbnail-control">
@@ -498,6 +525,7 @@ const categories = [
   "All",
   "Sensors",
   "Devices",
+  "AI",
   "Buttons",
   "Sliders",
   "Automation",

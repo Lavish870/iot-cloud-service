@@ -1,6 +1,189 @@
 const mongoose = require("mongoose");
 
 /* =========================================================
+   AI REPORT SUB-SCHEMAS
+========================================================= */
+
+const possibleCauseSchema = new mongoose.Schema(
+  {
+    cause: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+    },
+
+    likelihood: {
+      type: String,
+      enum: ["low", "medium", "high"],
+      default: "low",
+    },
+
+    reasoning: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+    },
+  },
+  {
+    _id: false,
+  }
+);
+
+/* =========================================================
+   AI ANALYSIS SNAPSHOT
+
+   Preserves the readings Gemini originally analyzed,
+   even when subsequent readings update the event.
+========================================================= */
+
+const aiAnalysisSnapshotSchema = new mongoose.Schema(
+  {
+    observedValue: Number,
+
+    baselineMedian: Number,
+
+    anomalyScore: Number,
+
+    modifiedZScore: Number,
+
+    direction: {
+      type: String,
+      enum: ["high", "low"],
+    },
+
+    sampleCount: Number,
+
+    detectedAt: Date,
+  },
+  {
+    _id: false,
+  }
+);
+
+/* =========================================================
+   AI REPORT SCHEMA
+========================================================= */
+
+const aiReportSchema = new mongoose.Schema(
+  {
+    // Report generation lifecycle.
+    status: {
+      type: String,
+
+      enum: [
+        "not_generated",
+        "pending",
+        "generating",
+        "generated",
+        "failed",
+      ],
+
+      default: "not_generated",
+    },
+
+    // Original anomaly information used by Gemini.
+    analysisSnapshot: {
+      type: aiAnalysisSnapshotSchema,
+      default: null,
+    },
+
+    // Gemini-generated report.
+    title: {
+      type: String,
+      trim: true,
+      maxlength: 150,
+      default: "",
+    },
+
+    summary: {
+      type: String,
+      trim: true,
+      maxlength: 2000,
+      default: "",
+    },
+
+    possibleCauses: {
+      type: [possibleCauseSchema],
+      default: [],
+    },
+
+    recommendedActions: {
+      type: [
+        {
+          type: String,
+          trim: true,
+          maxlength: 500,
+        },
+      ],
+      default: [],
+    },
+
+    impact: {
+      type: String,
+      trim: true,
+      maxlength: 1500,
+      default: "",
+    },
+
+    confidence: {
+      type: String,
+      enum: ["low", "medium", "high"],
+      default: "low",
+    },
+
+    // Gemini's severity assessment.
+    severityAssessment: {
+      type: String,
+
+      enum: [
+        "warning",
+        "high",
+        "critical",
+      ],
+
+      default: "warning",
+    },
+
+    limitations: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+      default: "",
+    },
+
+    // Gemini model information.
+    model: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: "",
+    },
+
+    // Report generation timestamps.
+    attemptedAt: {
+      type: Date,
+      default: null,
+    },
+
+    generatedAt: {
+      type: Date,
+      default: null,
+    },
+
+    // Sanitized error information, if generation fails.
+    errorMessage: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: "",
+    },
+  },
+  {
+    _id: false,
+  }
+);
+
+/* =========================================================
    ANOMALY EVENT SCHEMA
 ========================================================= */
 
@@ -47,6 +230,7 @@ const anomalyEventSchema = new mongoose.Schema(
     metricKey: {
       type: String,
       required: true,
+
       enum: [
         "temperature_c",
         "humidity_percent",
@@ -83,7 +267,7 @@ const anomalyEventSchema = new mongoose.Schema(
       required: true,
     },
 
-    // Severity is based on the anomaly score.
+    // Statistical detection severity.
     severity: {
       type: String,
       enum: ["warning", "high", "critical"],
@@ -163,6 +347,15 @@ const anomalyEventSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+
+    // Gemini AI report.
+    aiReport: {
+      type: aiReportSchema,
+
+      default: () => ({
+        status: "not_generated",
+      }),
+    },
   },
   {
     timestamps: true,
@@ -200,9 +393,11 @@ anomalyEventSchema.index(
   },
   {
     unique: true,
+
     partialFilterExpression: {
       status: "active",
     },
+
     name: "unique_active_sensor_anomaly",
   }
 );

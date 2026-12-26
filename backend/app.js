@@ -1,4 +1,3 @@
-
 const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
@@ -8,6 +7,7 @@ const dashboardRoutes = require("./routes/dashboardRoutes");
 
 const createDeviceControlRoutes = require("./routes/deviceControlRoutes");
 const createReadingRoutes = require("./routes/readingRoutes");
+const createAnomalyRoutes = require("./routes/anomalyRoutes");
 const createHealthRoutes = require("./routes/healthRoutes");
 const createAdminRoutes = require("./routes/adminRoutes");
 const createApiKeyRoutes = require("./routes/apiKeyRoutes");
@@ -106,6 +106,16 @@ function createApp({
       telemetryService,
       offlineAfterMs,
     })
+  );
+
+  // ------------------------------------------------
+  // ANOMALY DETECTION AND AI REPORT ROUTES
+  // ------------------------------------------------
+
+  app.use(
+    "/api/anomalies",
+    requireAuth,
+    createAnomalyRoutes()
   );
 
   // ------------------------------------------------

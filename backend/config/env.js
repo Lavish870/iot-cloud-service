@@ -27,6 +27,16 @@ const MQTT_USERNAME = process.env.MQTT_USERNAME;
 const MQTT_PASSWORD = process.env.MQTT_PASSWORD;
 
 // --------------------------------------------------
+// GEMINI AI CONFIGURATION
+// --------------------------------------------------
+
+const GEMINI_API_KEY =
+  process.env.GEMINI_API_KEY || "";
+
+const GEMINI_MODEL =
+  process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+
+// --------------------------------------------------
 // VALIDATE REQUIRED CONFIGURATION
 // --------------------------------------------------
 
@@ -61,7 +71,11 @@ module.exports = {
   FRONTEND_ORIGINS,
   NODE_ENV,
   IS_PRODUCTION,
+
   MQTT_URL,
   MQTT_USERNAME,
   MQTT_PASSWORD,
+
+  GEMINI_API_KEY,
+  GEMINI_MODEL,
 };

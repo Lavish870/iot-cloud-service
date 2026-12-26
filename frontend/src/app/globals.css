@@ -24237,3 +24237,1262 @@ p {
     transition: none !important;
   }
 }
+/* =========================================================
+   CURA AI — ANOMALY REPORTS WIDGET
+========================================================= */
+
+.cura-anomaly-widget {
+  --anomaly-bg: #111114;
+  --anomaly-card: #19191e;
+  --anomaly-border: rgba(255, 255, 255, 0.075);
+  --anomaly-text: #f4f4f5;
+  --anomaly-muted: #898993;
+  --anomaly-accent: #ff6429;
+
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 15px;
+  color: var(--anomaly-text);
+  animation: cura-anomaly-enter 350ms ease both;
+}
+
+@keyframes cura-anomaly-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================================
+   TOOLBAR
+========================================================= */
+
+.cura-anomaly-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cura-anomaly-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--anomaly-border);
+  border-radius: 8px;
+  background: #111114;
+}
+
+.cura-anomaly-filter button {
+  min-height: 29px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--anomaly-muted);
+  font-size: 9px;
+  font-weight: 750;
+  text-transform: capitalize;
+  cursor: pointer;
+  transition:
+    color 180ms ease,
+    background 180ms ease,
+    border-color 180ms ease;
+}
+
+.cura-anomaly-filter button:hover {
+  color: var(--anomaly-text);
+}
+
+.cura-anomaly-filter button.is-active {
+  border-color: rgba(255, 100, 41, 0.2);
+  background: rgba(255, 100, 41, 0.1);
+  color: #ff956d;
+}
+
+.cura-anomaly-refresh {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid var(--anomaly-border);
+  border-radius: 7px;
+  background: #1b1b20;
+  color: #c5c5cd;
+  font-size: 9px;
+  font-weight: 750;
+  cursor: pointer;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease;
+}
+
+.cura-anomaly-refresh:hover:not(:disabled) {
+  border-color: rgba(255, 100, 41, 0.3);
+  background: rgba(255, 100, 41, 0.07);
+}
+
+.cura-anomaly-refresh:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cura-anomaly-refresh > span {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.cura-anomaly-refresh .is-spinning {
+  animation: cura-anomaly-spin 800ms linear infinite;
+}
+
+@keyframes cura-anomaly-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =========================================================
+   SUMMARY
+========================================================= */
+
+.cura-anomaly-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.cura-anomaly-summary > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px;
+  border: 1px solid var(--anomaly-border);
+  border-radius: 10px;
+  background: linear-gradient(145deg, #202025, #151518);
+  box-shadow:
+    4px 4px 9px rgba(0, 0, 0, 0.35),
+    -3px -3px 8px rgba(255, 255, 255, 0.012);
+}
+
+.cura-anomaly-summary > div > span {
+  color: #777781;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+}
+
+.cura-anomaly-summary > div > strong {
+  overflow: hidden;
+  color: #f0f0f2;
+  font-family: Manrope, sans-serif;
+  font-size: 19px;
+  font-weight: 850;
+  text-overflow: ellipsis;
+  text-transform: capitalize;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   EVENT LIST
+========================================================= */
+
+.cura-anomaly-event-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cura-anomaly-event {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 15px;
+  padding: 17px;
+  overflow: hidden;
+  border: 1px solid var(--anomaly-border);
+  border-radius: 12px;
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.025),
+      transparent 45%
+    ),
+    #17171b;
+  transition:
+    border-color 200ms ease,
+    transform 200ms ease,
+    background 200ms ease;
+}
+
+.cura-anomaly-event:hover {
+  border-color: rgba(255, 255, 255, 0.13);
+}
+
+.cura-anomaly-event.is-critical {
+  border-left: 3px solid #f87171;
+}
+
+.cura-anomaly-event.is-high {
+  border-left: 3px solid #fb923c;
+}
+
+.cura-anomaly-event.is-warning {
+  border-left: 3px solid #eab308;
+}
+
+/* EVENT HEADER */
+
+.cura-anomaly-event-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 13px;
+}
+
+.cura-anomaly-event-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 11px;
+}
+
+.cura-anomaly-event-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border: 1px solid rgba(248, 113, 113, 0.2);
+  border-radius: 10px;
+  background: rgba(248, 113, 113, 0.07);
+  color: #fca5a5;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.cura-anomaly-event-title > div:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cura-anomaly-event-title strong {
+  overflow: hidden;
+  color: #f4f4f5;
+  font-family: Manrope, sans-serif;
+  font-size: 12px;
+  font-weight: 850;
+  text-overflow: ellipsis;
+}
+
+.cura-anomaly-event-title span {
+  overflow: hidden;
+  color: var(--anomaly-muted);
+  font-size: 9px;
+  text-overflow: ellipsis;
+}
+
+/* SEVERITY */
+
+.cura-anomaly-severity {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid var(--anomaly-border);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.025);
+  color: #c9c9d0;
+  font-size: 8px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.cura-anomaly-severity i {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.cura-anomaly-severity.is-critical {
+  border-color: rgba(248, 113, 113, 0.2);
+  background: rgba(248, 113, 113, 0.08);
+  color: #fca5a5;
+}
+
+.cura-anomaly-severity.is-high {
+  border-color: rgba(251, 146, 60, 0.2);
+  background: rgba(251, 146, 60, 0.08);
+  color: #fdba74;
+}
+
+.cura-anomaly-severity.is-warning {
+  border-color: rgba(234, 179, 8, 0.2);
+  background: rgba(234, 179, 8, 0.07);
+  color: #fde047;
+}
+
+/* =========================================================
+   OBSERVED VALUES
+========================================================= */
+
+.cura-anomaly-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.cura-anomaly-values > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.cura-anomaly-values > div > span {
+  color: #81818b;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.cura-anomaly-values > div > strong {
+  overflow: hidden;
+  color: #f0f0f2;
+  font-family: Manrope, sans-serif;
+  font-size: clamp(14px, 2vw, 20px);
+  font-weight: 850;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cura-anomaly-values > div > strong small {
+  margin-left: 3px;
+  color: #8c8c96;
+  font-family: Inter, sans-serif;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+/* =========================================================
+   EVENT META
+========================================================= */
+
+.cura-anomaly-event-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: #83838d;
+  font-size: 8px;
+}
+
+.cura-anomaly-event-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cura-anomaly-event-meta > span > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #777781;
+}
+
+.cura-anomaly-event-meta > span > i.is-active {
+  background: #fb923c;
+  box-shadow: 0 0 8px rgba(251, 146, 60, 0.4);
+}
+
+.cura-anomaly-event-meta > span > i.is-resolved {
+  background: #4ade80;
+}
+
+/* =========================================================
+   AI REPORT PREVIEW
+========================================================= */
+
+.cura-anomaly-report-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px;
+  border: 1px solid rgba(255, 100, 41, 0.13);
+  border-radius: 9px;
+  background:
+    linear-gradient(
+      100deg,
+      rgba(255, 100, 41, 0.07),
+      rgba(255, 100, 41, 0.015)
+    );
+}
+
+.cura-anomaly-report-preview-copy {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+}
+
+.cura-anomaly-report-preview-copy > span {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 31px;
+  place-items: center;
+  border: 1px solid rgba(255, 100, 41, 0.2);
+  border-radius: 8px;
+  background: rgba(255, 100, 41, 0.09);
+  color: #ff956d;
+  font-size: 17px;
+}
+
+.cura-anomaly-report-preview-copy > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cura-anomaly-report-preview-copy strong {
+  color: #f1f1f3;
+  font-size: 9px;
+  font-weight: 850;
+}
+
+.cura-anomaly-report-preview button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid rgba(255, 100, 41, 0.2);
+  border-radius: 6px;
+  background: rgba(255, 100, 41, 0.07);
+  color: #ff9c77;
+  font-size: 9px;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease;
+}
+
+.cura-anomaly-report-preview button:hover {
+  border-color: rgba(255, 100, 41, 0.4);
+  background: rgba(255, 100, 41, 0.14);
+}
+
+.cura-anomaly-report-preview button > span {
+  font-size: 14px;
+}
+
+/* REPORT STATUS */
+
+.cura-anomaly-report-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #a1a1aa;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.cura-anomaly-report-status > i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.cura-anomaly-report-status.is-generated {
+  color: #4ade80;
+}
+
+.cura-anomaly-report-status.is-pending,
+.cura-anomaly-report-status.is-generating {
+  color: #fdba74;
+}
+
+.cura-anomaly-report-status.is-generating > i {
+  animation: cura-anomaly-status-pulse 1.1s ease infinite;
+}
+
+.cura-anomaly-report-status.is-failed {
+  color: #fca5a5;
+}
+
+.cura-anomaly-report-status.is-not_generated {
+  color: #8b8b95;
+}
+
+@keyframes cura-anomaly-status-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* =========================================================
+   EXPANDED REPORT
+========================================================= */
+
+.cura-anomaly-expanded-report {
+  padding-top: 2px;
+  animation: cura-anomaly-expand 250ms ease both;
+}
+
+@keyframes cura-anomaly-expand {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cura-anomaly-ai-report {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 17px;
+  padding: 15px;
+  border: 1px solid rgba(255, 100, 41, 0.13);
+  border-radius: 10px;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(255, 100, 41, 0.07),
+      transparent 35%
+    ),
+    #121215;
+}
+
+.cura-anomaly-ai-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.cura-anomaly-ai-heading > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cura-anomaly-ai-eyebrow {
+  color: #ff936b;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.13em;
+}
+
+.cura-anomaly-ai-heading h4 {
+  margin: 0;
+  color: #f4f4f5;
+  font-family: Manrope, sans-serif;
+  font-size: 13px;
+  font-weight: 850;
+  line-height: 1.5;
+}
+
+.cura-anomaly-ai-model {
+  flex: 0 0 auto;
+  padding: 5px 7px;
+  border: 1px solid rgba(255, 100, 41, 0.2);
+  border-radius: 5px;
+  background: rgba(255, 100, 41, 0.075);
+  color: #ff956d;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+}
+
+/* REPORT SECTIONS */
+
+.cura-anomaly-report-section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cura-anomaly-section-label {
+  color: #888891;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.cura-anomaly-report-section > p {
+  margin: 0;
+  color: #c5c5cc;
+  font-size: 10px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.cura-anomaly-muted {
+  margin: 0;
+  color: #85858f;
+  font-size: 9px;
+  line-height: 1.7;
+}
+
+/* =========================================================
+   POSSIBLE CAUSES
+========================================================= */
+
+.cura-anomaly-causes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cura-anomaly-cause {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.cura-anomaly-cause-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.cura-anomaly-cause-heading > strong {
+  min-width: 0;
+  color: #e5e5e9;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.cura-anomaly-cause > p {
+  margin: 0;
+  color: #9999a3;
+  font-size: 9px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.cura-anomaly-likelihood {
+  padding: 4px 6px;
+  border: 1px solid var(--anomaly-border);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.025);
+  color: #b3b3bc;
+  font-size: 7px;
+  font-weight: 850;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+.cura-anomaly-likelihood.is-high {
+  border-color: rgba(248, 113, 113, 0.17);
+  background: rgba(248, 113, 113, 0.055);
+  color: #fca5a5;
+}
+
+.cura-anomaly-likelihood.is-medium {
+  border-color: rgba(251, 146, 60, 0.17);
+  background: rgba(251, 146, 60, 0.055);
+  color: #fdba74;
+}
+
+.cura-anomaly-likelihood.is-low {
+  color: #a1a1aa;
+}
+
+/* =========================================================
+   RECOMMENDED ACTIONS
+========================================================= */
+
+.cura-anomaly-actions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cura-anomaly-action {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.cura-anomaly-action > span {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  place-items: center;
+  border: 1px solid rgba(255, 100, 41, 0.18);
+  border-radius: 6px;
+  background: rgba(255, 100, 41, 0.07);
+  color: #ff956d;
+  font-size: 8px;
+  font-weight: 850;
+}
+
+.cura-anomaly-action > p {
+  min-width: 0;
+  margin: 2px 0 0;
+  color: #bdbdc5;
+  font-size: 9px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================================
+   AI ASSESSMENT
+========================================================= */
+
+.cura-anomaly-assessment {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cura-anomaly-assessment > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px;
+  border: 1px solid var(--anomaly-border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.cura-anomaly-assessment > div > span {
+  color: #85858f;
+  font-size: 8px;
+  font-weight: 750;
+}
+
+.cura-anomaly-assessment > div > strong {
+  color: #d4d4d8;
+  font-family: Manrope, sans-serif;
+  font-size: 12px;
+  font-weight: 850;
+  text-transform: capitalize;
+}
+
+.cura-anomaly-assessment > div > strong.is-low {
+  color: #a1a1aa;
+}
+
+.cura-anomaly-assessment > div > strong.is-medium {
+  color: #fdba74;
+}
+
+.cura-anomaly-assessment > div > strong.is-high {
+  color: #fca5a5;
+}
+
+.cura-anomaly-assessment > div > strong.is-critical {
+  color: #f87171;
+}
+
+.cura-anomaly-assessment > div > strong.is-warning {
+  color: #fde047;
+}
+
+/* =========================================================
+   LIMITATIONS
+========================================================= */
+
+.cura-anomaly-limitations {
+  padding: 11px;
+  border: 1px solid rgba(234, 179, 8, 0.13);
+  border-radius: 8px;
+  background: rgba(234, 179, 8, 0.035);
+}
+
+.cura-anomaly-limitations > strong {
+  color: #e8cb82;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.cura-anomaly-limitations > p {
+  margin: 6px 0 0;
+  color: #a9a39a;
+  font-size: 9px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* REPORT FOOTER */
+
+.cura-anomaly-report-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 7px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  color: #71717a;
+  font-size: 8px;
+}
+
+/* =========================================================
+   PENDING / GENERATING REPORT
+========================================================= */
+
+.cura-anomaly-report-pending {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px;
+  border: 1px solid rgba(255, 100, 41, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 100, 41, 0.035);
+}
+
+.cura-anomaly-report-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  border: 1px solid rgba(255, 100, 41, 0.18);
+  border-radius: 8px;
+  color: #ff956d;
+  font-size: 14px;
+}
+
+.cura-anomaly-report-pending > div:last-child {
+  min-width: 0;
+}
+
+.cura-anomaly-report-pending strong {
+  color: #dedee3;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.cura-anomaly-report-pending p {
+  margin: 6px 0 0;
+  color: #92929c;
+  font-size: 9px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================================
+   EMPTY STATE
+========================================================= */
+
+.cura-anomaly-empty {
+  display: flex;
+  min-height: 230px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 25px 18px;
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  border-radius: 11px;
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(255, 100, 41, 0.07),
+      transparent 55%
+    ),
+    #141417;
+  text-align: center;
+}
+
+.cura-anomaly-empty-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border: 1px solid rgba(255, 100, 41, 0.2);
+  border-radius: 16px;
+  background: rgba(255, 100, 41, 0.08);
+  color: #ff956d;
+  font-size: 25px;
+  box-shadow: 0 0 25px rgba(255, 100, 41, 0.07);
+}
+
+.cura-anomaly-empty > strong {
+  color: #e8e8eb;
+  font-family: Manrope, sans-serif;
+  font-size: 13px;
+  font-weight: 850;
+}
+
+.cura-anomaly-empty > p {
+  max-width: 340px;
+  margin: 0;
+  color: #85858f;
+  font-size: 9px;
+  line-height: 1.8;
+}
+
+.cura-anomaly-monitoring {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 5px;
+  color: #8eaa9a;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+}
+
+.cura-anomaly-monitoring i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 9px rgba(74, 222, 128, 0.55);
+}
+
+/* =========================================================
+   LOADING
+========================================================= */
+
+.cura-anomaly-loading {
+  display: flex;
+  min-height: 200px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.cura-anomaly-spinner {
+  width: 27px;
+  height: 27px;
+  border: 2px solid rgba(255, 100, 41, 0.16);
+  border-top-color: #ff7540;
+  border-radius: 50%;
+  animation: cura-anomaly-spin 750ms linear infinite;
+}
+
+.cura-anomaly-loading > strong {
+  color: #e8e8eb;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.cura-anomaly-loading > p {
+  margin: 0;
+  color: #85858f;
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+/* =========================================================
+   ERROR
+========================================================= */
+
+.cura-anomaly-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(248, 113, 113, 0.17);
+  border-radius: 8px;
+  background: rgba(248, 113, 113, 0.045);
+}
+
+.cura-anomaly-error > span {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  flex: 0 0 27px;
+  place-items: center;
+  border: 1px solid rgba(248, 113, 113, 0.18);
+  border-radius: 8px;
+  color: #fca5a5;
+  font-weight: 900;
+}
+
+.cura-anomaly-error > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.cura-anomaly-error strong {
+  color: #fca5a5;
+  font-size: 9px;
+  font-weight: 850;
+}
+
+.cura-anomaly-error p {
+  margin: 5px 0 0;
+  color: #a9a0a0;
+  font-size: 8px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.cura-anomaly-error button {
+  flex: 0 0 auto;
+  padding: 7px 9px;
+  border: 1px solid rgba(248, 113, 113, 0.2);
+  border-radius: 6px;
+  background: rgba(248, 113, 113, 0.07);
+  color: #fca5a5;
+  font-size: 8px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* =========================================================
+   FOOTER
+========================================================= */
+
+.cura-anomaly-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  color: #71717a;
+  font-size: 8px;
+}
+
+/* =========================================================
+   ADD WIDGET — AI THUMBNAIL
+========================================================= */
+
+.cura-thumbnail-anomaly {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 9px 11px;
+  border: 1px solid rgba(255, 100, 41, 0.18);
+  border-radius: 8px;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(255, 100, 41, 0.19),
+      transparent 55%
+    ),
+    #171719;
+  overflow: hidden;
+}
+
+.cura-thumbnail-anomaly-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cura-thumbnail-anomaly-heading > span {
+  color: #ff956d;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.cura-thumbnail-anomaly-heading > i {
+  width: 31px;
+  height: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  border-radius: 4px;
+  background: rgba(248, 113, 113, 0.13);
+}
+
+.cura-thumbnail-anomaly-content {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 4px 0;
+}
+
+.cura-thumbnail-anomaly-content > strong {
+  width: 48%;
+  height: 5px;
+  border-radius: 5px;
+  background: #d3d3d8;
+}
+
+.cura-thumbnail-anomaly-content > span {
+  width: 78%;
+  height: 3px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.17);
+}
+
+.cura-thumbnail-anomaly-content > span:last-child {
+  width: 62%;
+}
+
+.cura-thumbnail-anomaly-footer {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cura-thumbnail-anomaly-footer > i {
+  width: 23px;
+  height: 10px;
+  border: 1px solid rgba(255, 100, 41, 0.17);
+  border-radius: 3px;
+  background: rgba(255, 100, 41, 0.1);
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 640px) {
+  .cura-anomaly-widget {
+    gap: 12px;
+  }
+
+  .cura-anomaly-event {
+    gap: 12px;
+    padding: 13px;
+  }
+
+  .cura-anomaly-values {
+    gap: 6px;
+  }
+
+  .cura-anomaly-values > div {
+    padding: 9px 7px;
+  }
+
+  .cura-anomaly-values > div > span {
+    font-size: 7px;
+  }
+
+  .cura-anomaly-values > div > strong {
+    font-size: 14px;
+  }
+
+  .cura-anomaly-ai-report {
+    padding: 11px;
+  }
+
+  .cura-anomaly-assessment {
+    gap: 6px;
+  }
+
+  .cura-anomaly-assessment > div {
+    padding: 9px;
+  }
+}
+
+@media (max-width: 420px) {
+  .cura-anomaly-toolbar {
+    align-items: stretch;
+  }
+
+  .cura-anomaly-filter {
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  .cura-anomaly-filter button {
+    padding-inline: 8px;
+  }
+
+  .cura-anomaly-refresh {
+    padding-inline: 9px;
+  }
+
+  .cura-anomaly-summary {
+    gap: 6px;
+  }
+
+  .cura-anomaly-summary > div {
+    padding: 10px;
+  }
+
+  .cura-anomaly-event-top {
+    flex-wrap: wrap;
+  }
+
+  .cura-anomaly-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cura-anomaly-values > div:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .cura-anomaly-report-preview {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .cura-anomaly-report-preview button {
+    align-self: flex-start;
+  }
+
+  .cura-anomaly-error {
+    flex-wrap: wrap;
+  }
+
+  .cura-anomaly-error > div {
+    flex-basis: calc(100% - 45px);
+  }
+
+  .cura-anomaly-footer {
+    font-size: 7px;
+  }
+}
+
+/* =========================================================
+   REDUCED MOTION
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .cura-anomaly-widget,
+  .cura-anomaly-widget *,
+  .cura-anomaly-widget *::before,
+  .cura-anomaly-widget *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

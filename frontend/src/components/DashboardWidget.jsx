@@ -10,6 +10,7 @@ import {
 } from "./DeviceControlWidgets";
 
 import HistoricalChartWidget from "./HistoricalChartWidget";
+import AnomalyReportsWidget from "./AnomalyReportsWidget";
 
 /* =========================================================
    READING HELPERS
@@ -230,6 +231,7 @@ function WidgetGlyph({ type }) {
     "telemetry-table": "▤",
     "activity-timeline": "◷",
     alerts: "⚠",
+    "anomaly-reports": "✦",
     "device-controller": "⏻",
     "universal-slider": "≋",
     "pwm-slider": "≋",
@@ -266,36 +268,12 @@ function LiveTelemetryBody({ readings }) {
   const connectedReadings = readings.filter(isConnected);
 
   const metrics = [
-    {
-      key: "temperature_c",
-      label: "Temperature",
-      unit: "°C",
-    },
-    {
-      key: "humidity_percent",
-      label: "Humidity",
-      unit: "%",
-    },
-    {
-      key: "pressure_hpa",
-      label: "Pressure",
-      unit: "hPa",
-    },
-    {
-      key: "voltage_v",
-      label: "Voltage",
-      unit: "V",
-    },
-    {
-      key: "air_quality_ppm",
-      label: "Air Quality",
-      unit: "ppm",
-    },
-    {
-      key: "light_lux",
-      label: "Light",
-      unit: "lux",
-    },
+    { key: "temperature_c", label: "Temperature", unit: "°C" },
+    { key: "humidity_percent", label: "Humidity", unit: "%" },
+    { key: "pressure_hpa", label: "Pressure", unit: "hPa" },
+    { key: "voltage_v", label: "Voltage", unit: "V" },
+    { key: "air_quality_ppm", label: "Air Quality", unit: "ppm" },
+    { key: "light_lux", label: "Light", unit: "lux" },
   ];
 
   if (connectedReadings.length === 0) {
@@ -399,10 +377,7 @@ function SensorMetricBody({ widget, readings }) {
     );
   }
 
-  const value = getMetricValue(
-    reading,
-    widget.metricKey
-  );
+  const value = getMetricValue(reading, widget.metricKey);
 
   if (value === null) {
     return (
@@ -455,8 +430,7 @@ function SensorDeviationBody({ readings }) {
   }
 
   const reading = connectedReadings.find(
-    (item) =>
-      typeof item.deviation_percent === "number"
+    (item) => typeof item.deviation_percent === "number"
   );
 
   if (!reading) {
@@ -504,8 +478,7 @@ function DeviceHealthBody({ readings }) {
   }
 
   const healthReading = connectedReadings.find(
-    (reading) =>
-      typeof reading.health_score === "number"
+    (reading) => typeof reading.health_score === "number"
   );
 
   if (!healthReading) {
@@ -655,9 +628,7 @@ function SensorActivityBody({ readings }) {
           />
 
           <div>
-            <strong>
-              {getDeviceName(reading, index)}
-            </strong>
+            <strong>{getDeviceName(reading, index)}</strong>
 
             <span>
               {isConnected(reading)
@@ -666,9 +637,7 @@ function SensorActivityBody({ readings }) {
             </span>
           </div>
 
-          <small>
-            {getLastSeenText(reading)}
-          </small>
+          <small>{getLastSeenText(reading)}</small>
         </div>
       ))}
     </div>
@@ -725,9 +694,7 @@ function SensorPerformanceBody({ readings }) {
             key={getDeviceId(reading, index)}
           >
             <div>
-              <strong>
-                {getDeviceName(reading, index)}
-              </strong>
+              <strong>{getDeviceName(reading, index)}</strong>
 
               <span>
                 {temperature !== null
@@ -871,9 +838,7 @@ function DeviceStatusBody({ readings }) {
             }
           />
 
-          <strong>
-            {getDeviceName(reading, index)}
-          </strong>
+          <strong>{getDeviceName(reading, index)}</strong>
 
           <ConnectionBadge
             connected={isConnected(reading)}
@@ -916,31 +881,14 @@ function TelemetryTableBody({ readings }) {
           {readings.map((reading, index) => {
             const online = isConnected(reading);
 
-            const temperature = getMetricValue(
-              reading,
-              "temperature_c"
-            );
-
-            const humidity = getMetricValue(
-              reading,
-              "humidity_percent"
-            );
-
-            const pressure = getMetricValue(
-              reading,
-              "pressure_hpa"
-            );
-
-            const voltage = getMetricValue(
-              reading,
-              "voltage_v"
-            );
+            const temperature = getMetricValue(reading, "temperature_c");
+            const humidity = getMetricValue(reading, "humidity_percent");
+            const pressure = getMetricValue(reading, "pressure_hpa");
+            const voltage = getMetricValue(reading, "voltage_v");
 
             return (
               <tr key={getDeviceId(reading, index)}>
-                <td>
-                  {getDeviceName(reading, index)}
-                </td>
+                <td>{getDeviceName(reading, index)}</td>
 
                 <td>
                   {online && temperature !== null
@@ -1014,9 +962,7 @@ function ActivityTimelineBody({ readings }) {
           />
 
           <div>
-            <strong>
-              {getDeviceName(reading, index)}
-            </strong>
+            <strong>{getDeviceName(reading, index)}</strong>
 
             <span>
               {isConnected(reading)
@@ -1025,9 +971,7 @@ function ActivityTimelineBody({ readings }) {
             </span>
           </div>
 
-          <small>
-            {formatTimestamp(reading.received_at)}
-          </small>
+          <small>{formatTimestamp(reading.received_at)}</small>
         </div>
       ))}
     </div>
@@ -1096,9 +1040,7 @@ function WidgetContent({ widget, readings }) {
     case "bar-chart":
     case "area-chart":
     case "heatmap":
-      return (
-        <HistoricalChartWidget widget={widget} />
-      );
+      return <HistoricalChartWidget widget={widget} />;
 
     case "device-status":
       return <DeviceStatusBody readings={readings} />;
@@ -1111,6 +1053,10 @@ function WidgetContent({ widget, readings }) {
 
     case "alerts":
       return <AlertsBody />;
+
+    // AI ANOMALY REPORTS
+    case "anomaly-reports":
+      return <AnomalyReportsWidget />;
 
     case "device-controller":
       return (
@@ -1186,7 +1132,6 @@ function DashboardWidget({
   onRemove,
   onSettings,
 }) {
-  // Invalid or empty widget entries must not crash the dashboard.
   if (
     !widget ||
     typeof widget !== "object" ||

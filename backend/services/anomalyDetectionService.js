@@ -2,6 +2,10 @@ const Device = require("../models/device");
 const TelemetryReading = require("../models/telemetryReading");
 const AnomalyEvent = require("../models/anomalyEvent");
 
+const createGeminiAnomalyReportService = require(
+  "./geminiAnomalyReportService"
+);
+
 /* =========================================================
    DETECTION CONFIGURATION
 ========================================================= */
@@ -79,7 +83,6 @@ const METRIC_CONFIG = {
    STATISTICAL HELPERS
 ========================================================= */
 
-// Calculate median of numeric values.
 function calculateMedian(values) {
   if (!values.length) return null;
 
@@ -97,7 +100,6 @@ function calculateMedian(values) {
   return sorted[middle];
 }
 
-// Calculate Median Absolute Deviation.
 function calculateMAD(values, median) {
   const deviations = values.map((value) =>
     Math.abs(value - median)
@@ -106,8 +108,6 @@ function calculateMAD(values, median) {
   return calculateMedian(deviations);
 }
 
-// Modified Z-Score calculation.
-// A floor prevents a zero MAD from causing infinite scores.
 function calculateModifiedZScore(
   value,
   median,
@@ -185,6 +185,8 @@ async function recordAnomaly({
 
   const anomalyScore = Math.abs(score);
 
+  const severity = getSeverity(anomalyScore);
+
   const eventData = {
     deviceName: device.name || "IoT Device",
 
@@ -210,7 +212,7 @@ async function recordAnomaly({
 
     sampleCount,
 
-    severity: getSeverity(anomalyScore),
+    severity,
 
     lastDetectedAt: detectedAt,
 
@@ -225,7 +227,10 @@ async function recordAnomaly({
     status: "active",
   };
 
-  // Look for an existing active incident.
+  /* -----------------------------------------------
+     CHECK EXISTING ACTIVE INCIDENT
+  ----------------------------------------------- */
+
   const existing = await AnomalyEvent.findOne(activeFilter)
     .select("_id")
     .lean();
@@ -238,6 +243,7 @@ async function recordAnomaly({
       },
       {
         $set: eventData,
+
         $inc: {
           occurrences: 1,
         },
@@ -247,14 +253,21 @@ async function recordAnomaly({
     return {
       created: false,
       updated: true,
-      severity: eventData.severity,
+      eventId: existing._id,
+      severity,
       score: anomalyScore,
     };
   }
 
-  // Create a new incident.
+  /* -----------------------------------------------
+     CREATE NEW INCIDENT
+
+     Report status starts as pending.
+     Gemini will process this event only once.
+  ----------------------------------------------- */
+
   try {
-    await AnomalyEvent.create({
+    const createdEvent = await AnomalyEvent.create({
       ...activeFilter,
 
       ...eventData,
@@ -262,37 +275,238 @@ async function recordAnomaly({
       firstDetectedAt: detectedAt,
 
       occurrences: 1,
+
+      aiReport: {
+        status: "pending",
+
+        analysisSnapshot: {
+          observedValue,
+
+          baselineMedian: median,
+
+          anomalyScore,
+
+          modifiedZScore: score,
+
+          direction,
+
+          sampleCount,
+
+          detectedAt,
+        },
+      },
     });
 
     return {
       created: true,
       updated: false,
-      severity: eventData.severity,
+      eventId: createdEvent._id,
+      severity,
       score: anomalyScore,
     };
+
   } catch (error) {
-    // Another concurrent telemetry event may have created
-    // the same active incident. Update that incident instead.
+
+    /* ---------------------------------------------
+       HANDLE DUPLICATE ACTIVE INCIDENT
+
+       Another concurrent process may have created
+       this same event.
+    --------------------------------------------- */
+
     if (error.code !== 11000) {
       throw error;
     }
 
-    await AnomalyEvent.updateOne(
+    const updatedEvent = await AnomalyEvent.findOneAndUpdate(
       activeFilter,
+
       {
         $set: eventData,
+
         $inc: {
           occurrences: 1,
         },
+      },
+
+      {
+        new: true,
       }
-    );
+    )
+      .select("_id")
+      .lean();
 
     return {
       created: false,
       updated: true,
-      severity: eventData.severity,
+      eventId: updatedEvent?._id,
+      severity,
       score: anomalyScore,
     };
+  }
+}
+
+/* =========================================================
+   GEMINI REPORT GENERATION AND STORAGE
+========================================================= */
+
+async function generateAndStoreGeminiReport({
+  eventId,
+  anomalyContext,
+  geminiReportService,
+}) {
+  try {
+
+    /* ---------------------------------------------
+       CLAIM REPORT GENERATION
+
+       Atomic update prevents duplicate generation
+       for the same anomaly event.
+    --------------------------------------------- */
+
+    const claim = await AnomalyEvent.updateOne(
+      {
+        _id: eventId,
+        "aiReport.status": "pending",
+      },
+
+      {
+        $set: {
+          "aiReport.status": "generating",
+
+          "aiReport.attemptedAt": new Date(),
+
+          "aiReport.errorMessage": "",
+        },
+      }
+    );
+
+    if (claim.modifiedCount === 0) {
+      console.log(
+        "[GEMINI] Report generation skipped.",
+        {
+          eventId: String(eventId),
+          reason: "REPORT_ALREADY_CLAIMED",
+        }
+      );
+
+      return;
+    }
+
+    /* ---------------------------------------------
+       CALL GEMINI API
+    --------------------------------------------- */
+
+    console.log(
+      "[GEMINI] Analyzing anomaly...",
+      {
+        eventId: String(eventId),
+        device: anomalyContext.deviceId,
+        metric: anomalyContext.metricKey,
+      }
+    );
+
+    const report =
+      await geminiReportService.generateReport(
+        anomalyContext
+      );
+
+    /* ---------------------------------------------
+       SAVE GENERATED REPORT
+    --------------------------------------------- */
+
+    await AnomalyEvent.updateOne(
+      {
+        _id: eventId,
+
+        "aiReport.status": "generating",
+      },
+
+      {
+        $set: {
+          "aiReport.status": "generated",
+
+          "aiReport.title": report.title,
+
+          "aiReport.summary": report.summary,
+
+          "aiReport.possibleCauses":
+            report.possibleCauses,
+
+          "aiReport.recommendedActions":
+            report.recommendedActions,
+
+          "aiReport.impact": report.impact,
+
+          "aiReport.confidence":
+            report.confidence,
+
+          "aiReport.severityAssessment":
+            report.severityAssessment,
+
+          "aiReport.limitations":
+            report.limitations,
+
+          "aiReport.model": report.model,
+
+          "aiReport.generatedAt":
+            report.generatedAt,
+
+          "aiReport.errorMessage": "",
+        },
+      }
+    );
+
+    console.log(
+      "[GEMINI] Report saved successfully.",
+      {
+        eventId: String(eventId),
+        device: anomalyContext.deviceId,
+        metric: anomalyContext.metricKey,
+      }
+    );
+
+  } catch (error) {
+
+    /* ---------------------------------------------
+       GEMINI FAILURE
+
+       Statistical anomaly remains stored.
+       Only the AI report is marked as failed.
+    --------------------------------------------- */
+
+    console.error(
+      "[GEMINI] Report generation failed.",
+      {
+        eventId: String(eventId),
+        error: error.message,
+      }
+    );
+
+    try {
+      await AnomalyEvent.updateOne(
+        {
+          _id: eventId,
+
+          "aiReport.status": "generating",
+        },
+
+        {
+          $set: {
+            "aiReport.status": "failed",
+
+            "aiReport.errorMessage":
+              "Gemini report generation failed. Check backend logs and retry later.",
+          },
+        }
+      );
+
+    } catch (databaseError) {
+      console.error(
+        "[GEMINI] Failed to update report status:",
+        databaseError.message
+      );
+    }
   }
 }
 
@@ -315,6 +529,7 @@ async function resolveAnomaly({
       metricKey,
       status: "active",
     },
+
     {
       $set: {
         status: "resolved",
@@ -331,6 +546,9 @@ async function resolveAnomaly({
 ========================================================= */
 
 function createAnomalyDetectionService() {
+
+  const geminiReportService =
+    createGeminiAnomalyReportService();
 
   async function analyzeReading(reading) {
     if (
@@ -404,9 +622,6 @@ function createAnomalyDetectionService() {
 
     /* -----------------------------------------------
        FETCH PREVIOUS SENSOR READINGS
-
-       Exclude the incoming reading itself.
-       This ensures the baseline only uses past data.
     ----------------------------------------------- */
 
     const historicalDocuments =
@@ -414,6 +629,7 @@ function createAnomalyDetectionService() {
         owner: device.owner,
         deviceId,
         sensorId,
+
         receivedAt: {
           $lt: receivedAt,
         },
@@ -446,7 +662,6 @@ function createAnomalyDetectionService() {
         continue;
       }
 
-      // Extract recent historical values.
       const baselineValues = historicalDocuments
         .map((document) =>
           getHistoricalMetric(document, metricKey)
@@ -454,7 +669,6 @@ function createAnomalyDetectionService() {
         .filter((value) => value !== null)
         .slice(0, MAX_BASELINE_SAMPLES);
 
-      // Wait until enough historical samples exist.
       if (
         baselineValues.length < MIN_BASELINE_SAMPLES
       ) {
@@ -488,7 +702,7 @@ function createAnomalyDetectionService() {
       const absoluteScore = Math.abs(score);
 
       /* ---------------------------------------------
-         DETERMINE ANOMALY
+         DETECT ANOMALY
       --------------------------------------------- */
 
       if (absoluteScore >= ANOMALY_THRESHOLD) {
@@ -509,12 +723,24 @@ function createAnomalyDetectionService() {
 
         const anomaly = {
           metric: metricKey,
+
           value: observedValue,
+
           baseline: median,
+
           score: absoluteScore,
+
           severity: result.severity,
+
           direction: score >= 0 ? "high" : "low",
-          ...result,
+
+          created: result.created,
+
+          updated: result.updated,
+
+          reportStatus: result.created
+            ? "pending"
+            : undefined,
         };
 
         detectedAnomalies.push(anomaly);
@@ -527,7 +753,62 @@ function createAnomalyDetectionService() {
           baseline: median,
           score: Number(absoluteScore.toFixed(2)),
           severity: result.severity,
+          newIncident: result.created,
         });
+
+        /* -------------------------------------------
+           GENERATE GEMINI REPORT ONLY FOR NEW EVENTS
+
+           This runs independently so that the
+           telemetry processing queue does not wait
+           for the Gemini API response.
+        ------------------------------------------- */
+
+        if (result.created && result.eventId) {
+          const anomalyContext = {
+            deviceId,
+
+            deviceName:
+              device.name || "IoT Device",
+
+            sensorId,
+
+            sensorName,
+
+            metricKey,
+
+            metricLabel: metricConfig.label,
+
+            unit: metricConfig.unit,
+
+            observedValue,
+
+            baselineMedian: median,
+
+            anomalyScore: absoluteScore,
+
+            modifiedZScore: score,
+
+            sampleCount: baselineValues.length,
+
+            direction:
+              score >= 0 ? "high" : "low",
+
+            severity: result.severity,
+
+            occurrences: 1,
+
+            detectedAt: receivedAt,
+          };
+
+          void generateAndStoreGeminiReport({
+            eventId: result.eventId,
+
+            anomalyContext,
+
+            geminiReportService,
+          });
+        }
 
         continue;
       }
@@ -535,8 +816,7 @@ function createAnomalyDetectionService() {
       /* ---------------------------------------------
          RESOLVE PREVIOUS ANOMALY
 
-         A lower recovery threshold adds hysteresis,
-         reducing repeated alert creation/resolution.
+         Recovery threshold provides hysteresis.
       --------------------------------------------- */
 
       if (absoluteScore <= RECOVERY_THRESHOLD) {
@@ -563,12 +843,19 @@ function createAnomalyDetectionService() {
 
     return {
       analyzed: true,
+
       deviceId,
+
       sensorId,
+
       analyzedMetrics,
+
       anomalyCount: detectedAnomalies.length,
+
       resolvedCount: resolvedAnomalies.length,
+
       anomalies: detectedAnomalies,
+
       resolved: resolvedAnomalies,
     };
   }
