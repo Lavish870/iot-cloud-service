@@ -12,6 +12,7 @@ const createApp = require("./app");
 
 const createTelemetryService = require("./services/telemetryService");
 const createTelemetryHistoryService = require("./services/telemetryHistoryService");
+const createAnomalyDetectionService = require("./services/anomalyDetectionService");
 
 const createMqttService = require("./services/mqttService");
 const createDemoSensorService = require("./services/demoSensorService");
@@ -50,6 +51,13 @@ const telemetryHistoryService =
   createTelemetryHistoryService();
 
 // --------------------------------------------------
+// AI ANOMALY DETECTION SERVICE
+// --------------------------------------------------
+
+const anomalyDetectionService =
+  createAnomalyDetectionService();
+
+// --------------------------------------------------
 // REAL SENSOR TELEMETRY SERVICE
 // --------------------------------------------------
 
@@ -61,6 +69,10 @@ const telemetryService = createTelemetryService({
   // Save every valid telemetry reading to MongoDB.
   saveHistoricalReading:
     telemetryHistoryService.saveReading,
+
+  // Analyze incoming telemetry for anomalies.
+  analyzeAnomaly:
+    anomalyDetectionService.analyzeReading,
 });
 
 // --------------------------------------------------
@@ -176,6 +188,7 @@ async function startServer() {
     );
 
     console.log("[CURA] Telemetry history service initialized.");
+    console.log("[CURA] AI anomaly detection service initialized.");
     console.log("[CURA] Demo Sensor service initialized.");
     console.log("[CURA] Firmware storage initialized.");
     console.log("[CURA] OTA deployment service initialized.");

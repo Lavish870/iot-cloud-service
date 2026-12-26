@@ -66,8 +66,12 @@ function createTelemetryService({
   evaluateAutomationRules,
   publishDeviceCommand,
   saveHistoricalReading,
+  analyzeAnomaly,
 } = {}) {
   const latestReadings = new Map();
+
+  // Sequential processing queue for each sensor.
+  const sensorProcessingQueues = new Map();
 
   // ------------------------------------------------
   // SENSOR FIELD NORMALIZATION
@@ -208,44 +212,81 @@ function createTelemetryService({
   }
 
   // ------------------------------------------------
-  // HISTORICAL READING PERSISTENCE
+  // HISTORICAL STORAGE + ANOMALY DETECTION
   // ------------------------------------------------
 
-  function persistHistoricalReading(reading) {
-    if (typeof saveHistoricalReading !== "function") {
-      return;
-    }
+  function processHistoricalAndAnomaly(reading) {
+    const sensorKey =
+      `${reading.device_id}::${reading.sensor_id}`;
 
-    /*
-      Persistence runs independently from live telemetry.
+    const previousTask =
+      sensorProcessingQueues.get(sensorKey) ||
+      Promise.resolve();
 
-      The MQTT processing flow must never wait for MongoDB.
-      A database failure should not interrupt live readings.
-    */
+    const nextTask = previousTask
+      .catch(() => undefined)
 
-    void Promise.resolve()
-      .then(() => saveHistoricalReading(reading))
-      .then((result) => {
-        if (result?.saved === false) {
-          console.warn(
-            "[HISTORY] Reading was not saved:",
-            {
-              device: reading.device_id,
-              reason: result.reason,
+      .then(async () => {
+
+        // --------------------------------------------
+        // SAVE HISTORICAL READING
+        // --------------------------------------------
+
+        if (typeof saveHistoricalReading === "function") {
+          try {
+            const result = await saveHistoricalReading(reading);
+
+            if (result?.saved === false) {
+              console.warn(
+                "[HISTORY] Reading was not saved:",
+                {
+                  device: reading.device_id,
+                  reason: result.reason,
+                }
+              );
             }
-          );
+          } catch (error) {
+            console.error(
+              "[HISTORY] Failed to save telemetry:",
+              {
+                device: reading.device_id,
+                sensor: reading.sensor,
+                error: error.message,
+              }
+            );
+          }
+        }
+
+        // --------------------------------------------
+        // AI ANOMALY DETECTION
+        // --------------------------------------------
+
+        if (typeof analyzeAnomaly === "function") {
+          try {
+            await analyzeAnomaly(reading);
+          } catch (error) {
+            console.error(
+              "[AI ANOMALY] Detection failed:",
+              {
+                device: reading.device_id,
+                sensor: reading.sensor,
+                error: error.message,
+              }
+            );
+          }
         }
       })
-      .catch((error) => {
-        console.error(
-          "[HISTORY] Failed to save telemetry:",
-          {
-            device: reading.device_id,
-            sensor: reading.sensor,
-            error: error.message,
-          }
-        );
+
+      .finally(() => {
+        // Remove completed queues to avoid unnecessary memory usage.
+        if (
+          sensorProcessingQueues.get(sensorKey) === nextTask
+        ) {
+          sensorProcessingQueues.delete(sensorKey);
+        }
       });
+
+    sensorProcessingQueues.set(sensorKey, nextTask);
   }
 
   // ------------------------------------------------
@@ -368,10 +409,10 @@ function createTelemetryService({
     latestReadings.set(readingId, reading);
 
     // ----------------------------------------------
-    // SAVE HISTORICAL READING
+    // HISTORICAL STORAGE + ANOMALY DETECTION
     // ----------------------------------------------
 
-    persistHistoricalReading(reading);
+    processHistoricalAndAnomaly(reading);
 
     // ----------------------------------------------
     // AUTOMATION ENGINE
