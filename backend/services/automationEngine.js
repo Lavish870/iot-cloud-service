@@ -1,3 +1,4 @@
+const Device = require("../models/device");
 const AutomationRule = require("../models/automationRule");
 
 // Prevent overlapping telemetry events from evaluating
@@ -29,8 +30,24 @@ async function evaluateAutomationRules({
     return;
   }
 
+  // Resolve the current registered owner of this device.
+  // This prevents old owner's automation rules from
+  // controlling a device after reassignment.
+  const device = await Device.findOne({
+    deviceId,
+    status: "active",
+  })
+    .select("owner")
+    .lean();
+
+  if (!device?.owner) {
+    return;
+  }
+
+  // Only evaluate rules belonging to the current device owner.
   const rules = await AutomationRule.find({
     deviceId,
+    owner: device.owner,
     enabled: true,
   });
 
@@ -75,6 +92,19 @@ async function evaluateAutomationRules({
     activeEvaluations.add(ruleId);
 
     try {
+      // Re-check current ownership immediately before publishing.
+      const currentDevice = await Device.findOne({
+        deviceId,
+        owner: device.owner,
+        status: "active",
+      })
+        .select("_id")
+        .lean();
+
+      if (!currentDevice) {
+        continue;
+      }
+
       await publishDeviceCommand(deviceId, {
         type: "output",
         outputId: rule.outputId,
@@ -87,6 +117,7 @@ async function evaluateAutomationRules({
       await AutomationRule.updateOne(
         {
           _id: rule._id,
+          owner: device.owner,
           enabled: true,
           lastState: currentState,
         },

@@ -1,8 +1,8 @@
-
 const express = require("express");
 
 const Device = require("../models/device");
 const User = require("../models/user");
+const AutomationRule = require("../models/automationRule");
 
 const DEVICE_ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
 
@@ -63,10 +63,10 @@ module.exports = function createAdminDeviceRoutes({
 
   const router = express.Router();
 
-  // ------------------------------------------------
+  // --------------------------------------------------
   // GET ALL REGISTERED DEVICES
   // GET /api/admin/devices
-  // ------------------------------------------------
+  // --------------------------------------------------
 
   router.get("/", async (req, res, next) => {
     try {
@@ -90,10 +90,10 @@ module.exports = function createAdminDeviceRoutes({
     }
   });
 
-  // ------------------------------------------------
+  // --------------------------------------------------
   // REGISTER A DEVICE AND ASSIGN IT TO A USER
   // POST /api/admin/devices
-  // ------------------------------------------------
+  // --------------------------------------------------
 
   router.post("/", async (req, res, next) => {
     try {
@@ -115,26 +115,23 @@ module.exports = function createAdminDeviceRoutes({
       const deviceFamily =
         req.body?.deviceFamily || "esp8266-micropython";
 
-      const hardwareRevision =
-        optionalText(
-          req.body?.hardwareRevision,
-          64,
-          "Hardware revision"
-        );
+      const hardwareRevision = optionalText(
+        req.body?.hardwareRevision,
+        64,
+        "Hardware revision"
+      );
 
-      const applicationVersion =
-        optionalText(
-          req.body?.applicationVersion,
-          32,
-          "Application version"
-        );
+      const applicationVersion = optionalText(
+        req.body?.applicationVersion,
+        32,
+        "Application version"
+      );
 
-      const runtimeVersion =
-        optionalText(
-          req.body?.runtimeVersion,
-          64,
-          "Runtime version"
-        );
+      const runtimeVersion = optionalText(
+        req.body?.runtimeVersion,
+        64,
+        "Runtime version"
+      );
 
       if (!DEVICE_ID_PATTERN.test(deviceId)) {
         return sendError(
@@ -186,8 +183,7 @@ module.exports = function createAdminDeviceRoutes({
         );
       }
 
-      const initialVersion =
-        applicationVersion.value || "";
+      const initialVersion = applicationVersion.value || "";
 
       if (
         initialVersion &&
@@ -259,9 +255,7 @@ module.exports = function createAdminDeviceRoutes({
         provisionedAt: new Date(),
       });
 
-      const populatedDevice = await Device.findById(
-        device._id
-      )
+      const populatedDevice = await Device.findById(device._id)
         .populate("owner", "email")
         .lean();
 
@@ -286,10 +280,10 @@ module.exports = function createAdminDeviceRoutes({
     }
   });
 
-  // ------------------------------------------------
+  // --------------------------------------------------
   // UPDATE DEVICE OWNER, NAME OR STATUS
   // PATCH /api/admin/devices/:deviceId
-  // ------------------------------------------------
+  // --------------------------------------------------
 
   router.patch("/:deviceId", async (req, res, next) => {
     try {
@@ -299,9 +293,7 @@ module.exports = function createAdminDeviceRoutes({
         return sendError(res, 400, "Invalid device ID.");
       }
 
-      const device = await Device.findOne({
-        deviceId,
-      });
+      const device = await Device.findOne({ deviceId });
 
       if (!device) {
         return sendError(
@@ -311,11 +303,13 @@ module.exports = function createAdminDeviceRoutes({
         );
       }
 
-      const hasOwnerEmail =
-        Object.prototype.hasOwnProperty.call(
-          req.body || {},
-          "ownerEmail"
-        );
+      const originalOwnerId = String(device.owner);
+      let ownerChanged = false;
+
+      const hasOwnerEmail = Object.prototype.hasOwnProperty.call(
+        req.body || {},
+        "ownerEmail"
+      );
 
       if (hasOwnerEmail) {
         const ownerEmail =
@@ -346,6 +340,7 @@ module.exports = function createAdminDeviceRoutes({
           );
         }
 
+        ownerChanged = String(owner._id) !== originalOwnerId;
         device.owner = owner._id;
       }
 
@@ -388,11 +383,25 @@ module.exports = function createAdminDeviceRoutes({
         device.status = req.body.status;
       }
 
+      // Disable existing automation rules when a device is
+      // reassigned or becomes unavailable.
+      const deviceBecomesUnavailable = device.status !== "active";
+
+      if (ownerChanged || deviceBecomesUnavailable) {
+        await AutomationRule.updateMany(
+          { deviceId },
+          {
+            $set: {
+              enabled: false,
+              lastState: "off",
+            },
+          }
+        );
+      }
+
       await device.save();
 
-      const updatedDevice = await Device.findById(
-        device._id
-      )
+      const updatedDevice = await Device.findById(device._id)
         .populate("owner", "email")
         .lean();
 
