@@ -15,6 +15,20 @@ const metrics = [
   { key: "signal_strength_dbm", label: "Signal Strength", unit: "dBm" },
 ];
 
+const chartTypes = [
+  "line-chart",
+  "bar-chart",
+  "area-chart",
+  "heatmap",
+];
+
+const timeRanges = [
+  { value: "1h", label: "Last 1 hour" },
+  { value: "24h", label: "Last 24 hours" },
+  { value: "7d", label: "Last 7 days" },
+  { value: "30d", label: "Last 30 days" },
+];
+
 const sliderTypes = [
   "pwm-slider",
   "sampling-interval-slider",
@@ -71,6 +85,47 @@ function getControlDevices(readings = []) {
   });
 
   return Array.from(devices.values());
+}
+
+// Build a list of actual device/sensor combinations.
+// Historical charts need both IDs to query the API.
+function getChartSensors(readings = []) {
+  const sensors = new Map();
+
+  readings.forEach((reading) => {
+    const deviceId =
+      reading.device_id ||
+      reading.deviceId;
+
+    const sensorId =
+      reading.sensor_id ||
+      reading.sensorId ||
+      reading.sensor_name ||
+      reading.sensor;
+
+    if (!deviceId || !sensorId) return;
+
+    const key = `${deviceId}::${sensorId}`;
+
+    if (!sensors.has(key)) {
+      sensors.set(key, {
+        deviceId: String(deviceId),
+        sensorId: String(sensorId),
+
+        deviceName:
+          reading.device_name ||
+          reading.deviceName ||
+          deviceId,
+
+        sensorName:
+          reading.sensor_name ||
+          reading.sensor ||
+          sensorId,
+      });
+    }
+  });
+
+  return Array.from(sensors.values());
 }
 
 function getControlDetails(widget) {
@@ -155,7 +210,33 @@ export default function WidgetSettingsModal({
     safeWidget.deviceId || ""
   );
 
+  // Historical chart configuration.
+  const [chartDeviceId, setChartDeviceId] = useState(
+    safeWidget.chartDeviceId ||
+    safeWidget.deviceId ||
+    ""
+  );
+
+  const [chartSensorId, setChartSensorId] = useState(
+    safeWidget.sensorId || ""
+  );
+
+  const [chartMetricKey, setChartMetricKey] = useState(
+    safeWidget.metricKey || "temperature_c"
+  );
+
+  const [chartRange, setChartRange] = useState(
+    safeWidget.range || "24h"
+  );
+
   const devices = getControlDevices(readings);
+  const chartSensors = getChartSensors(readings);
+
+  const availableChartSensors = chartSensors.filter(
+    (sensor) => sensor.deviceId === chartDeviceId
+  );
+
+  const isChartWidget = chartTypes.includes(widget?.type);
 
   useEffect(() => {
     if (!widget) return;
@@ -174,6 +255,20 @@ export default function WidgetSettingsModal({
     );
 
     setDeviceId(widget.deviceId || "");
+
+    setChartDeviceId(
+      widget.chartDeviceId ||
+      widget.deviceId ||
+      ""
+    );
+
+    setChartSensorId(widget.sensorId || "");
+
+    setChartMetricKey(
+      widget.metricKey || "temperature_c"
+    );
+
+    setChartRange(widget.range || "24h");
   }, [widget]);
 
   if (!widget) return null;
@@ -221,6 +316,44 @@ export default function WidgetSettingsModal({
         `${updatedWidget.deviceLabel} · ${selectedMetric?.unit || ""}`;
     }
 
+    /* HISTORICAL CHART WIDGETS */
+
+    if (chartTypes.includes(widget.type)) {
+      const selectedDevice = devices.find(
+        (device) => device.id === chartDeviceId
+      );
+
+      const selectedSensor = chartSensors.find(
+        (sensor) =>
+          sensor.deviceId === chartDeviceId &&
+          sensor.sensorId === chartSensorId
+      );
+
+      const selectedMetric = metrics.find(
+        (metric) => metric.key === chartMetricKey
+      );
+
+      updatedWidget.deviceId = chartDeviceId;
+      updatedWidget.chartDeviceId = chartDeviceId;
+      updatedWidget.sensorId = chartSensorId;
+      updatedWidget.metricKey = chartMetricKey;
+      updatedWidget.range = chartRange;
+      updatedWidget.unit = selectedMetric?.unit || "";
+
+      updatedWidget.deviceLabel =
+        selectedDevice?.name || chartDeviceId;
+
+      updatedWidget.sensorLabel =
+        selectedSensor?.sensorName || chartSensorId;
+
+      updatedWidget.description = [
+        selectedDevice?.name || chartDeviceId,
+        selectedSensor?.sensorName || chartSensorId,
+        selectedMetric?.label || chartMetricKey,
+        chartRange,
+      ].join(" · ");
+    }
+
     /* DEVICE BUTTON */
 
     if (widget.type === "device-controller") {
@@ -230,6 +363,7 @@ export default function WidgetSettingsModal({
 
       updatedWidget.deviceId = deviceId;
       updatedWidget.outputId = "relay_1";
+
       updatedWidget.deviceLabel =
         selectedDevice?.name || deviceId;
 
@@ -249,11 +383,13 @@ export default function WidgetSettingsModal({
       );
 
       updatedWidget.deviceId = deviceId;
+
       updatedWidget.deviceLabel =
         selectedDevice?.name || deviceId;
 
       if (widget.type === "pwm-slider") {
         updatedWidget.outputId = "pwm_1";
+
         updatedWidget.description =
           `${selectedDevice?.name || deviceId} · PWM Output 1`;
       }
@@ -265,6 +401,7 @@ export default function WidgetSettingsModal({
 
       if (widget.type === "auto-off-slider") {
         updatedWidget.outputId = "relay_1";
+
         updatedWidget.description =
           `${selectedDevice?.name || deviceId} · Relay timer`;
       }
@@ -278,6 +415,7 @@ export default function WidgetSettingsModal({
       );
 
       updatedWidget.deviceId = deviceId;
+
       updatedWidget.deviceLabel =
         selectedDevice?.name || deviceId;
 
@@ -306,6 +444,15 @@ export default function WidgetSettingsModal({
 
     onSave(updatedWidget);
   }
+
+  const canSaveChart =
+    !isChartWidget ||
+    (
+      Boolean(chartDeviceId) &&
+      Boolean(chartSensorId) &&
+      Boolean(chartMetricKey) &&
+      Boolean(chartRange)
+    );
 
   return (
     <div
@@ -435,6 +582,137 @@ export default function WidgetSettingsModal({
             </>
           )}
 
+          {/* HISTORICAL CHART SETTINGS */}
+
+          {isChartWidget && (
+            <>
+              <div className="cura-config-divider" />
+
+              <div className="cura-config-section-title">
+                HISTORICAL DATA CONFIGURATION
+              </div>
+
+              <label>
+                Select device
+
+                <select
+                  value={chartDeviceId}
+                  onChange={(event) => {
+                    setChartDeviceId(event.target.value);
+                    setChartSensorId("");
+                  }}
+                  required
+                >
+                  <option value="" disabled>
+                    Choose a device
+                  </option>
+
+                  {devices.map((device) => (
+                    <option
+                      value={device.id}
+                      key={device.id}
+                    >
+                      {device.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                Select sensor
+
+                <select
+                  value={chartSensorId}
+                  onChange={(event) =>
+                    setChartSensorId(event.target.value)
+                  }
+                  disabled={!chartDeviceId || availableChartSensors.length === 0}
+                  required
+                >
+                  <option value="" disabled>
+                    Choose a sensor
+                  </option>
+
+                  {availableChartSensors.map((sensor) => (
+                    <option
+                      value={sensor.sensorId}
+                      key={`${sensor.deviceId}-${sensor.sensorId}`}
+                    >
+                      {sensor.sensorName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                Select metric
+
+                <select
+                  value={chartMetricKey}
+                  onChange={(event) =>
+                    setChartMetricKey(event.target.value)
+                  }
+                >
+                  {metrics.map((metric) => (
+                    <option
+                      value={metric.key}
+                      key={metric.key}
+                    >
+                      {metric.label} ({metric.unit})
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                Time range
+
+                <select
+                  value={chartRange}
+                  onChange={(event) =>
+                    setChartRange(event.target.value)
+                  }
+                >
+                  {timeRanges.map((range) => (
+                    <option
+                      value={range.value}
+                      key={range.value}
+                    >
+                      {range.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {devices.length === 0 && (
+                <p className="cura-config-hint">
+                  No devices are currently reporting telemetry.
+                  Connect a device before configuring this chart.
+                </p>
+              )}
+
+              {chartDeviceId && availableChartSensors.length === 0 && (
+                <p className="cura-config-hint">
+                  No sensor identity is available for this device.
+                  Make sure its telemetry includes a sensor ID.
+                </p>
+              )}
+
+              <div className="cura-config-control-preview">
+                <span>CHART CONFIGURATION</span>
+
+                <strong>
+                  {widget.type.replace("-", " ").toUpperCase()}
+                </strong>
+
+                <p>
+                  Historical readings will be loaded for the selected
+                  device, sensor, metric and time range.
+                </p>
+              </div>
+            </>
+          )}
+
           {/* DEVICE BUTTON AND SLIDER SETTINGS */}
 
           {requiresDevice && (
@@ -548,7 +826,8 @@ export default function WidgetSettingsModal({
             disabled={
               !title.trim() ||
               (widget.type === "sensor-metric" && !readingId) ||
-              (requiresDevice && !deviceId)
+              (requiresDevice && !deviceId) ||
+              !canSaveChart
             }
           >
             Save Settings

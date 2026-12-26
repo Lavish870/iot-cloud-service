@@ -9,6 +9,8 @@ import {
   AutomationRulesWidget,
 } from "./DeviceControlWidgets";
 
+import HistoricalChartWidget from "./HistoricalChartWidget";
+
 /* =========================================================
    READING HELPERS
 ========================================================= */
@@ -757,8 +759,7 @@ function SensorPerformanceBody({ readings }) {
 
       <p className="cura-widget-footnote">
         Latest live values only. Historical trends are not
-        available because the backend currently stores only
-        each sensor's latest reading.
+        available in this live performance widget.
       </p>
     </div>
   );
@@ -837,41 +838,6 @@ function CircularGaugeBody({ readings }) {
       <span className="cura-widget-device-reference">
         {getDeviceName(reading)}
       </span>
-    </div>
-  );
-}
-
-/* =========================================================
-   CHART WIDGETS
-========================================================= */
-
-function ChartPreviewBody({ readings }) {
-  const connectedReadings = readings.filter(isConnected);
-
-  if (connectedReadings.length === 0) {
-    return (
-      <SensorConnectionMessage
-        title="Sensor not connected"
-        message="Connect a compatible sensor to start collecting data for this chart."
-      />
-    );
-  }
-
-  return (
-    <div className="cura-widget-empty">
-      <span>⌁</span>
-
-      <strong>Historical data unavailable</strong>
-
-      <p>
-        Live sensors are connected, but CURA currently stores
-        only the latest readings. Historical charts require
-        time-series storage.
-      </p>
-
-      <small className="cura-widget-source-count">
-        {connectedReadings.length} connected sensor(s)
-      </small>
     </div>
   );
 }
@@ -1125,12 +1091,13 @@ function WidgetContent({ widget, readings }) {
     case "circular-gauge":
       return <CircularGaugeBody readings={readings} />;
 
+    // HISTORICAL CHART WIDGETS
     case "line-chart":
     case "bar-chart":
     case "area-chart":
     case "heatmap":
       return (
-        <ChartPreviewBody readings={readings} />
+        <HistoricalChartWidget widget={widget} />
       );
 
     case "device-status":
@@ -1287,7 +1254,7 @@ function DashboardWidget({
               aria-hidden="true"
             >
               <circle cx="12" cy="12" r="3" />
-              <path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3H3.7a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z" />
+              <path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3H3.7a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 0 1 2.5 2.5l.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z" />
             </svg>
           </button>
 
