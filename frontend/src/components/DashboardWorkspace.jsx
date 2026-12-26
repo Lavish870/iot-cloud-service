@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -206,7 +205,20 @@ export default function DashboardWorkspace({
 
   const [userRole, setUserRole] = useState(null);
 
-  const [sensorSource, setSensorSource] = useState("demo");
+  /*
+    AUTO:
+    Prefer real sensor when available.
+    Otherwise use demo readings.
+
+    DEMO:
+    Always use demo readings.
+
+    REAL:
+    Prefer physical sensor readings.
+    Fall back to AUTO if hardware disconnects.
+  */
+
+  const [sensorSource, setSensorSource] = useState("auto");
 
   const [hasRealSensor, setHasRealSensor] = useState(false);
 
@@ -387,11 +399,6 @@ export default function DashboardWorkspace({
             : "user";
 
         setUserRole(role);
-
-        // Admin starts with Demo Sensor.
-        if (role === "admin") {
-          setSensorSource("demo");
-        }
       } catch (error) {
         if (!active) return;
 
@@ -412,8 +419,35 @@ export default function DashboardWorkspace({
   }, []);
 
   /* =====================================================
+     DETECT REAL SENSOR CONNECTION
+  ===================================================== */
+
+  function detectRealSensor(readings) {
+    return readings.some((reading) => {
+      if (!reading || typeof reading !== "object") {
+        return false;
+      }
+
+      const source = String(
+        reading.source || ""
+      ).toLowerCase();
+
+      /*
+        Match the connection logic used by the widgets:
+        a reading is considered connected unless explicitly
+        marked false by the backend.
+      */
+
+      return (
+        reading.is_connected !== false &&
+        source !== "demo"
+      );
+    });
+  }
+
+  /* =====================================================
      FETCH SENSOR READINGS
-     ADMIN: DEMO / REAL SOURCE
+     ADMIN: AUTO / DEMO / REAL
      USER: REAL SENSOR READINGS
   ===================================================== */
 
@@ -458,7 +492,6 @@ export default function DashboardWorkspace({
 
         // -----------------------------------------------
         // NORMAL USER
-        // Existing dashboard behaviour remains unchanged.
         // -----------------------------------------------
 
         if (userRole !== "admin") {
@@ -474,28 +507,42 @@ export default function DashboardWorkspace({
         // ADMIN: DETECT PHYSICAL HARDWARE
         // -----------------------------------------------
 
-        const realSensorConnected = realReadings.some(
-          (reading) =>
-            reading.is_connected === true &&
-            reading.source !== "demo"
-        );
+        const realSensorConnected =
+          detectRealSensor(realReadings);
 
         setHasRealSensor(realSensorConnected);
 
         // -----------------------------------------------
-        // AUTOMATIC FALLBACK
+        // DETERMINE EFFECTIVE SOURCE
         // -----------------------------------------------
 
-        const effectiveSource =
-          sensorSource === "real" && realSensorConnected
-            ? "real"
-            : "demo";
+        let effectiveSource = "demo";
+
+        if (sensorSource === "demo") {
+          effectiveSource = "demo";
+        } else if (
+          sensorSource === "real" &&
+          realSensorConnected
+        ) {
+          effectiveSource = "real";
+        } else if (
+          sensorSource === "auto" &&
+          realSensorConnected
+        ) {
+          effectiveSource = "real";
+        }
+
+        /*
+          If the Admin manually selected Real Sensor and
+          the hardware disconnects, return to Auto mode.
+          Auto mode will use Demo until the hardware returns.
+        */
 
         if (
           sensorSource === "real" &&
           !realSensorConnected
         ) {
-          setSensorSource("demo");
+          setSensorSource("auto");
         }
 
         // -----------------------------------------------
@@ -1269,6 +1316,10 @@ export default function DashboardWorkspace({
                 }
                 aria-label="Select sensor source"
               >
+                <option value="auto">
+                  Automatic
+                </option>
+
                 <option value="demo">
                   Demo Sensor
                 </option>

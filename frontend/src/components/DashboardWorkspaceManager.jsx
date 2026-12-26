@@ -149,6 +149,46 @@ function getLegacyLayout() {
 }
 
 /* =========================================================
+   DEFAULT WIDGET MIGRATION
+========================================================= */
+
+function addMissingDefaultWidgets(savedWidgets) {
+  const currentWidgets = Array.isArray(savedWidgets)
+    ? savedWidgets
+    : [];
+
+  const existingIds = new Set(
+    currentWidgets
+      .map((widget) => widget?.id)
+      .filter(Boolean)
+  );
+
+  const existingTypes = new Set(
+    currentWidgets
+      .map((widget) => widget?.type)
+      .filter(Boolean)
+  );
+
+  const missingWidgets = DEFAULT_WIDGETS
+    .filter(
+      (widget) =>
+        !existingIds.has(widget.id) &&
+        !existingTypes.has(widget.type)
+    )
+    .map((widget) => ({
+      ...widget,
+    }));
+
+  return {
+    widgets: [
+      ...currentWidgets,
+      ...missingWidgets,
+    ],
+    changed: missingWidgets.length > 0,
+  };
+}
+
+/* =========================================================
    DASHBOARD WORKSPACE MANAGER
 ========================================================= */
 
@@ -213,28 +253,103 @@ export default function DashboardWorkspaceManager() {
 
         if (!active) return;
 
-        const selected =
+        let selected =
           savedDashboards.find(
             (dashboard) => dashboard.isDefault
           ) || savedDashboards[0];
 
-        const initialLayout = Array.isArray(selected.widgets)
-          ? selected.widgets
+        /*
+          Existing dashboards may have been created
+          before the latest standard widgets were added.
+
+          Add only missing standard widgets.
+          Existing customized widgets remain untouched.
+        */
+
+        const migration = addMissingDefaultWidgets(
+          selected.widgets
+        );
+
+        let migrationSaved = true;
+        let migrationError = "";
+
+        let selectedDashboard = {
+          ...selected,
+          widgets: migration.widgets,
+        };
+
+        if (migration.changed) {
+          try {
+            const updated = await dashboardRequest(
+              `/api/dashboards/${selected._id}`,
+              {
+                method: "PUT",
+                body: JSON.stringify({
+                  widgets: migration.widgets,
+                }),
+              }
+            );
+
+            selectedDashboard =
+              updated.data || selectedDashboard;
+          } catch (error) {
+            migrationSaved = false;
+            migrationError = error.message;
+
+            console.error(
+              "[CURA] Default widget migration failed:",
+              error
+            );
+          }
+
+          savedDashboards = savedDashboards.map(
+            (dashboard) =>
+              dashboard._id === selected._id
+                ? selectedDashboard
+                : dashboard
+          );
+        }
+
+        if (!active) return;
+
+        const initialLayout = Array.isArray(
+          selectedDashboard.widgets
+        )
+          ? selectedDashboard.widgets
           : [];
 
         widgetsRef.current = initialLayout;
 
-        skipNextSaveRef.current = true;
+        /*
+          Skip the normal autosave when the migration
+          was already saved successfully.
+
+          If the migration request failed, allow the
+          autosave effect to retry saving the new layout.
+        */
+
+        skipNextSaveRef.current =
+          !migration.changed || migrationSaved;
 
         readyRef.current = true;
 
         setDashboards(savedDashboards);
 
-        setActiveDashboard(selected);
+        setActiveDashboard(selectedDashboard);
 
         setWidgets(initialLayout);
 
-        setSaveStatus("saved");
+        setSaveStatus(
+          migration.changed && !migrationSaved
+            ? "saving"
+            : "saved"
+        );
+
+        if (migrationError) {
+          setNotice(
+            "New standard widgets were added. Dashboard is retrying the save."
+          );
+        }
 
         setLoading(false);
       } catch (error) {
@@ -692,7 +807,7 @@ export default function DashboardWorkspaceManager() {
 
   /* =====================================================
      RENDER
-  ===================================================== */
+========================================================= */
 
   return (
     <section className="cura-dashboard-manager">
