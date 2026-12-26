@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -9,6 +8,7 @@ import ApiKeyManagement from "../../components/ApiKeyManagement";
 import AdminDeviceManagement from "../../components/AdminDeviceManagement";
 import AdminOtaManagement from "../../components/AdminOtaManagement";
 import ConsumerOtaUpdates from "../../components/ConsumerOtaUpdates";
+import AnomalyDetectionCenter from "../../components/AnomalyDetectionCenter";
 
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
@@ -338,12 +338,7 @@ export default function DashboardOverview() {
         );
 
       case "AI Anomaly Detection":
-        return (
-          <DashboardMessage
-            title="AI Anomaly Detection"
-            description="This section is not connected yet. The anomaly detection interface will be added here."
-          />
-        );
+        return <AnomalyDetectionCenter />;
 
       case "Team & Access":
         return (
