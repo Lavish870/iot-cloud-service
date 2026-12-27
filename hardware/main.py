@@ -1,4 +1,3 @@
-
 import machine
 import network
 import dht
@@ -16,7 +15,6 @@ from config import (
     MQTT_USERNAME,
     MQTT_PASSWORD
 )
-
 
 # =====================================================
 # DEVICE CONFIGURATION
@@ -36,11 +34,11 @@ OTA_STATUS_TOPIC = (
     "cura/devices/" + DEVICE_ID + "/ota/status"
 ).encode()
 
-
 # Hardware connections
-SENSOR_PIN = 2
-RELAY_PIN = 4
-PWM_PIN = 5
+SENSOR_PIN = 2       # D4 / GPIO2
+RELAY_PIN = 4        # D2 / GPIO4
+PWM_PIN = 5          # D1 / GPIO5
+BUILTIN_LED_PIN = 16 # D0 / GPIO16
 
 RELAY_ACTIVE_LOW = True
 
@@ -50,10 +48,15 @@ auto_off_seconds = 0
 relay_state = False
 relay_off_deadline = None
 
+# Built-in LED state
+builtin_led_state = False
+
 pwm_percentage = 0
 
+# =====================================================
+# NETWORK CONFIGURATION
+# =====================================================
 
-# Network configuration
 WIFI_CONNECT_TIMEOUT_MS = 20000
 MQTT_CONNECT_TIMEOUT_SECONDS = 10
 RETRY_DELAY_SECONDS = 5
@@ -62,8 +65,10 @@ KEEPALIVE_SECONDS = 60
 PING_INTERVAL_MS = 25000
 PING_RESPONSE_TIMEOUT_MS = 15000
 
+# =====================================================
+# OTA CONFIGURATION
+# =====================================================
 
-# OTA configuration
 OTA_REPORT_RETRY_INTERVAL_MS = 15000
 TRIAL_HEALTH_TIMEOUT_MS = 60000
 
@@ -76,14 +81,15 @@ trial_start_ms = (
     else None
 )
 
+# =====================================================
+# RUNTIME STATE
+# =====================================================
 
-# Runtime state
 mqtt_client = None
 
 last_publish_ms = None
 last_outbound_ms = time.ticks_ms()
 ping_sent_ms = None
-
 
 sensor = dht.DHT11(
     machine.Pin(SENSOR_PIN)
@@ -93,9 +99,8 @@ wlan = network.WLAN(
     network.STA_IF
 )
 
-
 # =====================================================
-# RECOVER OTA TRANSFER AFTER DEVICE RESTART
+# RECOVER OTA TRANSFER AFTER RESTART
 # =====================================================
 
 try:
@@ -118,7 +123,6 @@ except Exception as error:
         error
     )
 
-
 # =====================================================
 # HARDWARE INITIALIZATION
 # =====================================================
@@ -138,6 +142,15 @@ pwm_output = machine.PWM(
     duty=0
 )
 
+# NodeMCU D0 / GPIO16 built-in LED.
+# This board's LED was verified as active-low.
+builtin_led_pin = machine.Pin(
+    BUILTIN_LED_PIN,
+    machine.Pin.OUT
+)
+
+# LED OFF at boot.
+builtin_led_pin.value(1)
 
 # =====================================================
 # OTA STATUS REPORTING
@@ -181,8 +194,6 @@ def publish_device_ready(client):
 
     global last_outbound_ms
 
-    # Do not announce an ordinary ready state while a new
-    # firmware trial is running. Wait for the health check.
     if ota.get_trial_deployment():
 
         print(
@@ -191,7 +202,6 @@ def publish_device_ready(client):
 
         return False
 
-    # Pending success report takes priority.
     success_report = ota.get_pending_report()
 
     if success_report:
@@ -207,7 +217,6 @@ def publish_device_ready(client):
 
         return True
 
-    # Pending failure report also takes priority.
     failure_report = ota.get_pending_failure_report()
 
     if failure_report:
@@ -230,7 +239,6 @@ def publish_device_ready(client):
         "otaStatus": state.get("status", "idle")
     }
 
-    # Partial transfer information.
     if state.get("status") == "downloading":
 
         payload["deploymentId"] = state.get(
@@ -252,8 +260,6 @@ def publish_device_ready(client):
             0
         )
 
-    # Verified firmware can be installed without
-    # downloading the artifact again.
     elif state.get("status") == "verified":
 
         verified = ota.get_verified_deployment()
@@ -335,7 +341,6 @@ def publish_pending_ota_report(client, force=False):
         report["deploymentId"]
     )
 
-    # Report remains on flash until ota_ack arrives.
     return True
 
 
@@ -392,7 +397,6 @@ def publish_pending_ota_failure_report(
         report["deploymentId"]
     )
 
-    # Report remains on flash until ota_failure_ack.
     return True
 
 
@@ -411,8 +415,6 @@ def confirm_trial_update():
 
     try:
 
-        # A successful sensor read and MQTT telemetry
-        # publish are the initial application health checks.
         print(
             "[OTA] Application health check passed."
         )
@@ -488,12 +490,7 @@ def handle_ota_command(command):
 
     try:
 
-        # ---------------------------------------------
-        # START TRANSFER
-        # ---------------------------------------------
-        # ---------------------------------------------
-        # REPORT CURRENT OTA STATE
-        # ---------------------------------------------
+        # REQUEST CURRENT OTA STATUS
 
         if command_type == "ota_status_request":
 
@@ -502,6 +499,8 @@ def handle_ota_command(command):
             )
 
             return
+
+        # START TRANSFER
 
         if command_type == "ota_start":
 
@@ -521,10 +520,7 @@ def handle_ota_command(command):
 
             return
 
-
-        # ---------------------------------------------
         # RECEIVE FIRMWARE CHUNK
-        # ---------------------------------------------
 
         if command_type == "ota_chunk":
 
@@ -544,10 +540,7 @@ def handle_ota_command(command):
 
             return
 
-
-        # ---------------------------------------------
         # VERIFY FIRMWARE
-        # ---------------------------------------------
 
         if command_type == "ota_verify":
 
@@ -574,10 +567,7 @@ def handle_ota_command(command):
 
             return
 
-
-        # ---------------------------------------------
         # INSTALL FIRMWARE
-        # ---------------------------------------------
 
         if command_type == "ota_install":
 
@@ -610,10 +600,7 @@ def handle_ota_command(command):
 
             return
 
-
-        # ---------------------------------------------
         # SUCCESS ACKNOWLEDGEMENT
-        # ---------------------------------------------
 
         if command_type == "ota_ack":
 
@@ -635,10 +622,7 @@ def handle_ota_command(command):
 
             return
 
-
-        # ---------------------------------------------
         # FAILURE ACKNOWLEDGEMENT
-        # ---------------------------------------------
 
         if command_type == "ota_failure_ack":
 
@@ -660,12 +644,10 @@ def handle_ota_command(command):
 
             return
 
-
         print(
             "[OTA] Unsupported OTA command:",
             command_type
         )
-
 
     except Exception as error:
 
@@ -674,7 +656,6 @@ def handle_ota_command(command):
             error
         )
 
-        # Abort an incomplete transfer when possible.
         if command_type in (
             "ota_start",
             "ota_chunk",
@@ -702,6 +683,30 @@ def handle_ota_command(command):
                     "[OTA] Failure report could not be sent:",
                     report_error
                 )
+
+
+# =====================================================
+# BUILT-IN LED CONTROL (D0 / GPIO16)
+# =====================================================
+
+def set_builtin_led(state):
+
+    global builtin_led_state
+
+    builtin_led_state = bool(state)
+
+    # Active-low LED:
+    # 0 = ON
+    # 1 = OFF
+
+    builtin_led_pin.value(
+        0 if builtin_led_state else 1
+    )
+
+    print(
+        "[OUTPUT] Built-in LED:",
+        "ON" if builtin_led_state else "OFF"
+    )
 
 
 # =====================================================
@@ -821,6 +826,7 @@ def fail_safe_outputs_off():
     global relay_state
     global relay_off_deadline
     global pwm_percentage
+    global builtin_led_state
 
     relay_state = False
     relay_off_deadline = None
@@ -831,6 +837,9 @@ def fail_safe_outputs_off():
 
     pwm_percentage = 0
     pwm_output.duty(0)
+
+    builtin_led_state = False
+    builtin_led_pin.value(1)
 
     print(
         "[FAILSAFE] All outputs switched OFF."
@@ -878,10 +887,7 @@ def handle_command(topic, message):
 
     command_type = command.get("type")
 
-
-    # ---------------------------------------------
     # OTA COMMANDS
-    # ---------------------------------------------
 
     if command_type in (
         "ota_start",
@@ -897,23 +903,38 @@ def handle_command(topic, message):
 
         return
 
-
-    # ---------------------------------------------
-    # RELAY OUTPUT
-    # ---------------------------------------------
+    # OUTPUT COMMANDS
 
     if command_type == "output":
 
         output_id = command.get("outputId")
 
-        if output_id != "relay_1":
-            print("[MQTT] Unknown relay output.")
-            return
-
         state = command.get("state")
 
         if not isinstance(state, bool):
-            print("[MQTT] Invalid relay state.")
+
+            print(
+                "[MQTT] Invalid output state."
+            )
+
+            return
+
+        # BUILT-IN LED: D0 / GPIO16
+
+        if output_id == "led_builtin":
+
+            set_builtin_led(state)
+
+            return
+
+        # RELAY 1
+
+        if output_id != "relay_1":
+
+            print(
+                "[MQTT] Unknown output."
+            )
+
             return
 
         duration = command.get(
@@ -922,64 +943,99 @@ def handle_command(topic, message):
         )
 
         try:
+
             duration = int(duration)
+
         except Exception:
-            print("[MQTT] Invalid auto-off duration.")
+
+            print(
+                "[MQTT] Invalid auto-off duration."
+            )
+
             return
 
         if duration < 0 or duration > 86400:
-            print("[MQTT] Auto-off duration out of range.")
+
+            print(
+                "[MQTT] Auto-off duration out of range."
+            )
+
             return
 
         if state:
+
             set_relay(True, duration)
+
         else:
+
             set_relay(False)
 
         return
 
-
-    # ---------------------------------------------
     # PWM OUTPUT
-    # ---------------------------------------------
 
     if command_type == "pwm":
 
         output_id = command.get("outputId")
 
         if output_id != "pwm_1":
-            print("[MQTT] Unknown PWM output.")
+
+            print(
+                "[MQTT] Unknown PWM output."
+            )
+
             return
 
         try:
-            value = float(command.get("value"))
+
+            value = float(
+                command.get("value")
+            )
+
         except Exception:
-            print("[MQTT] Invalid PWM value.")
+
+            print(
+                "[MQTT] Invalid PWM value."
+            )
+
             return
 
         if value < 0 or value > 100:
-            print("[MQTT] PWM value out of range.")
+
+            print(
+                "[MQTT] PWM value out of range."
+            )
+
             return
 
         set_pwm(value)
 
         return
 
-
-    # ---------------------------------------------
     # SENSOR SAMPLING INTERVAL
-    # ---------------------------------------------
 
     if command_type == "sampling_interval":
 
         try:
-            seconds = int(command.get("seconds"))
+
+            seconds = int(
+                command.get("seconds")
+            )
+
         except Exception:
-            print("[MQTT] Invalid sampling interval.")
+
+            print(
+                "[MQTT] Invalid sampling interval."
+            )
+
             return
 
         if seconds < 1 or seconds > 3600:
-            print("[MQTT] Sampling interval out of range.")
+
+            print(
+                "[MQTT] Sampling interval out of range."
+            )
+
             return
 
         sampling_interval_ms = seconds * 1000
@@ -994,27 +1050,40 @@ def handle_command(topic, message):
 
         return
 
-
-    # ---------------------------------------------
     # AUTO-OFF CONFIGURATION
-    # ---------------------------------------------
 
     if command_type == "auto_off":
 
         output_id = command.get("outputId")
 
         if output_id != "relay_1":
-            print("[MQTT] Unknown timer output.")
+
+            print(
+                "[MQTT] Unknown timer output."
+            )
+
             return
 
         try:
-            seconds = int(command.get("seconds"))
+
+            seconds = int(
+                command.get("seconds")
+            )
+
         except Exception:
-            print("[MQTT] Invalid auto-off duration.")
+
+            print(
+                "[MQTT] Invalid auto-off duration."
+            )
+
             return
 
         if seconds < 0 or seconds > 86400:
-            print("[MQTT] Auto-off duration out of range.")
+
+            print(
+                "[MQTT] Auto-off duration out of range."
+            )
+
             return
 
         auto_off_seconds = seconds
@@ -1039,7 +1108,6 @@ def handle_command(topic, message):
         )
 
         return
-
 
     print(
         "[MQTT] Unsupported command type:",
@@ -1128,8 +1196,11 @@ def close_mqtt(client):
         return
 
     try:
+
         client.disconnect()
+
         return
+
     except Exception:
         pass
 
@@ -1260,7 +1331,8 @@ def publish_telemetry(client):
         "humidity_percent": humidity,
 
         "outputs": {
-            "relay_1": relay_state
+            "relay_1": relay_state,
+            "led_builtin": builtin_led_state
         },
 
         "pwm_outputs": {
@@ -1309,6 +1381,11 @@ def publish_telemetry(client):
         print(
             "Relay 1:",
             "ON" if relay_state else "OFF"
+        )
+
+        print(
+            "Built-in LED:",
+            "ON" if builtin_led_state else "OFF"
         )
 
         print(
@@ -1382,9 +1459,7 @@ while True:
 
     try:
 
-        # -----------------------------------------
         # WIFI RECONNECTION
-        # -----------------------------------------
 
         if not wlan.isconnected():
 
@@ -1402,10 +1477,7 @@ while True:
 
             connect_wifi()
 
-
-        # -----------------------------------------
         # MQTT RECONNECTION
-        # -----------------------------------------
 
         if mqtt_client is None:
 
@@ -1420,6 +1492,7 @@ while True:
 
                 # Announce current device/OTA state.
                 # This is deliberately after subscription.
+
                 publish_device_ready(
                     mqtt_client
                 )
@@ -1443,10 +1516,7 @@ while True:
 
                 continue
 
-
-        # -----------------------------------------
         # RECEIVE MQTT COMMANDS
-        # -----------------------------------------
 
         try:
 
@@ -1470,20 +1540,13 @@ while True:
 
             continue
 
-
         now = time.ticks_ms()
 
-
-        # -----------------------------------------
         # AUTO-OFF TIMER
-        # -----------------------------------------
 
         check_auto_off()
 
-
-        # -----------------------------------------
-        # SUCCESS REPORT RETRY
-        # -----------------------------------------
+        # OTA SUCCESS REPORT RETRY
 
         if ota.get_pending_report():
 
@@ -1500,10 +1563,7 @@ while True:
                     error
                 )
 
-
-        # -----------------------------------------
-        # FAILURE REPORT RETRY
-        # -----------------------------------------
+        # OTA FAILURE REPORT RETRY
 
         if ota.get_pending_failure_report():
 
@@ -1520,17 +1580,11 @@ while True:
                     error
                 )
 
-
-        # -----------------------------------------
         # TRIAL BOOT HEALTH MONITOR
-        # -----------------------------------------
 
         check_trial_timeout()
 
-
-        # -----------------------------------------
         # PING RESPONSE MONITORING
-        # -----------------------------------------
 
         if ping_sent_ms is not None:
 
@@ -1558,10 +1612,7 @@ while True:
 
                 continue
 
-
-        # -----------------------------------------
         # SENSOR READING AND TELEMETRY
-        # -----------------------------------------
 
         if (
             last_publish_ms is None or
@@ -1581,6 +1632,7 @@ while True:
 
                 # Confirm trial firmware only after
                 # sensor measurement and MQTT publish.
+
                 if (
                     telemetry_success and
                     ota.get_trial_deployment()
@@ -1601,10 +1653,7 @@ while True:
 
                 continue
 
-
-        # -----------------------------------------
         # MQTT KEEPALIVE
-        # -----------------------------------------
 
         now = time.ticks_ms()
 
@@ -1642,9 +1691,7 @@ while True:
 
                 continue
 
-
         time.sleep(0.2)
-
 
     except KeyboardInterrupt:
 
@@ -1659,7 +1706,6 @@ while True:
         mqtt_client = None
 
         break
-
 
     except Exception as error:
 

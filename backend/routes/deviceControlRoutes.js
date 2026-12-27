@@ -34,8 +34,11 @@ function validateCommand(body) {
   }
 
   if (body.type === "output") {
+    const outputId = body.outputId;
+
+    // Support built-in LED and existing relay output.
     if (
-      body.outputId !== "relay_1" ||
+      !["relay_1", "led_builtin"].includes(outputId) ||
       typeof body.state !== "boolean"
     ) {
       return null;
@@ -56,9 +59,14 @@ function validateCommand(body) {
 
     return {
       type: "output",
-      outputId: "relay_1",
+      outputId,
       state: body.state,
-      autoOffSeconds: body.state ? autoOffSeconds : 0,
+
+      // Built-in LED does not use the relay auto-off timer.
+      autoOffSeconds:
+        outputId === "relay_1" && body.state
+          ? autoOffSeconds
+          : 0,
     };
   }
 

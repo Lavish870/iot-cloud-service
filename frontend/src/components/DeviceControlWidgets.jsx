@@ -192,7 +192,7 @@ function ControlNotice({ notice }) {
 
 /* =========================================================
    DEVICE CONTROLLER
-   Actual ON / OFF button
+   Controls the NodeMCU Built-in LED (D0 / GPIO16)
 ========================================================= */
 
 export function DeviceControllerWidget({
@@ -210,7 +210,18 @@ export function DeviceControllerWidget({
     const activeDeviceId =
         widget.deviceId || getDeviceId(reading);
 
-    const outputId = widget.outputId || "relay_1";
+    // New Device Controller widgets target the built-in LED.
+    const outputId = widget.outputId || "led_builtin";
+
+    const isBuiltinLed = outputId === "led_builtin";
+
+    const outputLabel = isBuiltinLed
+        ? "Built-in LED"
+        : "Relay 1";
+
+    const outputBadge = isBuiltinLed
+        ? "BUILT-IN LED"
+        : "RELAY 01";
 
     const online =
         Boolean(reading) &&
@@ -237,9 +248,12 @@ export function DeviceControllerWidget({
                 type: "output",
                 outputId,
                 state: nextState,
-                autoOffSeconds: nextState
-                    ? Number(reading?.auto_off_seconds ?? 0)
-                    : 0,
+
+                // The built-in LED does not use the relay auto-off timer.
+                autoOffSeconds:
+                    !isBuiltinLed && nextState
+                        ? Number(reading?.auto_off_seconds ?? 0)
+                        : 0,
             });
 
             setNotice({
@@ -262,7 +276,7 @@ export function DeviceControllerWidget({
                 reading={reading}
                 deviceId={activeDeviceId}
                 online={online}
-                badge="RELAY 01"
+                badge={outputBadge}
             />
 
             {!activeDeviceId ? (
@@ -296,9 +310,7 @@ export function DeviceControllerWidget({
 
                             <small>
                                 {hasOutputState
-                                    ? isOn
-                                        ? "Relay is currently active"
-                                        : "Relay is currently inactive"
+                                    ? `${outputLabel} is currently ${isOn ? "ON" : "OFF"}`
                                     : "The first telemetry update will confirm the state"}
                             </small>
                         </div>
@@ -338,7 +350,7 @@ export function DeviceControllerWidget({
                     <div className="cura-control-bottom-meta">
                         <span>
                             <i className={isOn ? "is-active" : ""} />
-                            Relay 1
+                            {outputLabel}
                         </span>
 
                         <span>
