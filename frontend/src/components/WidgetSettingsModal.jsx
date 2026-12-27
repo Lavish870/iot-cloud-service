@@ -133,9 +133,9 @@ function getControlDetails(widget) {
     case "device-controller":
       return {
         section: "DEVICE BUTTON",
-        output: "Relay 1",
+        output: "Built-in LED (D0 / GPIO16)",
         description:
-          "This widget sends ON and OFF commands to Relay 1.",
+          "This widget sends ON and OFF commands to your NodeMCU built-in LED.",
       };
 
     case "pwm-slider":
@@ -354,7 +354,7 @@ export default function WidgetSettingsModal({
       ].join(" · ");
     }
 
-    /* DEVICE BUTTON */
+    /* DEVICE BUTTON - BUILT-IN LED */
 
     if (widget.type === "device-controller") {
       const selectedDevice = devices.find(
@@ -362,13 +362,13 @@ export default function WidgetSettingsModal({
       );
 
       updatedWidget.deviceId = deviceId;
-      updatedWidget.outputId = "relay_1";
+      updatedWidget.outputId = "led_builtin";
 
       updatedWidget.deviceLabel =
         selectedDevice?.name || deviceId;
 
       updatedWidget.description =
-        `${selectedDevice?.name || deviceId} · Relay 1`;
+        `${selectedDevice?.name || deviceId} · Built-in LED (D0)`;
     }
 
     /* NEW SEPARATE SLIDER WIDGETS */
