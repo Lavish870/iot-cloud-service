@@ -4,8 +4,6 @@ const mongoose = require("mongoose");
 const Device = require("../models/device");
 const AutomationRule = require("../models/automationRule");
 
-const router = express.Router();
-
 const DEVICE_ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
 
 const VALID_METRICS = [
@@ -228,6 +226,9 @@ module.exports = function createDeviceControlRoutes({
       "Device control routes require publishDeviceCommand()."
     );
   }
+
+  // Create a separate router instance for each route factory.
+  const router = express.Router();
 
   // -----------------------------------------------
   // GET DEVICES OWNED BY THE SIGNED-IN USER

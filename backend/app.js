@@ -16,8 +16,73 @@ const createOtaRoutes = require("./routes/otaRoutes");
 const createAdminDeviceRoutes = require("./routes/adminDeviceRoutes");
 
 const { requireAuth } = require("./middleware/authMiddleware");
+
+const {
+  authenticateApiKey,
+  requireApiKeyScope,
+} = require("./middleware/apiKeyAuthMiddleware");
+
 const requireAdmin = require("./middleware/adminMiddleware");
 const errorHandler = require("./middleware/errorHandler");
+
+// ------------------------------------------------
+// API KEY USER CONTEXT
+// ------------------------------------------------
+// Existing route handlers expect req.auth.userId.
+// API Key middleware provides req.apiAuth.ownerId.
+//
+// This adapter allows both authentication methods
+// to reuse the same route logic safely.
+// ------------------------------------------------
+
+function attachApiKeyIdentity(req, res, next) {
+  const ownerId = req.apiAuth?.ownerId;
+
+  if (!ownerId) {
+    return res.status(401).json({
+      success: false,
+      message: "API key authentication required.",
+    });
+  }
+
+  req.auth = {
+    userId: ownerId,
+  };
+
+  next();
+}
+
+// ------------------------------------------------
+// API KEY CONTROL ENDPOINT ALLOWLIST
+// ------------------------------------------------
+// API keys with control:devices permission can:
+// 1. List their own devices.
+// 2. Send commands to their own devices.
+//
+// Automation management remains available only
+// through the existing authenticated dashboard API.
+// ------------------------------------------------
+
+function allowApiKeyControlEndpoints(req, res, next) {
+  const isDeviceList =
+    req.method === "GET" &&
+    req.path === "/devices";
+
+  const isDeviceCommand =
+    req.method === "POST" &&
+    /^\/devices\/[a-zA-Z0-9_-]{1,64}\/commands$/.test(
+      req.path
+    );
+
+  if (!isDeviceList && !isDeviceCommand) {
+    return res.status(404).json({
+      success: false,
+      message: "API endpoint not available.",
+    });
+  }
+
+  next();
+}
 
 function createApp({
   frontendOrigins = [],
@@ -62,6 +127,9 @@ function createApp({
   // ------------------------------------------------
   // API KEY MANAGEMENT
   // ------------------------------------------------
+  // These routes still require normal user login.
+  // Users manage their own API keys through the UI.
+  // ------------------------------------------------
 
   app.use(
     "/api/keys",
@@ -72,7 +140,7 @@ function createApp({
   );
 
   // ------------------------------------------------
-  // DASHBOARD ROUTES
+  // JWT DASHBOARD ROUTES
   // ------------------------------------------------
 
   app.use(
@@ -82,7 +150,7 @@ function createApp({
   );
 
   // ------------------------------------------------
-  // DEVICE CONTROL ROUTES
+  // JWT DEVICE CONTROL ROUTES
   // ------------------------------------------------
 
   app.use(
@@ -96,7 +164,7 @@ function createApp({
   );
 
   // ------------------------------------------------
-  // SENSOR READING ROUTES
+  // JWT SENSOR READING ROUTES
   // ------------------------------------------------
 
   app.use(
@@ -105,6 +173,52 @@ function createApp({
     createReadingRoutes({
       telemetryService,
       offlineAfterMs,
+    })
+  );
+
+  // ------------------------------------------------
+  // API KEY SENSOR READING ROUTES
+  // ------------------------------------------------
+  // GET /api/v1/readings
+  // GET /api/v1/readings/history
+  // GET /api/v1/readings/:deviceId
+  //
+  // Requires: read:readings
+  // ------------------------------------------------
+
+  app.use(
+    "/api/v1/readings",
+    authenticateApiKey,
+    requireApiKeyScope("read:readings"),
+    attachApiKeyIdentity,
+    createReadingRoutes({
+      telemetryService,
+      offlineAfterMs,
+    })
+  );
+
+  // ------------------------------------------------
+  // API KEY DEVICE CONTROL ROUTES
+  // ------------------------------------------------
+  // GET /api/v1/control/devices
+  //
+  // POST /api/v1/control/devices/:deviceId/commands
+  //
+  // Requires: control:devices
+  //
+  // Automation endpoints are intentionally excluded.
+  // ------------------------------------------------
+
+  app.use(
+    "/api/v1/control",
+    authenticateApiKey,
+    requireApiKeyScope("control:devices"),
+    attachApiKeyIdentity,
+    allowApiKeyControlEndpoints,
+    createDeviceControlRoutes({
+      getDevices: telemetryService.getDeviceSnapshots,
+      isDeviceOnline: telemetryService.isDeviceOnline,
+      publishDeviceCommand: mqttService.publishDeviceCommand,
     })
   );
 
