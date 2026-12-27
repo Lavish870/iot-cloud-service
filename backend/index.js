@@ -1,3 +1,4 @@
+
 const http = require("http");
 
 // Load environment configuration first.
@@ -23,15 +24,17 @@ const {
   evaluateAutomationRules,
 } = require("./services/automationEngine");
 
-// --------------------------------------------------
+
+// ==================================================
 // APPLICATION CONFIGURATION
-// --------------------------------------------------
+// ==================================================
 
 const DEVICE_OFFLINE_AFTER_MS = 30 * 1000;
 
-// --------------------------------------------------
-// MQTT SERVICE
-// --------------------------------------------------
+
+// ==================================================
+// SERVICE REFERENCES
+// ==================================================
 
 let mqttService;
 let otaService;
@@ -43,49 +46,54 @@ function publishDeviceCommand(deviceId, command) {
   );
 }
 
-// --------------------------------------------------
+
+// ==================================================
 // TELEMETRY HISTORY SERVICE
-// --------------------------------------------------
+// ==================================================
 
 const telemetryHistoryService =
   createTelemetryHistoryService();
 
-// --------------------------------------------------
+
+// ==================================================
 // AI ANOMALY DETECTION SERVICE
-// --------------------------------------------------
+// ==================================================
 
 const anomalyDetectionService =
   createAnomalyDetectionService();
 
-// --------------------------------------------------
+
+// ==================================================
 // REAL SENSOR TELEMETRY SERVICE
-// --------------------------------------------------
+// ==================================================
 
 const telemetryService = createTelemetryService({
   offlineAfterMs: DEVICE_OFFLINE_AFTER_MS,
+
   evaluateAutomationRules,
+
   publishDeviceCommand,
 
-  // Save every valid telemetry reading to MongoDB.
   saveHistoricalReading:
     telemetryHistoryService.saveReading,
 
-  // Analyze incoming telemetry for anomalies.
   analyzeAnomaly:
     anomalyDetectionService.analyzeReading,
 });
 
-// --------------------------------------------------
+
+// ==================================================
 // DEMO SENSOR SERVICE
-// --------------------------------------------------
+// ==================================================
 
 const demoSensorService = createDemoSensorService({
   evaluateAutomationRules,
 });
 
-// --------------------------------------------------
+
+// ==================================================
 // FIRMWARE STORAGE SERVICE
-// --------------------------------------------------
+// ==================================================
 
 const firmwareStorageService =
   createFirmwareStorageService({
@@ -93,21 +101,70 @@ const firmwareStorageService =
     bucketName: "curaFirmware",
   });
 
-// --------------------------------------------------
+
+// ==================================================
+// OTA DEPLOYMENT SERVICE
+// ==================================================
+
+otaService = createOtaService({
+  firmwareStorageService,
+  publishDeviceCommand,
+});
+
+
+// ==================================================
+// OTA RECOVERY CALLBACK
+// ==================================================
+
+async function recoverOtaDeployments() {
+
+  console.log(
+    "[OTA] MQTT connected. Checking active deployments..."
+  );
+
+  try {
+
+    const result =
+      await otaService.recoverActiveDeployments();
+
+    console.log(
+      "[OTA] Deployment recovery result:",
+      result
+    );
+
+  } catch (error) {
+
+    console.error(
+      "[OTA] Deployment recovery failed:",
+      error.message
+    );
+
+  }
+}
+
+
+// ==================================================
 // MQTT INITIALIZATION
-// --------------------------------------------------
+// ==================================================
 
 mqttService = createMqttService({
   url: config.MQTT_URL,
+
   username: config.MQTT_USERNAME,
+
   password: config.MQTT_PASSWORD,
 
-  processTelemetry: telemetryService.processTelemetry,
+  processTelemetry:
+    telemetryService.processTelemetry,
 
-  // OTA service is initialized immediately below.
-  // This callback executes when MQTT messages arrive.
+  // ----------------------------------------------
+  // OTA STATUS HANDLER
+  // ----------------------------------------------
+
   processOtaStatus: (topic, message) => {
+
     if (!otaService) {
+
       console.warn(
         "[OTA] Service is not initialized."
       );
@@ -120,29 +177,30 @@ mqttService = createMqttService({
       message
     );
   },
+
+  // ----------------------------------------------
+  // MQTT CONNECTION CALLBACK
+  // ----------------------------------------------
+
+  onConnect: recoverOtaDeployments,
 });
 
-// --------------------------------------------------
-// OTA DEPLOYMENT SERVICE
-// --------------------------------------------------
 
-otaService = createOtaService({
-  firmwareStorageService,
-  publishDeviceCommand,
-});
-
-// --------------------------------------------------
+// ==================================================
 // EXPRESS APPLICATION
-// --------------------------------------------------
+// ==================================================
 
 const app = createApp({
   frontendOrigins: config.FRONTEND_ORIGINS,
 
   telemetryService,
+
   mqttService,
+
   demoSensorService,
 
   firmwareStorageService,
+
   otaService,
 
   mongoose,
@@ -150,23 +208,48 @@ const app = createApp({
   offlineAfterMs: DEVICE_OFFLINE_AFTER_MS,
 });
 
-// --------------------------------------------------
+
+// ==================================================
 // HTTP SERVER
-// --------------------------------------------------
+// ==================================================
 
 const server = http.createServer(app);
 
-// --------------------------------------------------
+
+// ==================================================
 // START APPLICATION
-// --------------------------------------------------
+// ==================================================
 
 async function startServer() {
+
   try {
-    await connectDatabase(config.MONGODB_URI);
+
+    // ----------------------------------------------
+    // CONNECT DATABASE
+    // ----------------------------------------------
+
+    await connectDatabase(
+      config.MONGODB_URI
+    );
+
+    console.log(
+      "[CURA] Database connected."
+    );
+
+
+    // ----------------------------------------------
+    // START MQTT
+    // ----------------------------------------------
 
     mqttService.start();
 
+
+    // ----------------------------------------------
+    // START HTTP SERVER
+    // ----------------------------------------------
+
     await new Promise((resolve, reject) => {
+
       server.once("error", reject);
 
       server.listen(
@@ -174,12 +257,27 @@ async function startServer() {
         "0.0.0.0",
         resolve
       );
+
     });
 
+
+    // ----------------------------------------------
+    // STARTUP LOGS
+    // ----------------------------------------------
+
     console.log("-----------------------------------");
-    console.log("[CURA] API server started");
-    console.log(`[CURA] Port: ${config.PORT}`);
-    console.log(`[CURA] Environment: ${config.NODE_ENV}`);
+
+    console.log(
+      "[CURA] API server started"
+    );
+
+    console.log(
+      `[CURA] Port: ${config.PORT}`
+    );
+
+    console.log(
+      `[CURA] Environment: ${config.NODE_ENV}`
+    );
 
     console.log(
       `[CURA] Sensor offline threshold: ${
@@ -187,41 +285,69 @@ async function startServer() {
       } seconds`
     );
 
-    console.log("[CURA] Telemetry history service initialized.");
-    console.log("[CURA] AI anomaly detection service initialized.");
-    console.log("[CURA] Demo Sensor service initialized.");
-    console.log("[CURA] Firmware storage initialized.");
-    console.log("[CURA] OTA deployment service initialized.");
+    console.log(
+      "[CURA] Telemetry history service initialized."
+    );
+
+    console.log(
+      "[CURA] AI anomaly detection service initialized."
+    );
+
+    console.log(
+      "[CURA] Demo Sensor service initialized."
+    );
+
+    console.log(
+      "[CURA] Firmware storage initialized."
+    );
+
+    console.log(
+      "[CURA] OTA deployment service initialized."
+    );
+
+    console.log(
+      "[CURA] OTA recovery callback registered."
+    );
 
     console.log("-----------------------------------");
+
   } catch (error) {
+
     console.error(
       "[CURA] Backend startup failed:",
       error.message
     );
 
     try {
+
       demoSensorService.stop();
+
       await mqttService.stop();
+
       await mongoose.disconnect();
+
     } catch (shutdownError) {
+
       console.error(
         "[CURA] Startup cleanup failed:",
         shutdownError.message
       );
+
     }
 
     process.exit(1);
   }
 }
 
-// --------------------------------------------------
+
+// ==================================================
 // GRACEFUL SHUTDOWN
-// --------------------------------------------------
+// ==================================================
 
 let shuttingDown = false;
 
 async function shutdown(signal) {
+
   if (shuttingDown) return;
 
   shuttingDown = true;
@@ -231,13 +357,23 @@ async function shutdown(signal) {
   );
 
   try {
+
     if (server.listening) {
+
       await new Promise((resolve, reject) => {
+
         server.close((error) => {
-          if (error) return reject(error);
+
+          if (error) {
+            return reject(error);
+          }
+
           resolve();
+
         });
+
       });
+
     }
 
     demoSensorService.stop();
@@ -246,10 +382,14 @@ async function shutdown(signal) {
 
     await mongoose.disconnect();
 
-    console.log("[CURA] Shutdown complete.");
+    console.log(
+      "[CURA] Shutdown complete."
+    );
 
     process.exit(0);
+
   } catch (error) {
+
     console.error(
       "[CURA] Shutdown error:",
       error.message
@@ -259,15 +399,24 @@ async function shutdown(signal) {
   }
 }
 
-// --------------------------------------------------
+
+// ==================================================
 // PROCESS SIGNALS
-// --------------------------------------------------
+// ==================================================
 
-process.once("SIGINT", () => shutdown("SIGINT"));
-process.once("SIGTERM", () => shutdown("SIGTERM"));
+process.once(
+  "SIGINT",
+  () => shutdown("SIGINT")
+);
 
-// --------------------------------------------------
+process.once(
+  "SIGTERM",
+  () => shutdown("SIGTERM")
+);
+
+
+// ==================================================
 // APPLICATION ENTRY POINT
-// --------------------------------------------------
+// ==================================================
 
 startServer();

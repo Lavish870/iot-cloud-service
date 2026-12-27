@@ -62,6 +62,7 @@ const otaDeploymentSchema = new mongoose.Schema(
       maxlength: 32,
     },
 
+    // Current deployment lifecycle status.
     status: {
       type: String,
       enum: OTA_STATUSES,
@@ -69,13 +70,53 @@ const otaDeploymentSchema = new mongoose.Schema(
       index: true,
     },
 
-    // Download/install progress reported by the device.
+    // Download/install progress.
     progress: {
       type: Number,
       min: 0,
       max: 100,
       default: 0,
     },
+
+    // ------------------------------------------------
+    // PERSISTENT OTA TRANSFER INFORMATION
+    // ------------------------------------------------
+
+    // Firmware chunk size in bytes.
+    chunkSize: {
+      type: Number,
+      min: 1,
+      max: 4096,
+      default: 384,
+    },
+
+    // Total number of firmware chunks.
+    chunkCount: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    // Next chunk index to send.
+    //
+    // This is persisted after each accepted chunk ACK.
+    // Following a backend restart, the service can
+    // reload the firmware and resume from this index.
+    nextChunk: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    // Time when transfer progress was last saved.
+    transferUpdatedAt: {
+      type: Date,
+      default: null,
+    },
+
+    // ------------------------------------------------
+    // ERROR INFORMATION
+    // ------------------------------------------------
 
     errorCode: {
       type: String,
@@ -91,11 +132,16 @@ const otaDeploymentSchema = new mongoose.Schema(
       default: null,
     },
 
+    // Number of deployment attempts.
     attempts: {
       type: Number,
       min: 0,
       default: 0,
     },
+
+    // ------------------------------------------------
+    // DEPLOYMENT TIMESTAMPS
+    // ------------------------------------------------
 
     notifiedAt: {
       type: Date,
@@ -122,6 +168,11 @@ const otaDeploymentSchema = new mongoose.Schema(
   }
 );
 
+
+// =====================================================
+// DATABASE INDEXES
+// =====================================================
+
 // Device-specific deployment history.
 otaDeploymentSchema.index({
   device: 1,
@@ -132,6 +183,12 @@ otaDeploymentSchema.index({
 otaDeploymentSchema.index({
   owner: 1,
   createdAt: -1,
+});
+
+// Active deployment lookup.
+otaDeploymentSchema.index({
+  device: 1,
+  status: 1,
 });
 
 module.exports =

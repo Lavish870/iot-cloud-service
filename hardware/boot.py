@@ -1,23 +1,18 @@
+
 import os
-
-# =====================================================
-# CURA OTA RECOVERY CONFIGURATION
-# =====================================================
-
-MAIN_FILE = "main.py"
-BACKUP_FILE = "main.py.bak"
-STAGED_FILE = "main.py.ota"
-STATE_FILE = ".cura_ota_state"
-STATE_TEMP_FILE = ".cura_ota_state.tmp"
+import ota
 
 
 # =====================================================
-# FILE HELPERS
+# CURA OTA BOOT CONFIGURATION
 # =====================================================
 
-def file_exists(filename):
-    return filename in os.listdir()
+MAX_TRIAL_BOOT_ATTEMPTS = 2
 
+
+# =====================================================
+# FILESYSTEM HELPERS
+# =====================================================
 
 def remove_file(filename):
     try:
@@ -27,63 +22,130 @@ def remove_file(filename):
         return False
 
 
-def read_state():
-    if not file_exists(STATE_FILE):
-        return None
+def sync_filesystem():
+    ota.sync_filesystem()
+
+
+def cleanup_installation_metadata():
+    """
+    Remove temporary installation data.
+
+    Success and failure reports are deliberately preserved.
+    """
+
+    files = [
+        ota.STATE_FILE,
+        ota.STATE_TEMP_FILE,
+        ota.MANIFEST_FILE,
+        ota.STAGED_FILE,
+        ota.VERIFIED_FILE,
+        ota.TEMP_FILE,
+        ota.TRANSFER_FILE
+    ]
+
+    for filename in files:
+        remove_file(filename)
+
+    sync_filesystem()
+
+
+# =====================================================
+# ROLLBACK FAILURE REPORT
+# =====================================================
+
+def create_failure_report(manifest, reason):
+
+    if not manifest:
+        print(
+            "[OTA BOOT] Cannot create failure report: manifest missing."
+        )
+        return False
+
+    deployment_id = manifest.get("deploymentId")
+
+    if not deployment_id:
+        return False
+
+    report = {
+        "deploymentId": deployment_id,
+        "version": manifest.get("version", "unknown"),
+        "status": "failed",
+        "message": str(reason)[:200]
+    }
 
     try:
-        with open(STATE_FILE, "r") as file:
-            return file.read().strip()
+
+        ota.write_json_file(
+            ota.FAILURE_REPORT_FILE,
+            report
+        )
+
+        print(
+            "[OTA BOOT] Failure report saved:",
+            deployment_id
+        )
+
+        return True
 
     except Exception as error:
-        print("[OTA BOOT] State read failed:", error)
-        return "invalid"
 
+        print(
+            "[OTA BOOT] Could not save failure report:",
+            error
+        )
 
-def write_state(state):
-    # Prepare the new state before replacing the old one.
-    remove_file(STATE_TEMP_FILE)
-
-    with open(STATE_TEMP_FILE, "w") as file:
-        file.write(state)
-
-    remove_file(STATE_FILE)
-
-    os.rename(
-        STATE_TEMP_FILE,
-        STATE_FILE
-    )
+        return False
 
 
 # =====================================================
 # RESTORE PREVIOUS APPLICATION
 # =====================================================
 
-def restore_previous_application():
+def rollback_ota(reason="Unknown reason"):
 
-    print("[OTA BOOT] Restoring previous application...")
+    print(
+        "[OTA BOOT] Starting firmware rollback."
+    )
 
-    if not file_exists(BACKUP_FILE):
+    print(
+        "[OTA BOOT] Reason:",
+        reason
+    )
 
-        print("[OTA BOOT] No backup available.")
-
-        # A missing backup after successful confirmation
-        # is not a reason to remove the current application.
-        return False
+    manifest = ota.read_json_file(
+        ota.MANIFEST_FILE
+    )
 
     try:
 
-        if file_exists(MAIN_FILE):
-            os.remove(MAIN_FILE)
+        if ota.file_exists(ota.BACKUP_FILE):
 
-        os.rename(
-            BACKUP_FILE,
-            MAIN_FILE
+            # Remove currently installed firmware.
+            if ota.file_exists(ota.MAIN_FILE):
+                remove_file(ota.MAIN_FILE)
+
+            # Restore previous working firmware.
+            os.rename(
+                ota.BACKUP_FILE,
+                ota.MAIN_FILE
+            )
+
+            sync_filesystem()
+
+        elif not ota.file_exists(ota.MAIN_FILE):
+
+            raise OSError(
+                "Neither current application nor backup exists."
+            )
+
+        # Save failure information before cleaning metadata.
+        create_failure_report(
+            manifest,
+            reason
         )
 
-        remove_file(STAGED_FILE)
-        remove_file(STATE_FILE)
-        remove_file(STATE_TEMP_FILE)
+        # Remove installation metadata but preserve reports.
+        cleanup_installation_metadata()
 
         print(
             "[OTA BOOT] Previous application restored."
@@ -94,7 +156,7 @@ def restore_previous_application():
     except Exception as error:
 
         print(
-            "[OTA BOOT] Recovery failed:",
+            "[OTA BOOT] Rollback failed:",
             error
         )
 
@@ -102,162 +164,411 @@ def restore_previous_application():
 
 
 # =====================================================
-# OTA BOOT RECOVERY
+# RECOVER INTERRUPTED INSTALLATION
+# =====================================================
+
+def recover_interrupted_installation():
+
+    print(
+        "[OTA BOOT] Interrupted installation detected."
+    )
+
+    return rollback_ota(
+        "Power failure during firmware installation."
+    )
+
+
+# =====================================================
+# START FIRST TRIAL BOOT
+# =====================================================
+
+def begin_trial_boot(manifest):
+
+    if not ota.file_exists(ota.BACKUP_FILE):
+
+        return rollback_ota(
+            "Previous firmware backup is missing."
+        )
+
+    if not ota.file_exists(ota.MAIN_FILE):
+
+        return rollback_ota(
+            "New application file is missing."
+        )
+
+    manifest["trialBoots"] = 1
+
+    try:
+
+        # Save attempt count before activating trial state.
+        ota.write_json_file(
+            ota.MANIFEST_FILE,
+            manifest
+        )
+
+        ota.write_boot_state("trial")
+
+        print(
+            "[OTA BOOT] First trial boot started."
+        )
+
+        return True
+
+    except Exception as error:
+
+        print(
+            "[OTA BOOT] Trial initialization failed:",
+            error
+        )
+
+        return rollback_ota(
+            "Unable to initialize trial boot."
+        )
+
+
+# =====================================================
+# CHECK TRIAL BOOT
+# =====================================================
+
+def continue_trial_boot(manifest):
+
+    if not ota.file_exists(ota.MAIN_FILE):
+
+        return rollback_ota(
+            "New application is missing during trial."
+        )
+
+    if not ota.file_exists(ota.BACKUP_FILE):
+
+        return rollback_ota(
+            "Rollback backup is missing during trial."
+        )
+
+    attempts = manifest.get(
+        "trialBoots",
+        1
+    )
+
+    if (
+        not isinstance(attempts, int) or
+        isinstance(attempts, bool) or
+        attempts < 1
+    ):
+        attempts = 1
+
+    print(
+        "[OTA BOOT] Previous trial attempts:",
+        attempts
+    )
+
+    if attempts >= MAX_TRIAL_BOOT_ATTEMPTS:
+
+        return rollback_ota(
+            "Maximum trial boot attempts exceeded."
+        )
+
+    manifest["trialBoots"] = attempts + 1
+
+    try:
+
+        ota.write_json_file(
+            ota.MANIFEST_FILE,
+            manifest
+        )
+
+        print(
+            "[OTA BOOT] Trial attempt:",
+            manifest["trialBoots"]
+        )
+
+        return True
+
+    except Exception as error:
+
+        print(
+            "[OTA BOOT] Trial counter update failed:",
+            error
+        )
+
+        return rollback_ota(
+            "Unable to update trial boot counter."
+        )
+
+
+# =====================================================
+# HANDLE CONFIRMED UPDATE
+# =====================================================
+
+def handle_confirmed_update():
+
+    report = ota.get_pending_report()
+
+    if not report:
+
+        # A confirmed state without a report is unexpected.
+        if ota.file_exists(ota.BACKUP_FILE):
+
+            return rollback_ota(
+                "Confirmed update has no success report."
+            )
+
+        cleanup_installation_metadata()
+
+        return True
+
+    print(
+        "[OTA BOOT] Firmware health check was confirmed."
+    )
+
+    print(
+        "[OTA BOOT] Waiting for backend acknowledgement."
+    )
+
+    # Do not delete backup or success report here.
+    return True
+
+
+# =====================================================
+# COMPLETE OLD ROLLBACK STATE
+# =====================================================
+
+def handle_legacy_rollback_state():
+
+    # Previous boot.py versions could leave this state.
+    # Preserve any failure report already generated.
+    if ota.file_exists(ota.BACKUP_FILE):
+
+        return rollback_ota(
+            "Recovering previous rollback state."
+        )
+
+    cleanup_installation_metadata()
+
+    return True
+
+
+# =====================================================
+# MAIN OTA RECOVERY MANAGER
 # =====================================================
 
 def recover_ota():
 
-    state = read_state()
+    print("")
+    print("================================")
+    print("         CURA OTA BOOT")
+    print("================================")
 
-    backup_exists = file_exists(BACKUP_FILE)
+    state = ota.read_boot_state()
 
-    print(
-        "[OTA BOOT] Recovery check. State:",
-        state
-    )
+    if state is None:
 
-    # -------------------------------------------------
-    # CASE 1: Installation was interrupted.
-    # -------------------------------------------------
-
-    if state == "installing":
-
-        if backup_exists:
-            print(
-                "[OTA BOOT] Interrupted installation detected."
-            )
-
-            restore_previous_application()
-
-        else:
-            # The original application was never moved.
-            remove_file(STATE_FILE)
-            remove_file(STATE_TEMP_FILE)
-
-            print(
-                "[OTA BOOT] Original application remains intact."
-            )
-
-        return
-
-    # -------------------------------------------------
-    # CASE 2: New application is ready for trial boot.
-    # -------------------------------------------------
-
-    if state == "pending":
-
-        if (
-            not backup_exists or
-            not file_exists(MAIN_FILE)
-        ):
-
-            print(
-                "[OTA BOOT] Incomplete installation detected."
-            )
-
-            if backup_exists:
-                restore_previous_application()
-
-            return
-
-        try:
-
-            # Mark that the new application is now being
-            # given its first opportunity to start.
-            write_state("trial")
-
-            print(
-                "[OTA BOOT] Starting application trial boot."
-            )
-
-        except Exception as error:
-
-            print(
-                "[OTA BOOT] Could not start trial boot:",
-                error
-            )
-
-            restore_previous_application()
-
-        return
-
-    # -------------------------------------------------
-    # CASE 3: Previous trial boot was not confirmed.
-    # -------------------------------------------------
-
-    if state == "trial":
-
-        if backup_exists:
-
-            print(
-                "[OTA BOOT] Previous trial was not confirmed."
-            )
-
-            restore_previous_application()
-
-        else:
-
-            # Backup was already removed during successful
-            # confirmation. Only state cleanup remains.
-            remove_file(STATE_FILE)
-            remove_file(STATE_TEMP_FILE)
-
-            print(
-                "[OTA BOOT] Update already confirmed."
-            )
-
-        return
-
-    # -------------------------------------------------
-    # CASE 4: Unknown or corrupted state.
-    # -------------------------------------------------
-
-    if state is not None:
-
-        print(
-            "[OTA BOOT] Invalid OTA state detected."
-        )
-
-        if backup_exists:
-            restore_previous_application()
-        else:
-            remove_file(STATE_FILE)
-            remove_file(STATE_TEMP_FILE)
-
-        return
-
-    # -------------------------------------------------
-    # CASE 5: Interrupted file replacement without
-    # a readable state marker.
-    # -------------------------------------------------
-
-    if backup_exists:
-
-        print(
-            "[OTA BOOT] Uncommitted backup detected."
-        )
-
-        restore_previous_application()
-
-    else:
-
-        # Normal startup. No OTA recovery required.
         print(
             "[OTA BOOT] Normal startup."
         )
 
+        return "normal"
+
+    print(
+        "[OTA BOOT] Detected state:",
+        state
+    )
+
+    # ---------------------------------------------
+    # INSTALLATION WAS INTERRUPTED
+    # ---------------------------------------------
+
+    if state == "installing":
+
+        success = recover_interrupted_installation()
+
+        return (
+            "rolled_back"
+            if success
+            else "rollback_failed"
+        )
+
+    # ---------------------------------------------
+    # FIRST BOOT AFTER INSTALLATION
+    # ---------------------------------------------
+
+    if state == "pending":
+
+        manifest = ota.read_json_file(
+            ota.MANIFEST_FILE
+        )
+
+        if not manifest:
+
+            success = rollback_ota(
+                "OTA deployment manifest is missing."
+            )
+
+            return (
+                "rolled_back"
+                if success
+                else "rollback_failed"
+            )
+
+        success = begin_trial_boot(
+            manifest
+        )
+
+        return (
+            "trial"
+            if success
+            else "rollback_failed"
+        )
+
+    # ---------------------------------------------
+    # TRIAL BOOT
+    # ---------------------------------------------
+
+    if state == "trial":
+
+        manifest = ota.read_json_file(
+            ota.MANIFEST_FILE
+        )
+
+        if not manifest:
+
+            success = rollback_ota(
+                "Trial manifest is missing."
+            )
+
+            return (
+                "rolled_back"
+                if success
+                else "rollback_failed"
+            )
+
+        # confirm_update() writes the report before
+        # switching state to confirmed.
+        #
+        # If power fails between those operations,
+        # the report proves that health check passed.
+
+        report = ota.get_pending_report()
+
+        if report:
+
+            if (
+                report.get("deploymentId") !=
+                manifest.get("deploymentId")
+            ):
+
+                success = rollback_ota(
+                    "Trial success report does not match manifest."
+                )
+
+                return (
+                    "rolled_back"
+                    if success
+                    else "rollback_failed"
+                )
+
+            ota.write_boot_state("confirmed")
+
+            return (
+                "confirmed"
+            )
+
+        success = continue_trial_boot(
+            manifest
+        )
+
+        return (
+            "trial"
+            if success
+            else "rolled_back"
+        )
+
+    # ---------------------------------------------
+    # HEALTH CHECK PASSED, WAITING FOR BACKEND ACK
+    # ---------------------------------------------
+
+    if state == "confirmed":
+
+        success = handle_confirmed_update()
+
+        return (
+            "confirmed"
+            if success
+            else "rollback_failed"
+        )
+
+    # ---------------------------------------------
+    # OLD ROLLBACK STATE
+    # ---------------------------------------------
+
+    if state == "rollback_complete":
+
+        success = handle_legacy_rollback_state()
+
+        return (
+            "rolled_back"
+            if success
+            else "rollback_failed"
+        )
+
+    # ---------------------------------------------
+    # UNKNOWN OR CORRUPTED STATE
+    # ---------------------------------------------
+
+    print(
+        "[OTA BOOT] Unknown OTA state detected."
+    )
+
+    if ota.file_exists(ota.BACKUP_FILE):
+
+        success = rollback_ota(
+            "Unknown or corrupted OTA boot state."
+        )
+
+        return (
+            "rolled_back"
+            if success
+            else "rollback_failed"
+        )
+
+    # Do not delete pending failure/success reports.
+    cleanup_installation_metadata()
+
+    if ota.file_exists(ota.MAIN_FILE):
+
+        return "recovery_unavailable"
+
+    return "recovery_failed"
+
 
 # =====================================================
-# EXECUTE RECOVERY
+# AUTOMATIC BOOT EXECUTION
 # =====================================================
 
 try:
 
-    recover_ota()
+    OTA_BOOT_RESULT = recover_ota()
+
+    print(
+        "[OTA BOOT] Result:",
+        OTA_BOOT_RESULT
+    )
 
 except Exception as error:
 
     print(
-        "[OTA BOOT] Unexpected recovery error:",
+        "[OTA BOOT] Critical recovery error:",
         error
     )
+
+    if ota.file_exists(ota.BACKUP_FILE):
+
+        rollback_ota(
+            "Unexpected boot recovery exception."
+        )
+
+
+print(
+    "[OTA BOOT] Boot process completed."
+)
+
+print("")

@@ -12,6 +12,7 @@ function createMqttService({
   password,
   processTelemetry,
   processOtaStatus,
+  onConnect,
 } = {}) {
   let client = null;
 
@@ -42,6 +43,31 @@ function createMqttService({
         );
       }
     );
+  }
+
+  // ------------------------------------------------
+  // HANDLE SUCCESSFUL MQTT CONNECTION
+  // ------------------------------------------------
+
+  async function handleConnection() {
+    console.log(
+      "[MQTT] Connected to broker."
+    );
+
+    subscribeTopic(TELEMETRY_TOPIC);
+    subscribeTopic(OTA_STATUS_TOPIC);
+
+    if (typeof onConnect === "function") {
+      try {
+        await onConnect();
+
+      } catch (error) {
+        console.error(
+          "[MQTT] Connection callback failed:",
+          error.message
+        );
+      }
+    }
   }
 
   // ------------------------------------------------
@@ -89,10 +115,7 @@ function createMqttService({
     // ----------------------------------------------
 
     client.on("connect", () => {
-      console.log("[MQTT] Connected to broker.");
-
-      subscribeTopic(TELEMETRY_TOPIC);
-      subscribeTopic(OTA_STATUS_TOPIC);
+      handleConnection();
     });
 
     // ----------------------------------------------
@@ -164,7 +187,9 @@ function createMqttService({
     });
 
     client.on("reconnect", () => {
-      console.log("[MQTT] Reconnecting...");
+      console.log(
+        "[MQTT] Reconnecting..."
+      );
     });
 
     client.on("offline", () => {
@@ -260,6 +285,7 @@ function createMqttService({
     }
 
     const currentClient = client;
+
     client = null;
 
     return new Promise((resolve) => {
