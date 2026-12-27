@@ -1,4 +1,6 @@
 import gc
+import os
+import sys
 import machine
 import network
 import dht
@@ -26,10 +28,8 @@ DEVICE_NAME = "CURA ESP8266"
 
 MQTT_TOPIC = ("cura/devices/" + DEVICE_ID + "/telemetry").encode()
 COMMAND_TOPIC = ("cura/devices/" + DEVICE_ID + "/commands").encode()
+OTA_STATUS_TOPIC = ("cura/devices/" + DEVICE_ID + "/ota/status").encode()
 
-# NodeMCU pins:
-# D4 / GPIO2  -> DHT11 DATA
-# D0 / GPIO16 -> Built-in LED (active LOW on this board)
 DHT_PIN = 2
 BUILTIN_LED_PIN = 16
 
@@ -56,7 +56,6 @@ builtin_led_pin = machine.Pin(
     machine.Pin.OUT,
 )
 
-# The board's built-in LED is active LOW: 1 = OFF, 0 = ON.
 builtin_led_state = False
 builtin_led_pin.value(1)
 
@@ -85,8 +84,237 @@ def set_builtin_led(state):
 
 
 def fail_safe_outputs_off():
-    # Keep the board's LED in a known safe state after disconnects.
     set_builtin_led(False)
+
+
+# =====================================================
+# LIGHTWEIGHT OTA FILE HELPERS
+# =====================================================
+
+def ota_file_exists(filename):
+    try:
+        return filename in os.listdir()
+    except Exception:
+        return False
+
+
+def ota_read_text(filename):
+    if not ota_file_exists(filename):
+        return None
+
+    try:
+        with open(filename, "r") as file:
+            return file.read().strip()
+    except Exception:
+        return None
+
+
+def ota_read_json(filename):
+    if not ota_file_exists(filename):
+        return None
+
+    try:
+        with open(filename, "r") as file:
+            value = ujson.loads(file.read())
+
+        if isinstance(value, dict):
+            return value
+
+    except Exception:
+        pass
+
+    return None
+
+
+# =====================================================
+# OTA DEVICE HANDSHAKE
+# =====================================================
+
+def publish_ota_device_ready(client):
+    global last_outbound_ms
+
+    # IMPORTANT:
+    # Resolve pending success/failure reports before announcing
+    # device_ready. Otherwise the backend could restart an
+    # OTA deployment that has already failed and rolled back.
+
+    if (
+        ota_file_exists(".cura_ota_report.json")
+        or ota_file_exists(".cura_ota_failure.json")
+    ):
+        print("[OTA] Pending deployment report found.")
+        print("[OTA] Deferring device-ready handshake.")
+        return False
+
+    state = ota_read_text(".cura_ota_state")
+    manifest = ota_read_json(".cura_ota_manifest.json")
+
+    verified = ota_read_json(".cura_ota_verified.json")
+    transfer = ota_read_json(".cura_ota_transfer.json")
+
+    ota_status = "idle"
+
+    payload = {
+        "status": "device_ready",
+        "otaStatus": "idle",
+    }
+
+    if state == "trial":
+        ota_status = "trial"
+
+    elif state == "confirmed":
+        ota_status = "confirmed"
+
+    elif state == "installing":
+        ota_status = "installing"
+
+    elif state == "pending":
+        ota_status = "rebooting"
+
+    elif verified:
+        ota_status = "verified"
+
+    elif transfer:
+        ota_status = "downloading"
+
+    payload["otaStatus"] = ota_status
+
+    if isinstance(manifest, dict):
+        if manifest.get("version"):
+            payload["version"] = manifest["version"]
+
+        if manifest.get("sha256"):
+            payload["sha256"] = manifest["sha256"]
+
+    if isinstance(verified, dict):
+        if verified.get("version"):
+            payload["version"] = verified["version"]
+
+        if verified.get("sha256"):
+            payload["sha256"] = verified["sha256"]
+
+    if isinstance(transfer, dict):
+        payload["nextChunk"] = transfer.get("next_chunk", 0)
+        payload["version"] = transfer.get("version")
+
+    try:
+        message = ujson.dumps(payload).encode()
+
+        client.publish(
+            OTA_STATUS_TOPIC,
+            message,
+            qos=1,
+        )
+
+        last_outbound_ms = time.ticks_ms()
+
+        print("[OTA] Device ready:", ota_status)
+        return True
+
+    except Exception as error:
+        print("[OTA] Device-ready publish failed:", error)
+        raise
+
+
+# =====================================================
+# LAZY OTA RUNTIME LOADING
+# =====================================================
+
+def handle_ota_command(client, command):
+    global last_outbound_ms
+
+    command_type = command.get("type")
+
+    try:
+        import ota_runtime
+
+        handled = ota_runtime.handle_command(
+            client,
+            command,
+        )
+
+        last_outbound_ms = time.ticks_ms()
+
+        # Unload only after the runtime reports successful handling.
+        if (
+            handled
+            and command_type in (
+                "ota_ack",
+                "ota_failure_ack",
+            )
+        ):
+            del ota_runtime
+
+            sys.modules.pop("ota_runtime", None)
+            sys.modules.pop("ota", None)
+
+            gc.collect()
+
+            print("[OTA] OTA modules unloaded.")
+            print("[MEMORY] Free heap:", gc.mem_free())
+
+    except Exception as error:
+        print("[OTA] Command handling failed:", error)
+
+
+# =====================================================
+# OTA TRIAL CONFIRMATION AND REPORT RETRIES
+# =====================================================
+
+def ota_after_telemetry(client):
+    state = ota_read_text(".cura_ota_state")
+
+    has_success_report = ota_file_exists(
+        ".cura_ota_report.json"
+    )
+
+    has_failure_report = ota_file_exists(
+        ".cura_ota_failure.json"
+    )
+
+    if state != "trial" and not (
+        has_success_report or has_failure_report
+    ):
+        return
+
+    try:
+        import ota_runtime
+
+        if state == "trial":
+            print("[OTA] Running trial health check...")
+            ota_runtime.after_telemetry(client)
+
+        if (
+            ota_file_exists(".cura_ota_report.json")
+            or ota_file_exists(".cura_ota_failure.json")
+        ):
+            ota_runtime.retry_pending_report(client)
+
+        gc.collect()
+
+    except Exception as error:
+        print("[OTA] Maintenance failed:", error)
+
+
+def ota_retry_pending_report(client, force=False):
+    if not (
+        ota_file_exists(".cura_ota_report.json")
+        or ota_file_exists(".cura_ota_failure.json")
+    ):
+        return
+
+    try:
+        import ota_runtime
+
+        ota_runtime.retry_pending_report(
+            client,
+            force=force,
+        )
+
+        gc.collect()
+
+    except Exception as error:
+        print("[OTA] Report retry failed:", error)
 
 
 # =====================================================
@@ -96,6 +324,7 @@ def fail_safe_outputs_off():
 def handle_command(topic, message):
     try:
         command = ujson.loads(message.decode())
+
     except Exception as error:
         print("[MQTT] Invalid command:", error)
         return
@@ -105,6 +334,17 @@ def handle_command(topic, message):
         return
 
     command_type = command.get("type")
+
+    # Delegate OTA commands to the separate runtime.
+    if (
+        isinstance(command_type, str)
+        and command_type.startswith("ota_")
+    ):
+        handle_ota_command(
+            mqtt_client,
+            command,
+        )
+        return
 
     if command_type == "output":
         output_id = command.get("outputId")
@@ -128,6 +368,7 @@ def handle_command(topic, message):
 
         try:
             seconds = int(command.get("seconds"))
+
         except Exception:
             print("[SENSOR] Invalid sampling interval.")
             return
@@ -157,21 +398,30 @@ def connect_wifi():
         print("[WiFi] Connecting to:", WIFI_SSID)
 
         try:
-            wlan.connect(WIFI_SSID, WIFI_PASSWORD)
+            wlan.connect(
+                WIFI_SSID,
+                WIFI_PASSWORD,
+            )
+
         except Exception as error:
             print("[WiFi] Connection request failed:", error)
 
         started_at = time.ticks_ms()
 
         while not wlan.isconnected():
-            elapsed = time.ticks_diff(time.ticks_ms(), started_at)
+            elapsed = time.ticks_diff(
+                time.ticks_ms(),
+                started_at,
+            )
 
             if elapsed >= WIFI_CONNECT_TIMEOUT_MS:
                 print("[WiFi] Connection timeout. Retrying...")
+
                 try:
                     wlan.disconnect()
                 except Exception:
                     pass
+
                 break
 
             time.sleep(1)
@@ -194,13 +444,16 @@ def close_mqtt(client):
     try:
         client.disconnect()
         return
+
     except Exception:
         pass
 
     try:
         sock = getattr(client, "sock", None)
+
         if sock:
             sock.close()
+
     except Exception:
         pass
 
@@ -229,6 +482,7 @@ def connect_mqtt():
     try:
         client.connect(timeout=MQTT_CONNECT_TIMEOUT_SECONDS)
         client.subscribe(COMMAND_TOPIC, qos=1)
+
     except Exception:
         close_mqtt(client)
         raise
@@ -249,8 +503,10 @@ def publish_telemetry(client):
 
     try:
         sensor.measure()
+
         temperature = sensor.temperature()
         humidity = sensor.humidity()
+
     except Exception as error:
         print("[SENSOR] DHT11 reading failed:", error)
         return False
@@ -270,7 +526,13 @@ def publish_telemetry(client):
 
     try:
         payload = ujson.dumps(data).encode()
-        client.publish(MQTT_TOPIC, payload, qos=0)
+
+        client.publish(
+            MQTT_TOPIC,
+            payload,
+            qos=0,
+        )
+
         last_outbound_ms = time.ticks_ms()
 
         print("\n========== CURA SENSOR DATA ==========")
@@ -298,51 +560,79 @@ print("[CURA] Hardware: DHT11 + WiFi/MQTT + Built-in LED")
 print("[CURA] DHT11 pin: D4 / GPIO2")
 print("[CURA] Built-in LED pin: D0 / GPIO16")
 
+gc.collect()
+
+print("[MEMORY] Free heap before startup:", gc.mem_free())
+
 fail_safe_outputs_off()
 connect_wifi()
 
 while True:
     try:
-        # Reconnect Wi-Fi when the access point connection is lost.
+        # Reconnect Wi-Fi when the connection is lost.
         if not wlan.isconnected():
             print("[WiFi] Connection lost!")
+
             fail_safe_outputs_off()
             close_mqtt(mqtt_client)
+
             mqtt_client = None
             ping_sent_ms = None
             last_publish_ms = None
+
             connect_wifi()
 
-        # Connect or reconnect to the MQTT broker.
+        # Connect or reconnect to MQTT.
         if mqtt_client is None:
             try:
                 mqtt_client = connect_mqtt()
+
                 last_outbound_ms = time.ticks_ms()
                 ping_sent_ms = None
                 last_publish_ms = None
+
+                # First retry pending deployment result.
+                # If one exists, device_ready is deferred.
+                publish_ota_device_ready(mqtt_client)
+
+                ota_retry_pending_report(
+                    mqtt_client,
+                    force=True,
+                )
+
+                gc.collect()
+
+                print("[MEMORY] Free heap:", gc.mem_free())
+
             except Exception as error:
                 print("[MQTT] Connection failed:", error)
+
                 close_mqtt(mqtt_client)
                 mqtt_client = None
+
                 time.sleep(RETRY_DELAY_SECONDS)
                 continue
 
-        # Receive dashboard commands without blocking the sensor loop.
+        # Process dashboard and OTA commands.
         try:
             mqtt_client.check_msg()
+
         except Exception as error:
             print("[MQTT] Connection lost:", error)
+
             fail_safe_outputs_off()
             close_mqtt(mqtt_client)
+
             mqtt_client = None
             ping_sent_ms = None
             last_publish_ms = None
+
             time.sleep(1)
             continue
 
         now = time.ticks_ms()
 
-        # Publish DHT11 readings at the configured interval.
+        # Publish sensor readings at the configured interval.
         if (
             last_publish_ms is None
             or time.ticks_diff(now, last_publish_ms) >= SAMPLE_INTERVAL_MS
@@ -350,12 +640,18 @@ while True:
             last_publish_ms = now
 
             try:
-                publish_telemetry(mqtt_client)
+                telemetry_ok = publish_telemetry(mqtt_client)
+
+                if telemetry_ok:
+                    ota_after_telemetry(mqtt_client)
+
             except Exception:
                 fail_safe_outputs_off()
                 close_mqtt(mqtt_client)
+
                 mqtt_client = None
                 ping_sent_ms = None
+
                 time.sleep(1)
                 continue
 
@@ -363,15 +659,24 @@ while True:
         now = time.ticks_ms()
 
         if ping_sent_ms is not None:
+
             if mqtt_client.pingresp_received:
                 ping_sent_ms = None
-            elif time.ticks_diff(now, ping_sent_ms) >= MQTT_PING_RESPONSE_TIMEOUT_MS:
+
+            elif time.ticks_diff(
+                now,
+                ping_sent_ms,
+            ) >= MQTT_PING_RESPONSE_TIMEOUT_MS:
+
                 print("[MQTT] PINGRESP timeout. Reconnecting...")
+
                 fail_safe_outputs_off()
                 close_mqtt(mqtt_client)
+
                 mqtt_client = None
                 ping_sent_ms = None
                 last_publish_ms = None
+
                 time.sleep(1)
                 continue
 
@@ -381,15 +686,20 @@ while True:
         ):
             try:
                 mqtt_client.ping()
+
                 ping_sent_ms = time.ticks_ms()
                 last_outbound_ms = ping_sent_ms
+
             except Exception as error:
                 print("[MQTT] Ping failed:", error)
+
                 fail_safe_outputs_off()
                 close_mqtt(mqtt_client)
+
                 mqtt_client = None
                 ping_sent_ms = None
                 last_publish_ms = None
+
                 time.sleep(1)
                 continue
 
@@ -397,16 +707,21 @@ while True:
 
     except KeyboardInterrupt:
         print("\n[CURA] Device stopped by user.")
+
         fail_safe_outputs_off()
         close_mqtt(mqtt_client)
+
         mqtt_client = None
         break
 
     except Exception as error:
         print("[CURA] Unexpected error:", error)
+
         fail_safe_outputs_off()
         close_mqtt(mqtt_client)
+
         mqtt_client = None
         ping_sent_ms = None
         last_publish_ms = None
+
         time.sleep(RETRY_DELAY_SECONDS)
