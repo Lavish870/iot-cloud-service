@@ -6,6 +6,7 @@ const createGeminiAnomalyReportService = require(
   "./geminiAnomalyReportService"
 );
 
+
 /* =========================================================
    DETECTION CONFIGURATION
 ========================================================= */
@@ -17,19 +18,42 @@ const MAX_BASELINE_DOCUMENTS = 500;
 const ANOMALY_THRESHOLD = 3.5;
 const RECOVERY_THRESHOLD = 2.5;
 
+/*
+  Temperature and humidity use absolute deviation
+  from their historical median.
+
+  These thresholds prevent normal small fluctuations
+  from creating false anomaly incidents.
+
+  minimumDeviation:
+    Deviation required to trigger an anomaly.
+
+  recoveryDeviation:
+    Deviation at which an existing anomaly is resolved.
+
+  The gap between these thresholds provides hysteresis.
+*/
+
 const METRIC_CONFIG = {
   temperature_c: {
     label: "Temperature",
     unit: "°C",
     noiseFloor: 0.3,
+
+    minimumDeviation: 10,
+    recoveryDeviation: 5,
   },
 
   humidity_percent: {
     label: "Humidity",
     unit: "%",
     noiseFloor: 1,
+
+    minimumDeviation: 10,
+    recoveryDeviation: 5,
   },
 
+  // Other metrics retain their original statistical detection.
   pressure_hpa: {
     label: "Pressure",
     unit: "hPa",
@@ -79,6 +103,7 @@ const METRIC_CONFIG = {
   },
 };
 
+
 /* =========================================================
    STATISTICAL HELPERS
 ========================================================= */
@@ -100,6 +125,7 @@ function calculateMedian(values) {
   return sorted[middle];
 }
 
+
 function calculateMAD(values, median) {
   const deviations = values.map((value) =>
     Math.abs(value - median)
@@ -107,6 +133,7 @@ function calculateMAD(values, median) {
 
   return calculateMedian(deviations);
 }
+
 
 function calculateModifiedZScore(
   value,
@@ -121,6 +148,7 @@ function calculateModifiedZScore(
 
   return (value - median) / robustScale;
 }
+
 
 /* =========================================================
    HISTORICAL METRIC EXTRACTION
@@ -145,6 +173,76 @@ function getHistoricalMetric(document, metricKey) {
     : null;
 }
 
+
+/* =========================================================
+   DETECTION RULE HELPERS
+========================================================= */
+
+function usesAbsoluteDeviation(config) {
+  return (
+    typeof config.minimumDeviation === "number" &&
+    Number.isFinite(config.minimumDeviation)
+  );
+}
+
+
+function isAnomalyDetected({
+  absoluteScore,
+  deviation,
+  config,
+}) {
+  /*
+    Temperature and humidity:
+    Only trigger when the meaningful absolute deviation
+    threshold is reached.
+
+    A 1°C or 2°C fluctuation will not trigger an anomaly,
+    even if its Modified Z-Score is high.
+  */
+
+  if (usesAbsoluteDeviation(config)) {
+    return deviation >= config.minimumDeviation;
+  }
+
+  /*
+    All other metrics continue using the original
+    Modified Z-Score detection.
+  */
+
+  return absoluteScore >= ANOMALY_THRESHOLD;
+}
+
+
+function isAnomalyRecovered({
+  absoluteScore,
+  deviation,
+  config,
+}) {
+  /*
+    Temperature and humidity:
+    Resolve an active anomaly when the deviation
+    returns to the recovery threshold.
+  */
+
+  if (usesAbsoluteDeviation(config)) {
+    return deviation <= config.recoveryDeviation;
+  }
+
+  /*
+    Other metrics retain the original recovery threshold.
+  */
+
+  return absoluteScore <= RECOVERY_THRESHOLD;
+}
+
+
+function getDetectionThreshold(config) {
+  return usesAbsoluteDeviation(config)
+    ? config.minimumDeviation
+    : ANOMALY_THRESHOLD;
+}
+
+
 /* =========================================================
    SEVERITY CLASSIFICATION
 ========================================================= */
@@ -160,6 +258,7 @@ function getSeverity(score) {
 
   return "warning";
 }
+
 
 /* =========================================================
    ANOMALY EVENT MANAGEMENT
@@ -208,7 +307,7 @@ async function recordAnomaly({
 
     anomalyScore,
 
-    threshold: ANOMALY_THRESHOLD,
+    threshold: getDetectionThreshold(metricConfig),
 
     sampleCount,
 
@@ -226,6 +325,7 @@ async function recordAnomaly({
     metricKey,
     status: "active",
   };
+
 
   /* -----------------------------------------------
      CHECK EXISTING ACTIVE INCIDENT
@@ -258,6 +358,7 @@ async function recordAnomaly({
       score: anomalyScore,
     };
   }
+
 
   /* -----------------------------------------------
      CREATE NEW INCIDENT
@@ -309,9 +410,6 @@ async function recordAnomaly({
 
     /* ---------------------------------------------
        HANDLE DUPLICATE ACTIVE INCIDENT
-
-       Another concurrent process may have created
-       this same event.
     --------------------------------------------- */
 
     if (error.code !== 11000) {
@@ -346,6 +444,7 @@ async function recordAnomaly({
   }
 }
 
+
 /* =========================================================
    GEMINI REPORT GENERATION AND STORAGE
 ========================================================= */
@@ -359,9 +458,6 @@ async function generateAndStoreGeminiReport({
 
     /* ---------------------------------------------
        CLAIM REPORT GENERATION
-
-       Atomic update prevents duplicate generation
-       for the same anomaly event.
     --------------------------------------------- */
 
     const claim = await AnomalyEvent.updateOne(
@@ -393,6 +489,7 @@ async function generateAndStoreGeminiReport({
       return;
     }
 
+
     /* ---------------------------------------------
        CALL GEMINI API
     --------------------------------------------- */
@@ -410,6 +507,7 @@ async function generateAndStoreGeminiReport({
       await geminiReportService.generateReport(
         anomalyContext
       );
+
 
     /* ---------------------------------------------
        SAVE GENERATED REPORT
@@ -470,9 +568,6 @@ async function generateAndStoreGeminiReport({
 
     /* ---------------------------------------------
        GEMINI FAILURE
-
-       Statistical anomaly remains stored.
-       Only the AI report is marked as failed.
     --------------------------------------------- */
 
     console.error(
@@ -510,6 +605,7 @@ async function generateAndStoreGeminiReport({
   }
 }
 
+
 /* =========================================================
    RESOLVE ANOMALY
 ========================================================= */
@@ -541,6 +637,7 @@ async function resolveAnomaly({
   return result.modifiedCount > 0;
 }
 
+
 /* =========================================================
    ANOMALY DETECTION SERVICE
 ========================================================= */
@@ -549,6 +646,7 @@ function createAnomalyDetectionService() {
 
   const geminiReportService =
     createGeminiAnomalyReportService();
+
 
   async function analyzeReading(reading) {
     if (
@@ -602,6 +700,7 @@ function createAnomalyDetectionService() {
       };
     }
 
+
     /* -----------------------------------------------
        VERIFY REGISTERED DEVICE
     ----------------------------------------------- */
@@ -619,6 +718,7 @@ function createAnomalyDetectionService() {
         reason: "DEVICE_NOT_REGISTERED",
       };
     }
+
 
     /* -----------------------------------------------
        FETCH PREVIOUS SENSOR READINGS
@@ -641,10 +741,12 @@ function createAnomalyDetectionService() {
         .limit(MAX_BASELINE_DOCUMENTS)
         .lean();
 
+
     const detectedAnomalies = [];
     const resolvedAnomalies = [];
 
     let analyzedMetrics = 0;
+
 
     /* -----------------------------------------------
        ANALYZE EACH SUPPORTED METRIC
@@ -662,6 +764,7 @@ function createAnomalyDetectionService() {
         continue;
       }
 
+
       const baselineValues = historicalDocuments
         .map((document) =>
           getHistoricalMetric(document, metricKey)
@@ -669,6 +772,8 @@ function createAnomalyDetectionService() {
         .filter((value) => value !== null)
         .slice(0, MAX_BASELINE_SAMPLES);
 
+
+      // Wait until sufficient historical data exists.
       if (
         baselineValues.length < MIN_BASELINE_SAMPLES
       ) {
@@ -677,8 +782,9 @@ function createAnomalyDetectionService() {
 
       analyzedMetrics += 1;
 
+
       /* ---------------------------------------------
-         CALCULATE BASELINE
+         CALCULATE HISTORICAL BASELINE
       --------------------------------------------- */
 
       const median = calculateMedian(baselineValues);
@@ -688,8 +794,18 @@ function createAnomalyDetectionService() {
         median
       );
 
+
       /* ---------------------------------------------
-         CALCULATE ANOMALY SCORE
+         CALCULATE DEVIATION
+      --------------------------------------------- */
+
+      const deviation = Math.abs(
+        observedValue - median
+      );
+
+
+      /* ---------------------------------------------
+         CALCULATE MODIFIED Z-SCORE
       --------------------------------------------- */
 
       const score = calculateModifiedZScore(
@@ -701,11 +817,27 @@ function createAnomalyDetectionService() {
 
       const absoluteScore = Math.abs(score);
 
+
+      /* ---------------------------------------------
+         SELECT DETECTION STRATEGY
+      --------------------------------------------- */
+
+      const absoluteDeviationMode =
+        usesAbsoluteDeviation(metricConfig);
+
+
+      const anomalyDetected = isAnomalyDetected({
+        absoluteScore,
+        deviation,
+        config: metricConfig,
+      });
+
+
       /* ---------------------------------------------
          DETECT ANOMALY
       --------------------------------------------- */
 
-      if (absoluteScore >= ANOMALY_THRESHOLD) {
+      if (anomalyDetected) {
         const result = await recordAnomaly({
           owner: device.owner,
           device,
@@ -721,6 +853,7 @@ function createAnomalyDetectionService() {
           detectedAt: receivedAt,
         });
 
+
         const anomaly = {
           metric: metricKey,
 
@@ -728,11 +861,17 @@ function createAnomalyDetectionService() {
 
           baseline: median,
 
+          deviation,
+
           score: absoluteScore,
 
           severity: result.severity,
 
           direction: score >= 0 ? "high" : "low",
+
+          detectionMethod: absoluteDeviationMode
+            ? "absolute_deviation"
+            : "modified_z_score",
 
           created: result.created,
 
@@ -743,25 +882,38 @@ function createAnomalyDetectionService() {
             : undefined,
         };
 
+
         detectedAnomalies.push(anomaly);
+
 
         console.warn("[AI ANOMALY] Detected", {
           device: deviceId,
           sensor: sensorName,
           metric: metricKey,
+
           value: observedValue,
+
           baseline: median,
+
+          deviation: Number(deviation.toFixed(2)),
+
           score: Number(absoluteScore.toFixed(2)),
+
+          detectionMethod: anomaly.detectionMethod,
+
+          threshold: getDetectionThreshold(metricConfig),
+
           severity: result.severity,
+
           newIncident: result.created,
         });
+
 
         /* -------------------------------------------
            GENERATE GEMINI REPORT ONLY FOR NEW EVENTS
 
-           This runs independently so that the
-           telemetry processing queue does not wait
-           for the Gemini API response.
+           Statistical detection happens first.
+           Gemini explains the detected incident.
         ------------------------------------------- */
 
         if (result.created && result.eventId) {
@@ -801,6 +953,7 @@ function createAnomalyDetectionService() {
             detectedAt: receivedAt,
           };
 
+
           void generateAndStoreGeminiReport({
             eventId: result.eventId,
 
@@ -813,13 +966,25 @@ function createAnomalyDetectionService() {
         continue;
       }
 
+
       /* ---------------------------------------------
          RESOLVE PREVIOUS ANOMALY
 
-         Recovery threshold provides hysteresis.
+         Absolute-deviation metrics use their own
+         recovery threshold.
+
+         Other metrics retain Modified Z-Score
+         recovery behaviour.
       --------------------------------------------- */
 
-      if (absoluteScore <= RECOVERY_THRESHOLD) {
+      const recovered = isAnomalyRecovered({
+        absoluteScore,
+        deviation,
+        config: metricConfig,
+      });
+
+
+      if (recovered) {
         const resolved = await resolveAnomaly({
           owner: device.owner,
           deviceId,
@@ -828,6 +993,7 @@ function createAnomalyDetectionService() {
           resolvedAt: receivedAt,
         });
 
+
         if (resolved) {
           resolvedAnomalies.push(metricKey);
 
@@ -835,11 +1001,21 @@ function createAnomalyDetectionService() {
             device: deviceId,
             sensor: sensorName,
             metric: metricKey,
+
             value: observedValue,
+
+            baseline: median,
+
+            deviation: Number(deviation.toFixed(2)),
           });
         }
       }
     }
+
+
+    /* -----------------------------------------------
+       ANALYSIS RESULT
+    ----------------------------------------------- */
 
     return {
       analyzed: true,
@@ -860,9 +1036,11 @@ function createAnomalyDetectionService() {
     };
   }
 
+
   return {
     analyzeReading,
   };
 }
+
 
 module.exports = createAnomalyDetectionService;

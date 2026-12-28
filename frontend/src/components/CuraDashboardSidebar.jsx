@@ -4,58 +4,40 @@
 import { useEffect, useState } from "react";
 
 /* =========================================================
-   NAVIGATION
+   PLATFORM NAVIGATION
 ========================================================= */
 
-const navigationGroups = [
+const navigationItems = [
   {
-    heading: "PLATFORM",
-    items: [
-      {
-        label: "Overview",
-        icon: "layout-dashboard",
-        description: "Custom dashboard workspace",
-      },
-      {
-        label: "Device Management",
-        icon: "cpu",
-        description: "Register and manage devices",
-        adminOnly: true,
-      },
-      {
-        label: "AI Anomaly Detection",
-        icon: "brain-circuit",
-        description: "Intelligent sensor monitoring",
-      },
-      {
-        label: "OTA Updates",
-        icon: "cloud-upload",
-        description: "Firmware and device updates",
-      },
-      {
-        label: "API Key Management",
-        icon: "key-round",
-        description: "Manage API credentials",
-      },
-    ],
-  },
-];
-
-const settingsItems = [
-  {
-    label: "Team & Access",
-    icon: "users-round",
-    description: "Manage workspace members",
+    label: "Overview",
+    icon: "layout-dashboard",
+    description: "Custom dashboard workspace",
   },
   {
-    label: "Settings",
-    icon: "settings-2",
-    description: "Workspace preferences",
+    label: "Device Management",
+    icon: "cpu",
+    description: "Register and manage devices",
+    adminOnly: true,
+  },
+  {
+    label: "AI Anomaly Detection",
+    icon: "brain-circuit",
+    description: "Intelligent sensor monitoring",
+  },
+  {
+    label: "OTA Updates",
+    icon: "cloud-upload",
+    description: "Firmware and device updates",
+  },
+  {
+    label: "API Key Management",
+    icon: "key-round",
+    description: "Manage API credentials",
   },
 ];
 
 /* =========================================================
-   CONSISTENT LUCIDE-STYLE SVG ICONS
+   SIDEBAR ICONS
 ========================================================= */
 
 function SidebarIcon({ name, size = 20 }) {
@@ -106,24 +88,6 @@ function SidebarIcon({ name, size = 20 }) {
       </>
     ),
 
-    "users-round": (
-      <>
-        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-        <circle cx="9" cy="7" r="4" />
-        <path d="M22 21v-2a4 4 0 0 0-3-3.9" />
-        <path d="M16 3.1a4 4 0 0 1 0 7.8" />
-      </>
-    ),
-
-    "settings-2": (
-      <>
-        <path d="M20 7h-9" />
-        <path d="M14 17H5" />
-        <circle cx="17" cy="17" r="3" />
-        <circle cx="8" cy="7" r="3" />
-      </>
-    ),
-
     "panel-left-close": (
       <>
         <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -145,18 +109,6 @@ function SidebarIcon({ name, size = 20 }) {
         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
         <path d="M16 17l5-5-5-5" />
         <path d="M21 12H9" />
-      </>
-    ),
-
-    "chevron-right": (
-      <path d="m9 18 6-6-6-6" />
-    ),
-
-    "layers-3": (
-      <>
-        <path d="m12 2 9 5-9 5-9-5 9-5Z" />
-        <path d="m3 12 9 5 9-5" />
-        <path d="m3 17 9 5 9-5" />
       </>
     ),
 
@@ -201,17 +153,25 @@ function CuraBrand() {
             stroke="currentColor"
             strokeWidth="5.5"
           />
+
           <path
             d="M43 19 A19 19 0 1 0 43 45"
             stroke="currentColor"
             strokeWidth="5"
           />
+
           <path
             d="M34 17 A16 16 0 0 1 34 47"
             stroke="currentColor"
             strokeWidth="4.5"
           />
-          <circle cx="32" cy="32" r="5" fill="#FF4F00" />
+
+          <circle
+            cx="32"
+            cy="32"
+            r="5"
+            fill="#FF4F00"
+          />
         </svg>
       </div>
 
@@ -297,6 +257,10 @@ export default function CuraDashboardSidebar({
     ? "Administrator"
     : "Consumer";
 
+  /* -----------------------------------------------
+     RESTORE SIDEBAR PIN STATE
+  ----------------------------------------------- */
+
   useEffect(() => {
     try {
       setIsPinned(
@@ -309,6 +273,10 @@ export default function CuraDashboardSidebar({
     }
   }, []);
 
+  /* -----------------------------------------------
+     SAVE SIDEBAR PIN STATE
+  ----------------------------------------------- */
+
   useEffect(() => {
     try {
       window.localStorage.setItem(
@@ -319,6 +287,10 @@ export default function CuraDashboardSidebar({
       // Ignore storage errors.
     }
   }, [isPinned]);
+
+  /* -----------------------------------------------
+     MOBILE ESCAPE HANDLER
+  ----------------------------------------------- */
 
   useEffect(() => {
     function handleEscape(event) {
@@ -343,6 +315,10 @@ export default function CuraDashboardSidebar({
     isFocused ||
     isMobileOpen;
 
+  /* -----------------------------------------------
+     NAVIGATION HANDLER
+  ----------------------------------------------- */
+
   function handleNavigation(label) {
     onNavigate(label);
 
@@ -351,10 +327,18 @@ export default function CuraDashboardSidebar({
     }
   }
 
+  /* -----------------------------------------------
+     SIDEBAR PIN HANDLER
+  ----------------------------------------------- */
+
   function togglePinned() {
     setIsPinned((current) => !current);
     setIsFocused(false);
   }
+
+  const visibleItems = navigationItems.filter(
+    (item) => !item.adminOnly || isAdmin
+  );
 
   return (
     <aside
@@ -384,7 +368,9 @@ export default function CuraDashboardSidebar({
         }
       }}
     >
-      {/* BRAND */}
+      {/* =========================================
+          HEADER
+      ========================================= */}
 
       <div className="cura-nav-header">
         <a
@@ -435,73 +421,20 @@ export default function CuraDashboardSidebar({
         </button>
       </div>
 
-      {/* WORKSPACE */}
-
-      <div className="cura-nav-workspace">
-        <span className="cura-nav-workspace-icon">
-          <SidebarIcon name="layers-3" size={19} />
-          <i />
-        </span>
-
-        <div className="cura-nav-workspace-copy">
-          <strong>Plant Alpha</strong>
-          <small>North Workspace</small>
-        </div>
-
-        <span className="cura-nav-workspace-arrow">
-          <SidebarIcon name="chevron-right" size={15} />
-        </span>
-
-        {!isExpanded && (
-          <span className="cura-nav-tooltip">
-            Plant Alpha · North Workspace
-          </span>
-        )}
-      </div>
-
-      {/* NAVIGATION */}
+      {/* =========================================
+          PLATFORM NAVIGATION
+      ========================================= */}
 
       <nav
         className="cura-nav-navigation"
         aria-label="CURA platform navigation"
       >
-        {navigationGroups.map((group) => {
-          const visibleItems = group.items.filter(
-            (item) => !item.adminOnly || isAdmin
-          );
-
-          return (
-            <div
-              className="cura-nav-group"
-              key={group.heading}
-            >
-              <div className="cura-nav-group-label">
-                {group.heading}
-              </div>
-
-              {visibleItems.map((item) => (
-                <NavigationItem
-                  key={item.label}
-                  item={item}
-                  active={activeNav === item.label}
-                  expanded={isExpanded}
-                  onClick={() =>
-                    handleNavigation(item.label)
-                  }
-                />
-              ))}
-            </div>
-          );
-        })}
-
-        <div className="cura-nav-divider" />
-
         <div className="cura-nav-group">
           <div className="cura-nav-group-label">
-            WORKSPACE
+            PLATFORM
           </div>
 
-          {settingsItems.map((item) => (
+          {visibleItems.map((item) => (
             <NavigationItem
               key={item.label}
               item={item}
@@ -515,7 +448,9 @@ export default function CuraDashboardSidebar({
         </div>
       </nav>
 
-      {/* FOOTER */}
+      {/* =========================================
+          ACCOUNT FOOTER
+      ========================================= */}
 
       <div className="cura-nav-footer">
         <div className="cura-nav-account">
