@@ -28,7 +28,7 @@ async function promoteAdmin() {
       { email: ADMIN_EMAIL },
       { $set: { role: "admin" } },
       {
-        new: true,
+        new : true,
         runValidators: true,
       }
     );

@@ -185,7 +185,7 @@ router.put("/:dashboardId", async (req, res) => {
         $set: updates,
       },
       {
-        returnDocument: "after",
+        new : true,
         runValidators: true,
       }
     );

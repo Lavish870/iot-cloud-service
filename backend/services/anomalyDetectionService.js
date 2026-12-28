@@ -428,7 +428,7 @@ async function recordAnomaly({
       },
 
       {
-        returnDocument: "after",
+        new : true,
       }
     )
       .select("_id")
