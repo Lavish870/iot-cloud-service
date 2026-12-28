@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -8,11 +7,21 @@ const API_URL = (
   "http://localhost:5000"
 ).replace(/\/+$/, "");
 
+const DEVICE_ID_PATTERN =
+  /^[a-zA-Z0-9_-]{1,64}$/;
+
 const INITIAL_FORM = {
   name: "",
-  scopes: ["read:readings"],
+  deviceId: "",
   expiresInDays: "30",
 };
+
+const MQTT_USERNAME = "cura_device";
+
+
+/* =========================================================
+   ICONS
+========================================================= */
 
 function Icon({ name, size = 18 }) {
   const icons = {
@@ -73,6 +82,21 @@ function Icon({ name, size = 18 }) {
         <path d="M8 10V7a4 4 0 0 1 8 0v3" />
       </>
     ),
+    cpu: (
+      <>
+        <rect x="5" y="5" width="14" height="14" rx="2" />
+        <rect x="9" y="9" width="6" height="6" rx="1" />
+        <path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4" />
+      </>
+    ),
+    wifi: (
+      <>
+        <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+        <path d="M1.42 9a16 16 0 0 1 21.16 0" />
+        <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+        <circle cx="12" cy="20" r="1" />
+      </>
+    ),
   };
 
   return (
@@ -92,6 +116,11 @@ function Icon({ name, size = 18 }) {
   );
 }
 
+
+/* =========================================================
+   HELPERS
+========================================================= */
+
 function formatDate(value) {
   if (!value) return "Never";
 
@@ -108,10 +137,9 @@ function formatDate(value) {
   });
 }
 
+
 function getKeyStatus(key) {
-  if (key.revokedAt) {
-    return "Revoked";
-  }
+  if (key.revokedAt) return "Revoked";
 
   if (
     key.expiresAt &&
@@ -123,9 +151,26 @@ function getKeyStatus(key) {
   return "Active";
 }
 
+
 function getMaskedKey(key) {
   return `${key.keyPrefix}_••••••••••••`;
 }
+
+
+function getScopeLabel(scope) {
+  const labels = {
+    "device:connect": "MQTT Connect",
+    "read:readings": "Read",
+    "control:devices": "Control",
+  };
+
+  return labels[scope] || scope;
+}
+
+
+/* =========================================================
+   MAIN COMPONENT
+========================================================= */
 
 function ApiKeyManagement() {
   const [keys, setKeys] = useState([]);
@@ -139,18 +184,20 @@ function ApiKeyManagement() {
   const [isCreating, setIsCreating] = useState(false);
 
   const [newSecret, setNewSecret] = useState(null);
-  const [copied, setCopied] = useState(false);
 
-  const [revokingKeyId, setRevokingKeyId] =
-    useState(null);
+  const [copiedKey, setCopiedKey] = useState(false);
+  const [copiedConfig, setCopiedConfig] = useState(false);
+  const [copiedDeviceId, setCopiedDeviceId] = useState(false);
 
-  const [actionMessage, setActionMessage] =
-    useState("");
+  const [revokingKeyId, setRevokingKeyId] = useState(null);
+
+  const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
 
-  // --------------------------------------------------
-  // LOAD API KEYS
-  // --------------------------------------------------
+
+  /* =====================================================
+     LOAD API KEYS
+  ===================================================== */
 
   async function loadKeys() {
     setIsLoading(true);
@@ -165,34 +212,33 @@ function ApiKeyManagement() {
           headers: {
             Accept: "application/json",
           },
+          cache: "no-store",
         }
       );
 
-      const result = await response
-        .json()
-        .catch(() => ({}));
+      const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(
-          result.message ||
-          "Unable to load API keys."
+          result.message || "Unable to load credentials."
         );
       }
 
       setKeys(
-        Array.isArray(result.keys)
-          ? result.keys
-          : []
+        Array.isArray(result.keys) ? result.keys : []
       );
+
     } catch (error) {
       setLoadError(
         error.message ||
         "Unable to connect to the CURA server."
       );
+
     } finally {
       setIsLoading(false);
     }
   }
+
 
   useEffect(() => {
     let cancelled = false;
@@ -206,28 +252,25 @@ function ApiKeyManagement() {
             headers: {
               Accept: "application/json",
             },
+            cache: "no-store",
           }
         );
 
-        const result = await response
-          .json()
-          .catch(() => ({}));
+        const result = await response.json().catch(() => ({}));
 
         if (!response.ok) {
           throw new Error(
-            result.message ||
-            "Unable to load API keys."
+            result.message || "Unable to load credentials."
           );
         }
 
         if (!cancelled) {
           setKeys(
-            Array.isArray(result.keys)
-              ? result.keys
-              : []
+            Array.isArray(result.keys) ? result.keys : []
           );
           setLoadError("");
         }
+
       } catch (error) {
         if (!cancelled) {
           setLoadError(
@@ -235,6 +278,7 @@ function ApiKeyManagement() {
             "Unable to connect to the CURA server."
           );
         }
+
       } finally {
         if (!cancelled) {
           setIsLoading(false);
@@ -249,9 +293,10 @@ function ApiKeyManagement() {
     };
   }, []);
 
-  // --------------------------------------------------
-  // FORM HANDLING
-  // --------------------------------------------------
+
+  /* =====================================================
+     FORM HANDLING
+  ===================================================== */
 
   function updateForm(field, value) {
     setForm((current) => ({
@@ -260,21 +305,6 @@ function ApiKeyManagement() {
     }));
   }
 
-  function toggleScope(scope) {
-    setForm((current) => {
-      const alreadySelected =
-        current.scopes.includes(scope);
-
-      return {
-        ...current,
-        scopes: alreadySelected
-          ? current.scopes.filter(
-              (item) => item !== scope
-            )
-          : [...current.scopes, scope],
-      };
-    });
-  }
 
   function openCreateModal() {
     setForm(INITIAL_FORM);
@@ -283,14 +313,18 @@ function ApiKeyManagement() {
     setIsCreateModalOpen(true);
   }
 
+
   function closeCreateModal() {
     if (isCreating) return;
+
     setIsCreateModalOpen(false);
+    setActionError("");
   }
 
-  // --------------------------------------------------
-  // CREATE API KEY
-  // --------------------------------------------------
+
+  /* =====================================================
+     GENERATE DEVICE CREDENTIAL
+  ===================================================== */
 
   async function handleCreateKey(event) {
     event.preventDefault();
@@ -299,18 +333,26 @@ function ApiKeyManagement() {
     setActionMessage("");
 
     const name = form.name.trim();
+    const deviceId = form.deviceId.trim();
 
-    if (!name) {
-      setActionError("Please enter an API key name.");
-      return;
-    }
-
-    if (form.scopes.length === 0) {
+    if (!name || name.length > 60) {
       setActionError(
-        "Select at least one permission."
+        "Device name must contain 1–60 characters."
       );
       return;
     }
+
+    if (!DEVICE_ID_PATTERN.test(deviceId)) {
+      setActionError(
+        "Invalid device ID. Use letters, numbers, underscores or hyphens."
+      );
+      return;
+    }
+
+    const expiresInDays =
+      form.expiresInDays === "never"
+        ? null
+        : Number(form.expiresInDays);
 
     setIsCreating(true);
 
@@ -326,29 +368,39 @@ function ApiKeyManagement() {
           },
           body: JSON.stringify({
             name,
-            scopes: form.scopes,
-            expiresInDays:
-              form.expiresInDays === "never"
-                ? null
-                : Number(form.expiresInDays),
+            deviceId,
+            scopes: ["device:connect"],
+            expiresInDays,
           }),
         }
       );
 
-      const result = await response
-        .json()
-        .catch(() => ({}));
+      const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(
-          result.message ||
-          "Unable to create API key."
+          result.message || "Unable to generate device credentials."
         );
       }
 
-      if (!result.secret || !result.key) {
+      /*
+       * The updated backend returns:
+       *
+       * result.provisioning
+       * result.key
+       * result.secret
+       *
+       * It no longer returns result.device because the
+       * Device document is created only on first MQTT auth.
+       */
+
+      if (
+        !result.secret ||
+        !result.key ||
+        !result.provisioning
+      ) {
         throw new Error(
-          "The server did not return the new API key."
+          "The server returned an incomplete provisioning response."
         );
       }
 
@@ -359,65 +411,104 @@ function ApiKeyManagement() {
         ),
       ]);
 
-      // The raw secret is kept only in component memory.
       setNewSecret({
         value: result.secret,
-        name: result.key.name,
+        name: result.provisioning.name,
+        deviceId: result.provisioning.deviceId,
+        status: result.provisioning.status,
       });
 
-      setCopied(false);
+      setCopiedKey(false);
+      setCopiedConfig(false);
+      setCopiedDeviceId(false);
+
       setIsCreateModalOpen(false);
       setForm(INITIAL_FORM);
+
       setActionMessage(
-        "API key created. Copy its secret now."
+        "Credentials generated. Your device is awaiting its first MQTT connection."
       );
+
     } catch (error) {
       setActionError(
         error.message ||
-        "Something went wrong while creating the key."
+        "Something went wrong while generating credentials."
       );
+
     } finally {
       setIsCreating(false);
     }
   }
 
-  // --------------------------------------------------
-  // COPY NEW SECRET
-  // --------------------------------------------------
 
-  async function copySecret() {
-    if (!newSecret?.value) return;
+  /* =====================================================
+     CLIPBOARD
+  ===================================================== */
 
+  async function copyText(text, type) {
     try {
-      await navigator.clipboard.writeText(
-        newSecret.value
-      );
+      await navigator.clipboard.writeText(text);
 
-      setCopied(true);
+      if (type === "key") setCopiedKey(true);
+      if (type === "config") setCopiedConfig(true);
+      if (type === "deviceId") setCopiedDeviceId(true);
+
       setActionError("");
+
     } catch {
       setActionError(
-        "Clipboard access failed. Please select and copy the key manually."
+        "Clipboard access failed. Please copy the text manually."
       );
     }
   }
 
-  function dismissSecret() {
-    setNewSecret(null);
-    setCopied(false);
+
+  function copySecret() {
+    if (!newSecret?.value) return;
+
+    copyText(newSecret.value, "key");
   }
 
-  // --------------------------------------------------
-  // REVOKE API KEY
-  // --------------------------------------------------
+
+  function copyDeviceConfig() {
+    if (!newSecret?.value) return;
+
+    const config = [
+      'MQTT_USERNAME = "cura_device"',
+      `MQTT_PASSWORD = "${newSecret.value}"`,
+    ].join("\n");
+
+    copyText(config, "config");
+  }
+
+
+  function copyDeviceId() {
+    if (!newSecret?.deviceId) return;
+
+    copyText(
+      `DEVICE_ID = "${newSecret.deviceId}"`,
+      "deviceId"
+    );
+  }
+
+
+  function dismissSecret() {
+    setNewSecret(null);
+    setCopiedKey(false);
+    setCopiedConfig(false);
+    setCopiedDeviceId(false);
+  }
+
+
+  /* =====================================================
+     REVOKE CREDENTIAL
+  ===================================================== */
 
   async function handleRevoke(key) {
-    const status = getKeyStatus(key);
-
-    if (status !== "Active") return;
+    if (getKeyStatus(key) !== "Active") return;
 
     const confirmed = window.confirm(
-      `Revoke "${key.name}"? Applications using this key will lose access immediately.`
+      `Revoke credentials for "${key.name}"?\n\nNew MQTT connections using this key will be rejected. An already connected device may remain connected until it reconnects.`
     );
 
     if (!confirmed) return;
@@ -428,9 +519,7 @@ function ApiKeyManagement() {
 
     try {
       const response = await fetch(
-        `${API_URL}/api/keys/${encodeURIComponent(
-          key.keyId
-        )}`,
+        `${API_URL}/api/keys/${encodeURIComponent(key.keyId)}`,
         {
           method: "DELETE",
           credentials: "include",
@@ -440,41 +529,38 @@ function ApiKeyManagement() {
         }
       );
 
-      const result = await response
-        .json()
-        .catch(() => ({}));
+      const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(
-          result.message ||
-          "Unable to revoke API key."
+          result.message || "Unable to revoke credentials."
         );
       }
 
       setKeys((current) =>
         current.map((item) =>
-          item.keyId === key.keyId
-            ? result.key
-            : item
+          item.keyId === key.keyId ? result.key : item
         )
       );
 
       setActionMessage(
-        `"${key.name}" has been revoked.`
+        `"${key.name}" credentials revoked successfully.`
       );
+
     } catch (error) {
       setActionError(
-        error.message ||
-        "Unable to revoke API key."
+        error.message || "Unable to revoke credentials."
       );
+
     } finally {
       setRevokingKeyId(null);
     }
   }
 
-  // --------------------------------------------------
-  // STATISTICS
-  // --------------------------------------------------
+
+  /* =====================================================
+     STATISTICS
+  ===================================================== */
 
   const activeCount = keys.filter(
     (key) => getKeyStatus(key) === "Active"
@@ -488,28 +574,35 @@ function ApiKeyManagement() {
     (key) => getKeyStatus(key) === "Expired"
   ).length;
 
-  // --------------------------------------------------
-  // PAGE UI
-  // --------------------------------------------------
+  const provisioningIds = new Set(
+    keys
+      .map((key) => key.deviceId)
+      .filter(Boolean)
+  ).size;
+
+
+  /* =====================================================
+     UI
+  ===================================================== */
 
   return (
     <section className="cura-api-keys">
 
-      {/* PAGE HEADER */}
+      {/* HEADER */}
 
       <div className="cura-api-header">
         <div>
           <div className="cura-api-eyebrow">
             <span className="cura-api-eyebrow-dot" />
-            DEVELOPER PLATFORM
+            CURA DEVICE PROVISIONING
           </div>
 
-          <h1>API Key Management</h1>
+          <h1>Device Provisioning</h1>
 
           <p>
-            Create and manage secure credentials for
-            applications connecting to your CURA
-            workspace.
+            Generate device-specific credentials and
+            securely connect your IoT hardware to the
+            CURA cloud platform.
           </p>
         </div>
 
@@ -519,11 +612,12 @@ function ApiKeyManagement() {
           onClick={openCreateModal}
         >
           <Icon name="plus" size={17} />
-          Generate API Key
+          Generate Device Key
         </button>
       </div>
 
-      {/* STATUS CARDS */}
+
+      {/* STATISTICS */}
 
       <div className="cura-api-stats">
 
@@ -531,10 +625,19 @@ function ApiKeyManagement() {
           <div className="cura-api-stat-icon">
             <Icon name="key" size={19} />
           </div>
-
           <div>
-            <span>Total API Keys</span>
+            <span>Total Credentials</span>
             <strong>{keys.length}</strong>
+          </div>
+        </div>
+
+        <div className="cura-api-stat-card">
+          <div className="cura-api-stat-icon">
+            <Icon name="cpu" size={19} />
+          </div>
+          <div>
+            <span>Provisioning IDs</span>
+            <strong>{provisioningIds}</strong>
           </div>
         </div>
 
@@ -542,9 +645,8 @@ function ApiKeyManagement() {
           <div className="cura-api-stat-icon is-active">
             <Icon name="shield" size={19} />
           </div>
-
           <div>
-            <span>Active Keys</span>
+            <span>Active Credentials</span>
             <strong>{activeCount}</strong>
           </div>
         </div>
@@ -553,41 +655,31 @@ function ApiKeyManagement() {
           <div className="cura-api-stat-icon is-revoked">
             <Icon name="lock" size={19} />
           </div>
-
           <div>
-            <span>Revoked Keys</span>
-            <strong>{revokedCount}</strong>
-          </div>
-        </div>
-
-        <div className="cura-api-stat-card">
-          <div className="cura-api-stat-icon is-expired">
-            <Icon name="clock" size={19} />
-          </div>
-
-          <div>
-            <span>Expired Keys</span>
-            <strong>{expiredCount}</strong>
+            <span>Revoked / Expired</span>
+            <strong>{revokedCount + expiredCount}</strong>
           </div>
         </div>
 
       </div>
 
-      {/* ONE-TIME SECRET DISPLAY */}
+
+      {/* NEW DEVICE CREDENTIALS */}
 
       {newSecret && (
         <div className="cura-api-secret-panel">
 
           <div className="cura-api-secret-heading">
+
             <div className="cura-api-secret-icon">
-              <Icon name="shield" size={20} />
+              <Icon name="check" size={20} />
             </div>
 
             <div>
-              <strong>API key generated successfully</strong>
+              <strong>Device credentials generated</strong>
               <p>
-                Save this secret somewhere secure. It
-                will not be displayed again.
+                {newSecret.name} is awaiting its first
+                authenticated MQTT connection.
               </p>
             </div>
 
@@ -595,34 +687,157 @@ function ApiKeyManagement() {
               type="button"
               className="cura-api-secret-close"
               onClick={dismissSecret}
-              aria-label="Dismiss secret"
+              aria-label="Dismiss credentials"
             >
               <Icon name="close" size={18} />
             </button>
+
           </div>
 
-          <div className="cura-api-secret-field">
-            <code>{newSecret.value}</code>
 
-            <button
-              type="button"
-              onClick={copySecret}
-              className="cura-api-copy-button"
-            >
-              <Icon
-                name={copied ? "check" : "copy"}
-                size={16}
-              />
-              {copied ? "Copied" : "Copy key"}
-            </button>
+          {/* SECRET */}
+
+          <div className="cura-api-form-group">
+            <label>Generated CURA API Key</label>
+
+            <div className="cura-api-secret-field">
+              <code>{newSecret.value}</code>
+
+              <button
+                type="button"
+                className="cura-api-copy-button"
+                onClick={copySecret}
+              >
+                <Icon
+                  name={copiedKey ? "check" : "copy"}
+                  size={16}
+                />
+                {copiedKey ? "Copied" : "Copy key"}
+              </button>
+            </div>
+
+            <small>
+              This secret is shown only once. Save it
+              securely before dismissing this panel.
+            </small>
           </div>
+
+
+          {/* DEVICE ID */}
+
+          <div
+            className="cura-api-form-group"
+            style={{ marginTop: "19px" }}
+          >
+            <label>Step 1 — Device ID</label>
+
+            <div className="cura-api-secret-field">
+              <code>
+                DEVICE_ID = "{newSecret.deviceId}"
+              </code>
+
+              <button
+                type="button"
+                className="cura-api-copy-button"
+                onClick={copyDeviceId}
+              >
+                <Icon
+                  name={copiedDeviceId ? "check" : "copy"}
+                  size={16}
+                />
+                {copiedDeviceId ? "Copied" : "Copy"}
+              </button>
+            </div>
+
+            <small>
+              This must exactly match DEVICE_ID in
+              hardware/main.py.
+            </small>
+          </div>
+
+
+          {/* MQTT CREDENTIALS */}
+
+          <div
+            className="cura-api-form-group"
+            style={{ marginTop: "19px" }}
+          >
+            <label>Step 2 — MQTT Credentials</label>
+
+            <div className="cura-api-secret-field">
+              <code>
+                {`MQTT_USERNAME = "${MQTT_USERNAME}"\nMQTT_PASSWORD = "${newSecret.value}"`}
+              </code>
+
+              <button
+                type="button"
+                className="cura-api-copy-button"
+                onClick={copyDeviceConfig}
+              >
+                <Icon
+                  name={copiedConfig ? "check" : "copy"}
+                  size={16}
+                />
+                {copiedConfig ? "Copied" : "Copy config"}
+              </button>
+            </div>
+
+            <small>
+              Add these values to hardware/config.py.
+              Preserve your existing Wi-Fi credentials,
+              broker host and port.
+            </small>
+          </div>
+
+
+          {/* MQTT TOPICS */}
+
+          <div
+            className="cura-api-security-note"
+            style={{ marginTop: "20px" }}
+          >
+            <div className="cura-api-security-icon">
+              <Icon name="wifi" size={19} />
+            </div>
+
+            <div>
+              <strong>
+                Step 3 — Connect hardware to CURA
+              </strong>
+
+              <p>
+                Client ID:
+                {" "}
+                <code>
+                  {"cura-" + newSecret.deviceId}
+                </code>
+              </p>
+
+              <p style={{ marginTop: "7px" }}>
+                Telemetry topic:
+                {" "}
+                <code>
+                  {"cura/devices/" + newSecret.deviceId + "/telemetry"}
+                </code>
+              </p>
+
+              <p style={{ marginTop: "7px" }}>
+                On successful first authentication,
+                CURA will automatically register this
+                device under your account.
+              </p>
+            </div>
+          </div>
+
+
+          {/* SECURITY */}
 
           <div className="cura-api-secret-warning">
             <Icon name="alert" size={16} />
             <span>
-              Anyone with this key may access the
-              permissions assigned to it. Do not share
-              it publicly or commit it to Git.
+              Never upload this secret to GitHub or expose
+              it in frontend JavaScript. Anyone holding
+              it can authenticate as this device.
             </span>
           </div>
 
@@ -631,13 +846,14 @@ function ApiKeyManagement() {
             className="cura-api-secret-dismiss"
             onClick={dismissSecret}
           >
-            I've saved my key
+            I've saved my credentials
           </button>
 
         </div>
       )}
 
-      {/* NOTICES */}
+
+      {/* NOTIFICATIONS */}
 
       {(actionMessage || actionError) && (
         <div
@@ -666,16 +882,18 @@ function ApiKeyManagement() {
         </div>
       )}
 
-      {/* API KEY TABLE */}
+
+      {/* CREDENTIAL LIST */}
 
       <div className="cura-api-list-card">
 
         <div className="cura-api-list-header">
+
           <div>
-            <h2>Your API Keys</h2>
+            <h2>Device Credentials</h2>
             <p>
-              Credentials belonging to your CURA
-              account.
+              Provisioning credentials associated with
+              your CURA account.
             </p>
           </div>
 
@@ -684,22 +902,27 @@ function ApiKeyManagement() {
             className="cura-api-refresh-button"
             onClick={loadKeys}
             disabled={isLoading}
-            aria-label="Refresh API keys"
           >
             <Icon name="refresh" size={17} />
             Refresh
           </button>
+
         </div>
 
+
         {isLoading ? (
+
           <div className="cura-api-state">
             <div className="cura-api-spinner" />
-            <span>Loading your API keys...</span>
+            <span>Loading device credentials...</span>
           </div>
+
         ) : loadError ? (
+
           <div className="cura-api-state is-error">
             <Icon name="alert" size={24} />
-            <strong>Unable to load API keys</strong>
+
+            <strong>Unable to load credentials</strong>
             <p>{loadError}</p>
 
             <button
@@ -710,18 +933,22 @@ function ApiKeyManagement() {
               Try again
             </button>
           </div>
+
         ) : keys.length === 0 ? (
+
           <div className="cura-api-empty">
+
             <div className="cura-api-empty-icon">
-              <Icon name="key" size={27} />
+              <Icon name="cpu" size={27} />
             </div>
 
-            <h3>No API keys yet</h3>
+            <h3>No device credentials yet</h3>
 
             <p>
-              Generate your first API key to prepare
-              an application for secure CURA API
-              access.
+              Generate a unique CURA API key for your
+              ESP8266 hardware. Its device record will
+              be created after successful MQTT
+              authentication.
             </p>
 
             <button
@@ -732,28 +959,36 @@ function ApiKeyManagement() {
               <Icon name="plus" size={17} />
               Generate your first key
             </button>
+
           </div>
+
         ) : (
+
           <div className="cura-api-table-wrap">
+
             <table className="cura-api-table">
+
               <thead>
                 <tr>
-                  <th>KEY NAME</th>
-                  <th>API KEY</th>
+                  <th>DEVICE</th>
+                  <th>DEVICE ID</th>
+                  <th>CREDENTIAL</th>
                   <th>PERMISSIONS</th>
                   <th>LAST USED</th>
                   <th>EXPIRES</th>
-                  <th>STATUS</th>
+                  <th>KEY STATUS</th>
                   <th>ACTION</th>
                 </tr>
               </thead>
 
               <tbody>
+
                 {keys.map((key) => {
                   const status = getKeyStatus(key);
 
                   return (
                     <tr key={key.keyId}>
+
                       <td>
                         <div className="cura-api-key-name">
                           <strong>{key.name}</strong>
@@ -765,17 +1000,21 @@ function ApiKeyManagement() {
 
                       <td>
                         <code className="cura-api-masked-key">
+                          {key.deviceId || "Legacy key"}
+                        </code>
+                      </td>
+
+                      <td>
+                        <code className="cura-api-masked-key">
                           {getMaskedKey(key)}
                         </code>
                       </td>
 
                       <td>
                         <div className="cura-api-scopes">
-                          {key.scopes.map((scope) => (
+                          {(key.scopes || []).map((scope) => (
                             <span key={scope}>
-                              {scope === "read:readings"
-                                ? "Read"
-                                : "Control"}
+                              {getScopeLabel(scope)}
                             </span>
                           ))}
                         </div>
@@ -811,51 +1050,57 @@ function ApiKeyManagement() {
                             status !== "Active" ||
                             revokingKeyId === key.keyId
                           }
-                          title={
-                            status === "Active"
-                              ? "Revoke API key"
-                              : "This key is no longer active"
-                          }
+                          title="Revoke device credential"
                         >
                           <Icon name="trash" size={16} />
-
                           {revokingKeyId === key.keyId
                             ? "Revoking..."
                             : "Revoke"}
                         </button>
                       </td>
+
                     </tr>
                   );
                 })}
+
               </tbody>
             </table>
+
           </div>
         )}
 
       </div>
 
+
       {/* SECURITY INFORMATION */}
 
       <div className="cura-api-security-note">
+
         <div className="cura-api-security-icon">
           <Icon name="lock" size={19} />
         </div>
 
         <div>
-          <strong>Keep your API credentials secure</strong>
+          <strong>
+            Device authentication and automatic registration
+          </strong>
 
           <p>
-            API keys should be stored on trusted
-            servers, never in public repositories or
-            browser-side code. Revoke any key that
-            you suspect has been compromised.
+            Generating a credential does not register
+            the physical device. CURA creates its
+            device record only after the hardware
+            successfully authenticates with the MQTT
+            broker for the first time.
           </p>
         </div>
+
       </div>
 
-      {/* CREATE API KEY MODAL */}
+
+      {/* REGISTER DEVICE MODAL */}
 
       {isCreateModalOpen && (
+
         <div
           className="cura-api-modal-overlay"
           onMouseDown={(event) => {
@@ -864,6 +1109,7 @@ function ApiKeyManagement() {
             }
           }}
         >
+
           <div
             className="cura-api-modal"
             role="dialog"
@@ -872,8 +1118,9 @@ function ApiKeyManagement() {
           >
 
             <div className="cura-api-modal-header">
+
               <div className="cura-api-modal-icon">
-                <Icon name="key" size={21} />
+                <Icon name="cpu" size={21} />
               </div>
 
               <button
@@ -885,28 +1132,32 @@ function ApiKeyManagement() {
               >
                 <Icon name="close" size={19} />
               </button>
+
             </div>
 
             <h2 id="cura-api-modal-title">
-              Generate API Key
+              Generate Device Credentials
             </h2>
 
             <p className="cura-api-modal-description">
-              Create a new credential for an application
-              or integration.
+              Create a unique authentication credential
+              for your IoT hardware. The actual device
+              will register after its first successful
+              MQTT connection.
             </p>
 
             <form onSubmit={handleCreateKey}>
 
               <div className="cura-api-form-group">
-                <label htmlFor="cura-api-name">
-                  Key name
+
+                <label htmlFor="cura-device-name">
+                  Device Name
                 </label>
 
                 <input
-                  id="cura-api-name"
+                  id="cura-device-name"
                   type="text"
-                  placeholder="e.g. Production Backend"
+                  placeholder="e.g. Living Room Sensor"
                   value={form.name}
                   onChange={(event) =>
                     updateForm("name", event.target.value)
@@ -916,72 +1167,85 @@ function ApiKeyManagement() {
                 />
 
                 <small>
-                  Use a name that helps identify where
-                  this key is being used.
+                  A friendly name for your hardware.
                 </small>
+
               </div>
 
+
               <div className="cura-api-form-group">
-                <label>Permissions</label>
+
+                <label htmlFor="cura-device-id">
+                  Device ID
+                </label>
+
+                <input
+                  id="cura-device-id"
+                  type="text"
+                  placeholder="esp8266-001"
+                  value={form.deviceId}
+                  onChange={(event) =>
+                    updateForm("deviceId", event.target.value)
+                  }
+                  maxLength={64}
+                  pattern="[A-Za-z0-9_-]{1,64}"
+                  autoComplete="off"
+                  spellCheck={false}
+                  required
+                />
+
+                <small>
+                  Must exactly match DEVICE_ID in
+                  hardware/main.py.
+                </small>
+
+              </div>
+
+
+              <div className="cura-api-form-group">
+
+                <label>
+                  Required Permission
+                </label>
 
                 <div className="cura-api-permission-option">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={form.scopes.includes(
-                        "read:readings"
-                      )}
-                      onChange={() =>
-                        toggleScope("read:readings")
-                      }
-                    />
 
-                    <span className="cura-api-checkbox-custom">
+                  <label style={{ cursor: "default" }}>
+
+                    <span
+                      className="cura-api-checkbox-custom"
+                      style={{
+                        background: "var(--api-orange)",
+                        borderColor: "var(--api-orange)",
+                        color: "#fff",
+                      }}
+                    >
                       <Icon name="check" size={13} />
                     </span>
 
                     <span className="cura-api-permission-copy">
-                      <strong>Read sensor readings</strong>
+                      <strong>Device Connection</strong>
                       <small>
-                        Permission to retrieve sensor data.
+                        Allows hardware to authenticate
+                        with the CURA MQTT broker.
                       </small>
                     </span>
+
                   </label>
+
                 </div>
 
-                <div className="cura-api-permission-option">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={form.scopes.includes(
-                        "control:devices"
-                      )}
-                      onChange={() =>
-                        toggleScope("control:devices")
-                      }
-                    />
-
-                    <span className="cura-api-checkbox-custom">
-                      <Icon name="check" size={13} />
-                    </span>
-
-                    <span className="cura-api-permission-copy">
-                      <strong>Control devices</strong>
-                      <small>
-                        Permission to send device commands.
-                      </small>
-                    </span>
-                  </label>
-                </div>
               </div>
 
+
               <div className="cura-api-form-group">
-                <label htmlFor="cura-api-expiry">
-                  Expiration
+
+                <label htmlFor="cura-device-expiry">
+                  Credential Expiration
                 </label>
 
                 <select
-                  id="cura-api-expiry"
+                  id="cura-device-expiry"
                   value={form.expiresInDays}
                   onChange={(event) =>
                     updateForm(
@@ -997,7 +1261,9 @@ function ApiKeyManagement() {
                   <option value="365">1 year</option>
                   <option value="never">Never expires</option>
                 </select>
+
               </div>
+
 
               {actionError && (
                 <div className="cura-api-form-error">
@@ -1006,7 +1272,9 @@ function ApiKeyManagement() {
                 </div>
               )}
 
+
               <div className="cura-api-modal-actions">
+
                 <button
                   type="button"
                   className="cura-api-secondary-button"
@@ -1025,8 +1293,9 @@ function ApiKeyManagement() {
 
                   {isCreating
                     ? "Generating..."
-                    : "Generate key"}
+                    : "Generate Device Key"}
                 </button>
+
               </div>
 
             </form>
@@ -1037,6 +1306,7 @@ function ApiKeyManagement() {
             </div>
 
           </div>
+
         </div>
       )}
 

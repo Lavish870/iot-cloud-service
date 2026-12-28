@@ -18,6 +18,7 @@ const SUPPORTED_METRICS = [
   "signal_strength_dbm",
 ];
 
+
 /* =========================================================
    OBJECT SANITIZATION
 ========================================================= */
@@ -45,6 +46,7 @@ function sanitizeOutputs(value) {
   return result;
 }
 
+
 function sanitizePwmOutputs(value) {
   if (
     !value ||
@@ -71,6 +73,7 @@ function sanitizePwmOutputs(value) {
   return result;
 }
 
+
 /* =========================================================
    METRIC NORMALIZATION
 ========================================================= */
@@ -91,6 +94,7 @@ function sanitizeMetrics(reading) {
 
   return metrics;
 }
+
 
 /* =========================================================
    TELEMETRY HISTORY SERVICE
@@ -113,6 +117,11 @@ function createTelemetryHistoryService() {
       );
     }
 
+
+    /* -----------------------------------------------
+       DEVICE ID
+    ----------------------------------------------- */
+
     const deviceId =
       typeof reading.device_id === "string"
         ? reading.device_id.trim()
@@ -126,6 +135,11 @@ function createTelemetryHistoryService() {
       );
     }
 
+
+    /* -----------------------------------------------
+       SENSOR INFORMATION
+    ----------------------------------------------- */
+
     const sensorId =
       typeof reading.sensor_id === "string" &&
       reading.sensor_id.trim()
@@ -137,6 +151,7 @@ function createTelemetryHistoryService() {
       reading.sensor.trim()
         ? reading.sensor.trim()
         : "Sensor";
+
 
     /* -----------------------------------------------
        VERIFY DEVICE REGISTRATION AND OWNERSHIP
@@ -156,6 +171,7 @@ function createTelemetryHistoryService() {
       };
     }
 
+
     /* -----------------------------------------------
        EXTRACT VALID SENSOR METRICS
     ----------------------------------------------- */
@@ -168,6 +184,7 @@ function createTelemetryHistoryService() {
         reason: "NO_SUPPORTED_METRICS",
       };
     }
+
 
     /* -----------------------------------------------
        VALIDATE RECEIVED TIMESTAMP
@@ -183,58 +200,98 @@ function createTelemetryHistoryService() {
       );
     }
 
+
     /* -----------------------------------------------
-       SAVE TO MONGODB
+       SAVE HISTORICAL READING
     ----------------------------------------------- */
 
-    const historicalReading = await TelemetryReading.create({
-      owner: device.owner,
+    const historicalReading =
+      await TelemetryReading.create({
+        owner: device.owner,
 
-      deviceId: device.deviceId,
+        deviceId: device.deviceId,
 
-      deviceName:
-        device.name ||
-        reading.device_name ||
-        deviceId,
+        deviceName:
+          device.name ||
+          reading.device_name ||
+          deviceId,
 
-      sensorId,
+        sensorId,
 
-      sensorName,
+        sensorName,
 
-      metrics,
+        metrics,
 
-      outputs: sanitizeOutputs(
-        reading.outputs
-      ),
+        outputs: sanitizeOutputs(
+          reading.outputs
+        ),
 
-      pwmOutputs: sanitizePwmOutputs(
-        reading.pwm_outputs
-      ),
+        pwmOutputs: sanitizePwmOutputs(
+          reading.pwm_outputs
+        ),
 
-      samplingIntervalSeconds:
-        typeof reading.sampling_interval_seconds === "number" &&
-        Number.isFinite(reading.sampling_interval_seconds) &&
-        reading.sampling_interval_seconds >= 0
-          ? reading.sampling_interval_seconds
-          : null,
+        samplingIntervalSeconds:
+          typeof reading.sampling_interval_seconds === "number" &&
+          Number.isFinite(reading.sampling_interval_seconds) &&
+          reading.sampling_interval_seconds >= 0
+            ? reading.sampling_interval_seconds
+            : null,
 
-      autoOffSeconds:
-        typeof reading.auto_off_seconds === "number" &&
-        Number.isFinite(reading.auto_off_seconds) &&
-        reading.auto_off_seconds >= 0
-          ? reading.auto_off_seconds
-          : 0,
+        autoOffSeconds:
+          typeof reading.auto_off_seconds === "number" &&
+          Number.isFinite(reading.auto_off_seconds) &&
+          reading.auto_off_seconds >= 0
+            ? reading.auto_off_seconds
+            : 0,
 
-      receivedAt,
-    });
+        receivedAt,
+      });
+
+
+    /* -----------------------------------------------
+       UPDATE DEVICE LAST SEEN
+
+       $max ensures an older telemetry timestamp
+       cannot overwrite a newer lastSeenAt value.
+    ----------------------------------------------- */
+
+    try {
+      await Device.updateOne(
+        {
+          _id: device._id,
+          status: "active",
+        },
+        {
+          $max: {
+            lastSeenAt: receivedAt,
+          },
+        }
+      );
+
+    } catch (error) {
+      console.error(
+        "[HISTORY] Failed to update device lastSeenAt:",
+        {
+          device: deviceId,
+          error: error.message,
+        }
+      );
+    }
+
+
+    /* -----------------------------------------------
+       RETURN RESULT
+    ----------------------------------------------- */
 
     return {
       saved: true,
       id: historicalReading._id,
       deviceId,
       sensorId,
+      lastSeenAt: receivedAt,
     };
   }
+
 
   /* =======================================================
      EXPORT SERVICE METHODS

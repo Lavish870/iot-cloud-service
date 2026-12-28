@@ -1,49 +1,67 @@
-
 const net = require("node:net");
 const path = require("node:path");
-const { timingSafeEqual } = require("node:crypto");
+const crypto = require("node:crypto");
 
 require("dotenv").config({
   path: path.join(__dirname, ".env"),
 });
 
-// --------------------------------------------------
-// Configuration
-// --------------------------------------------------
+const { connectDatabase } = require("./config/database");
+
+const ApiKey = require("./models/apiKey");
+const Device = require("./models/device");
+
+
+/* =========================================================
+   CONFIGURATION
+========================================================= */
 
 const HOST = process.env.MQTT_HOST || "0.0.0.0";
 const PORT = Number(process.env.MQTT_PORT) || 1883;
 
+const MONGODB_URI = process.env.MONGODB_URI;
+
 const BACKEND_USERNAME = process.env.MQTT_USERNAME;
 const BACKEND_PASSWORD = process.env.MQTT_PASSWORD;
 
-const DEVICE_USERNAME = process.env.MQTT_DEVICE_USERNAME;
-const DEVICE_PASSWORD = process.env.MQTT_DEVICE_PASSWORD;
+const DEVICE_USERNAME =
+  process.env.MQTT_DEVICE_USERNAME || "cura_device";
 
 const TELEMETRY_TOPIC = "cura/devices/+/telemetry";
 const OTA_STATUS_TOPIC = "cura/devices/+/ota/status";
 
-// --------------------------------------------------
-// Validate environment variables
-// --------------------------------------------------
+const DEVICE_ID_PATTERN =
+  /^[a-zA-Z0-9_-]{1,64}$/;
+
+const API_KEY_PATTERN =
+  /^cura_live_([a-f0-9]{24})_([A-Za-z0-9_-]{43})$/;
+
+
+/* =========================================================
+   CONFIGURATION VALIDATION
+========================================================= */
 
 function validateConfig() {
   const required = {
+    MONGODB_URI,
     MQTT_USERNAME: BACKEND_USERNAME,
     MQTT_PASSWORD: BACKEND_PASSWORD,
-    MQTT_DEVICE_USERNAME: DEVICE_USERNAME,
-    MQTT_DEVICE_PASSWORD: DEVICE_PASSWORD,
   };
 
   for (const [key, value] of Object.entries(required)) {
-    if (!value || !value.trim()) {
-      throw new Error(`${key} is missing in backend/.env`);
+    if (
+      typeof value !== "string" ||
+      !value.trim()
+    ) {
+      throw new Error(
+        `${key} is missing in backend/.env`
+      );
     }
   }
 
   if (BACKEND_USERNAME === DEVICE_USERNAME) {
     throw new Error(
-      "Backend and device usernames must be different."
+      "Backend and device MQTT usernames must be different."
     );
   }
 
@@ -56,11 +74,12 @@ function validateConfig() {
   }
 }
 
-// --------------------------------------------------
-// Secure credential comparison
-// --------------------------------------------------
 
-function compareSecret(provided, expected) {
+/* =========================================================
+   SECURE COMPARISON
+========================================================= */
+
+function compareBuffers(provided, expected) {
   if (!provided || !expected) {
     return false;
   }
@@ -69,21 +88,43 @@ function compareSecret(provided, expected) {
     ? provided
     : Buffer.from(String(provided));
 
-  const expectedBuffer = Buffer.from(expected);
+  const expectedBuffer = Buffer.isBuffer(expected)
+    ? expected
+    : Buffer.from(String(expected));
 
-  if (providedBuffer.length !== expectedBuffer.length) {
+  if (
+    providedBuffer.length !== expectedBuffer.length
+  ) {
     return false;
   }
 
-  return timingSafeEqual(
+  return crypto.timingSafeEqual(
     providedBuffer,
     expectedBuffer
   );
 }
 
-// --------------------------------------------------
-// Device identity
-// --------------------------------------------------
+
+function compareApiKeyHash(providedHash, storedHash) {
+  if (
+    typeof providedHash !== "string" ||
+    typeof storedHash !== "string" ||
+    !/^[a-f0-9]{64}$/i.test(providedHash) ||
+    !/^[a-f0-9]{64}$/i.test(storedHash)
+  ) {
+    return false;
+  }
+
+  return compareBuffers(
+    Buffer.from(providedHash, "hex"),
+    Buffer.from(storedHash, "hex")
+  );
+}
+
+
+/* =========================================================
+   DEVICE ID EXTRACTION
+========================================================= */
 
 function getDeviceId(clientId) {
   const prefix = "cura-";
@@ -97,20 +138,378 @@ function getDeviceId(clientId) {
 
   const deviceId = clientId.slice(prefix.length);
 
-  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(deviceId)) {
+  if (!DEVICE_ID_PATTERN.test(deviceId)) {
     return null;
   }
 
   return deviceId;
 }
 
-// --------------------------------------------------
-// Topic helpers
-// --------------------------------------------------
 
-function isValidDeviceId(deviceId) {
-  return /^[a-zA-Z0-9_-]{1,64}$/.test(deviceId);
+/* =========================================================
+   API KEY PARSER
+========================================================= */
+
+function parseApiKey(password) {
+  if (!password) {
+    return null;
+  }
+
+  const rawApiKey = Buffer.isBuffer(password)
+    ? password.toString("utf8")
+    : String(password);
+
+  const match = rawApiKey.match(API_KEY_PATTERN);
+
+  if (!match) {
+    return null;
+  }
+
+  return {
+    rawApiKey,
+    keyId: match[1],
+  };
 }
+
+
+/* =========================================================
+   DEVICE OWNERSHIP VALIDATION
+========================================================= */
+
+function verifyDeviceOwnership(device, ownerId) {
+  if (!device) {
+    return false;
+  }
+
+  if (
+    String(device.owner) !== String(ownerId)
+  ) {
+    console.warn(
+      `[PROVISIONING] Device ownership mismatch: ${device.deviceId}`
+    );
+
+    return false;
+  }
+
+  if (device.status === "disabled") {
+    console.warn(
+      `[PROVISIONING] Device is disabled: ${device.deviceId}`
+    );
+
+    return false;
+  }
+
+  return true;
+}
+
+
+/* =========================================================
+   AUTOMATIC DEVICE REGISTRATION
+========================================================= */
+
+async function registerDeviceFromApiKey(apiKey, deviceId) {
+  const ownerId = apiKey.owner;
+
+  if (!ownerId) {
+    throw new Error(
+      "API key does not have a valid owner."
+    );
+  }
+
+
+  /* -----------------------------------------------
+     1. CHECK EXISTING DEVICE
+  ----------------------------------------------- */
+
+  let device = await Device.findOne({
+    deviceId,
+  });
+
+
+  /* -----------------------------------------------
+     2. EXISTING DEVICE
+  ----------------------------------------------- */
+
+  if (device) {
+    if (!verifyDeviceOwnership(device, ownerId)) {
+      return null;
+    }
+
+    // Activate previously pending device.
+    if (device.status === "pending") {
+      device.status = "active";
+
+      if (!device.provisionedAt) {
+        device.provisionedAt = new Date();
+      }
+
+      await device.save();
+    }
+
+    console.log(
+      `[PROVISIONING] Existing device authenticated: ${deviceId}`
+    );
+
+    return device;
+  }
+
+
+  /* -----------------------------------------------
+     3. CREATE DEVICE ON FIRST AUTHENTICATION
+  ----------------------------------------------- */
+
+  try {
+    device = await Device.create({
+      owner: ownerId,
+
+      deviceId,
+
+      // Device name comes from the API key created
+      // through the user's CURA dashboard.
+      name: apiKey.name,
+
+      deviceFamily: "esp8266-micropython",
+
+      hardwareRevision: "unknown",
+
+      applicationVersion: "unknown",
+
+      runtimeVersion: "unknown",
+
+      otaCapabilities: [],
+
+      status: "active",
+
+      provisionedAt: new Date(),
+    });
+
+    console.log("-----------------------------------");
+    console.log("[CURA] DEVICE AUTOMATICALLY REGISTERED");
+    console.log(`[CURA] Device ID: ${deviceId}`);
+    console.log(`[CURA] Device Name: ${device.name}`);
+    console.log(`[CURA] Owner ID: ${ownerId}`);
+    console.log("-----------------------------------");
+
+    return device;
+
+  } catch (error) {
+
+    /* -------------------------------------------
+       4. HANDLE SIMULTANEOUS CONNECTIONS
+
+       Another connection might have registered the
+       same device between the initial lookup and
+       Device.create().
+    ------------------------------------------- */
+
+    if (error.code === 11000) {
+      const existingDevice = await Device.findOne({
+        deviceId,
+      });
+
+      if (
+        verifyDeviceOwnership(
+          existingDevice,
+          ownerId
+        )
+      ) {
+        return existingDevice;
+      }
+
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+
+/* =========================================================
+   DEVICE API KEY AUTHENTICATION
+========================================================= */
+
+async function authenticateDevice(client, password) {
+  try {
+
+    /* -----------------------------------------------
+       1. IDENTIFY DEVICE
+    ----------------------------------------------- */
+
+    const deviceId = getDeviceId(client.id);
+
+    if (!deviceId) {
+      return false;
+    }
+
+
+    /* -----------------------------------------------
+       2. PARSE API KEY
+    ----------------------------------------------- */
+
+    const parsedKey = parseApiKey(password);
+
+    if (!parsedKey) {
+      return false;
+    }
+
+    const {
+      rawApiKey,
+      keyId,
+    } = parsedKey;
+
+
+    /* -----------------------------------------------
+       3. HASH PROVIDED API KEY
+    ----------------------------------------------- */
+
+    const providedHash = crypto
+      .createHash("sha256")
+      .update(rawApiKey)
+      .digest("hex");
+
+
+    /* -----------------------------------------------
+       4. FIND API KEY
+    ----------------------------------------------- */
+
+    const apiKey = await ApiKey.findOne({
+      keyId,
+      revokedAt: null,
+    }).select("+keyHash");
+
+    if (!apiKey) {
+      return false;
+    }
+
+
+    /* -----------------------------------------------
+       5. VERIFY API KEY HASH
+    ----------------------------------------------- */
+
+    if (
+      !compareApiKeyHash(
+        providedHash,
+        apiKey.keyHash
+      )
+    ) {
+      return false;
+    }
+
+
+    /* -----------------------------------------------
+       6. CHECK DEVICE CONNECTION SCOPE
+    ----------------------------------------------- */
+
+    if (
+      !Array.isArray(apiKey.scopes) ||
+      !apiKey.scopes.includes("device:connect")
+    ) {
+      return false;
+    }
+
+
+    /* -----------------------------------------------
+       7. VERIFY DEVICE ID BINDING
+    ----------------------------------------------- */
+
+    if (
+      !apiKey.deviceId ||
+      apiKey.deviceId !== deviceId
+    ) {
+      console.warn(
+        `[AUTH] Device ID mismatch for client: ${client.id}`
+      );
+
+      return false;
+    }
+
+
+    /* -----------------------------------------------
+       8. CHECK EXPIRATION
+    ----------------------------------------------- */
+
+    if (
+      apiKey.expiresAt &&
+      new Date(apiKey.expiresAt).getTime() <= Date.now()
+    ) {
+      return false;
+    }
+
+
+    /* -----------------------------------------------
+       9. AUTOMATICALLY REGISTER DEVICE
+
+       If the device is not in MongoDB, create it.
+       Ownership comes from the API key.
+    ----------------------------------------------- */
+
+    const device = await registerDeviceFromApiKey(
+      apiKey,
+      deviceId
+    );
+
+    if (!device) {
+      return false;
+    }
+
+
+    /* -----------------------------------------------
+       10. ATTACH AUTHENTICATED IDENTITY
+    ----------------------------------------------- */
+
+    client.curaRole = "device";
+
+    client.curaDeviceId = deviceId;
+
+    client.curaDeviceOwner = String(apiKey.owner);
+
+    client.curaDeviceName = device.name;
+
+    client.curaApiKeyId = apiKey.keyId;
+
+
+    /* -----------------------------------------------
+       11. UPDATE API KEY LAST USED
+    ----------------------------------------------- */
+
+    ApiKey.updateOne(
+      {
+        _id: apiKey._id,
+        revokedAt: null,
+      },
+      {
+        $set: {
+          lastUsedAt: new Date(),
+        },
+      }
+    ).catch((error) => {
+      console.error(
+        "[API KEY] Last-used update failed:",
+        error.message
+      );
+    });
+
+
+    console.log(
+      `[AUTH] Device authenticated successfully: ${deviceId}`
+    );
+
+    return true;
+
+  } catch (error) {
+    console.error(
+      "[AUTH] Device authentication error:",
+      error.message
+    );
+
+    return false;
+  }
+}
+
+
+/* =========================================================
+   TOPIC HELPERS
+========================================================= */
 
 function isDeviceTelemetryTopic(topic, deviceId) {
   return (
@@ -119,6 +518,7 @@ function isDeviceTelemetryTopic(topic, deviceId) {
   );
 }
 
+
 function isDeviceOTAStatusTopic(topic, deviceId) {
   return (
     topic ===
@@ -126,15 +526,17 @@ function isDeviceOTAStatusTopic(topic, deviceId) {
   );
 }
 
+
 function isDeviceCommandTopic(topic) {
   return /^cura\/devices\/[a-zA-Z0-9_-]{1,64}\/commands$/.test(
     topic
   );
 }
 
-// --------------------------------------------------
-// Topic authorization
-// --------------------------------------------------
+
+/* =========================================================
+   PUBLISH AUTHORIZATION
+========================================================= */
 
 function authorizePublish(client, packet, callback) {
   if (!client) {
@@ -152,7 +554,12 @@ function authorizePublish(client, packet, callback) {
     );
   }
 
-  // Backend can publish only device commands.
+
+  /* -----------------------------------------------
+     BACKEND
+     Can publish device commands.
+  ----------------------------------------------- */
+
   if (client.curaRole === "backend") {
     return callback(
       isDeviceCommandTopic(topic)
@@ -161,8 +568,12 @@ function authorizePublish(client, packet, callback) {
     );
   }
 
-  // Device can publish only its own telemetry
-  // and OTA status.
+
+  /* -----------------------------------------------
+     DEVICE
+     Can publish only its own telemetry and OTA status.
+  ----------------------------------------------- */
+
   if (client.curaRole === "device") {
     const deviceId = client.curaDeviceId;
 
@@ -177,16 +588,27 @@ function authorizePublish(client, packet, callback) {
     );
   }
 
+
   return callback(
     new Error("Not authorized.")
   );
 }
+
+
+/* =========================================================
+   SUBSCRIBE AUTHORIZATION
+========================================================= */
 
 function authorizeSubscribe(
   client,
   subscription,
   callback
 ) {
+
+  /* -----------------------------------------------
+     BACKEND
+  ----------------------------------------------- */
+
   if (client.curaRole === "backend") {
     const allowedTopics = [
       TELEMETRY_TOPIC,
@@ -203,6 +625,12 @@ function authorizeSubscribe(
     );
   }
 
+
+  /* -----------------------------------------------
+     DEVICE
+     Subscribe only to its own command topic.
+  ----------------------------------------------- */
+
   if (client.curaRole === "device") {
     const expectedTopic =
       `cura/devices/${client.curaDeviceId}/commands`;
@@ -215,15 +643,32 @@ function authorizeSubscribe(
     );
   }
 
+
   return callback(null, null);
 }
 
-// --------------------------------------------------
-// Start Aedes broker
-// --------------------------------------------------
+
+/* =========================================================
+   START AEDES MQTT BROKER
+========================================================= */
 
 async function startBroker() {
+
   validateConfig();
+
+
+  /* -----------------------------------------------
+     CONNECT MONGODB
+  ----------------------------------------------- */
+
+  const mongoose = await connectDatabase(
+    MONGODB_URI
+  );
+
+
+  /* -----------------------------------------------
+     INITIALIZE AEDES
+  ----------------------------------------------- */
 
   const { Aedes } = await import("aedes");
 
@@ -233,9 +678,10 @@ async function startBroker() {
     maxInflightInbound: 100,
   });
 
-  // ------------------------------------------------
-  // Authentication
-  // ------------------------------------------------
+
+  /* =====================================================
+     MQTT AUTHENTICATION
+  ===================================================== */
 
   aedes.authenticate = (
     client,
@@ -243,62 +689,92 @@ async function startBroker() {
     password,
     callback
   ) => {
-    // Backend authentication.
-    if (
-      username === BACKEND_USERNAME &&
-      compareSecret(password, BACKEND_PASSWORD)
-    ) {
-      if (!client.id.startsWith("cura-backend-")) {
-        return callback(null, false);
+
+    const usernameText = Buffer.isBuffer(username)
+      ? username.toString("utf8")
+      : String(username || "");
+
+
+    async function authenticate() {
+
+      /* -------------------------------------------
+         BACKEND AUTHENTICATION
+      ------------------------------------------- */
+
+      if (
+        usernameText === BACKEND_USERNAME &&
+        compareBuffers(password, BACKEND_PASSWORD)
+      ) {
+
+        if (
+          typeof client.id !== "string" ||
+          !client.id.startsWith("cura-backend-")
+        ) {
+          return false;
+        }
+
+        client.curaRole = "backend";
+
+        console.log(
+          `[AUTH] Backend authenticated: ${client.id}`
+        );
+
+        return true;
       }
 
-      client.curaRole = "backend";
 
-      console.log(
-        `[AUTH] Backend authenticated: ${client.id}`
-      );
+      /* -------------------------------------------
+         DEVICE AUTHENTICATION
+      ------------------------------------------- */
 
-      return callback(null, true);
-    }
-
-    // ESP8266 device authentication.
-    if (
-      username === DEVICE_USERNAME &&
-      compareSecret(password, DEVICE_PASSWORD)
-    ) {
-      const deviceId = getDeviceId(client.id);
-
-      if (!deviceId) {
-        return callback(null, false);
+      if (usernameText === DEVICE_USERNAME) {
+        return await authenticateDevice(
+          client,
+          password
+        );
       }
 
-      client.curaRole = "device";
-      client.curaDeviceId = deviceId;
 
-      console.log(
-        `[AUTH] Device authenticated: ${deviceId}`
-      );
-
-      return callback(null, true);
+      return false;
     }
 
-    console.warn(
-      `[AUTH] Authentication rejected: ${client.id}`
-    );
 
-    return callback(null, false);
+    authenticate()
+      .then((authenticated) => {
+
+        if (!authenticated) {
+          console.warn(
+            `[AUTH] Authentication rejected: ${client.id}`
+          );
+        }
+
+        callback(null, authenticated);
+
+      })
+      .catch((error) => {
+
+        console.error(
+          "[AUTH] Authentication failure:",
+          error.message
+        );
+
+        callback(null, false);
+      });
   };
 
-  // ------------------------------------------------
-  // Authorization
-  // ------------------------------------------------
+
+  /* =====================================================
+     TOPIC AUTHORIZATION
+  ===================================================== */
 
   aedes.authorizePublish = authorizePublish;
+
   aedes.authorizeSubscribe = authorizeSubscribe;
 
-  // ------------------------------------------------
-  // Broker events
-  // ------------------------------------------------
+
+  /* =====================================================
+     BROKER EVENTS
+  ===================================================== */
 
   aedes.on("clientReady", (client) => {
     console.log(
@@ -306,11 +782,13 @@ async function startBroker() {
     );
   });
 
+
   aedes.on("clientDisconnect", (client) => {
     console.log(
       `[MQTT] Client disconnected: ${client.id}`
     );
   });
+
 
   aedes.on("clientError", (client, error) => {
     console.error(
@@ -319,11 +797,13 @@ async function startBroker() {
     );
   });
 
+
   aedes.on("connectionError", (client, error) => {
     console.error(
       `[MQTT] Connection error: ${error.message}`
     );
   });
+
 
   aedes.on("publish", (packet, client) => {
     if (!client) return;
@@ -341,9 +821,10 @@ async function startBroker() {
     );
   });
 
-  // ------------------------------------------------
-  // TCP server
-  // ------------------------------------------------
+
+  /* =====================================================
+     TCP SERVER
+  ===================================================== */
 
   const server = net.createServer(aedes.handle);
 
@@ -354,7 +835,9 @@ async function startBroker() {
     );
   });
 
+
   await new Promise((resolve, reject) => {
+
     const onError = (error) => {
       server.off("listening", onListening);
       reject(error);
@@ -371,17 +854,22 @@ async function startBroker() {
     server.listen(PORT, HOST);
   });
 
+
   console.log("-----------------------------------");
   console.log("[CURA MQTT] Aedes broker started");
   console.log(`[CURA MQTT] Host: ${HOST}`);
   console.log(`[CURA MQTT] Port: ${PORT}`);
-  console.log("[CURA MQTT] Authentication enabled");
-  console.log("[CURA MQTT] OTA status channel enabled");
+  console.log("[CURA MQTT] MongoDB connected");
+  console.log("[CURA MQTT] API key authentication enabled");
+  console.log("[CURA MQTT] Automatic device provisioning enabled");
+  console.log("[CURA MQTT] Device ownership validation enabled");
+  console.log("[CURA MQTT] Topic authorization enabled");
   console.log("-----------------------------------");
 
-  // ------------------------------------------------
-  // Graceful shutdown
-  // ------------------------------------------------
+
+  /* =====================================================
+     GRACEFUL SHUTDOWN
+  ===================================================== */
 
   let shuttingDown = false;
 
@@ -403,15 +891,21 @@ async function startBroker() {
     });
 
     try {
+
       await new Promise((resolve) => {
         aedes.close(() => resolve());
       });
 
       await serverClosed;
 
-      console.log("[BROKER] Broker stopped.");
+      await mongoose.connection.close();
+
+      console.log(
+        "[BROKER] Broker and database stopped."
+      );
 
       process.exit(0);
+
     } catch (error) {
       console.error(
         "[BROKER] Shutdown error:",
@@ -422,13 +916,16 @@ async function startBroker() {
     }
   }
 
+
   process.once("SIGINT", () => shutdown("SIGINT"));
+
   process.once("SIGTERM", () => shutdown("SIGTERM"));
 }
 
-// --------------------------------------------------
-// Application entry point
-// --------------------------------------------------
+
+/* =========================================================
+   APPLICATION ENTRY POINT
+========================================================= */
 
 startBroker().catch((error) => {
   console.error(

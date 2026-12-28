@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -8,14 +7,10 @@ const API_URL = (
   "http://localhost:5000"
 ).replace(/\/+$/, "");
 
-const INITIAL_FORM = {
-  deviceId: "",
-  name: "",
-  ownerEmail: "",
-  hardwareRevision: "",
-  applicationVersion: "1.0.0",
-  runtimeVersion: "",
-};
+
+/* =========================================================
+   ICONS
+========================================================= */
 
 function Icon({ name, size = 18 }) {
   const icons = {
@@ -25,27 +20,30 @@ function Icon({ name, size = 18 }) {
         <path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" />
       </>
     ),
-    plus: <path d="M12 5v14M5 12h14" />,
+
     refresh: (
       <>
         <path d="M20 7v5h-5M4 17v-5h5" />
         <path d="M5.6 9a7 7 0 0 1 11.8-2L20 12M18.4 15a7 7 0 0 1-11.8 2L4 12" />
       </>
     ),
+
     user: (
       <>
         <circle cx="12" cy="8" r="4" />
         <path d="M5 21a7 7 0 0 1 14 0" />
       </>
     ),
+
     check: <path d="m5 12 4 4L19 6" />,
+
     alert: (
       <>
         <path d="M12 3 2.5 20h19L12 3Z" />
         <path d="M12 9v4M12 17h.01" />
       </>
     ),
-    close: <path d="m18 6-12 12M6 6l12 12" />,
+
     wifi: (
       <>
         <path d="M5 12.55a11 11 0 0 1 14.08 0" />
@@ -54,12 +52,14 @@ function Icon({ name, size = 18 }) {
         <path d="M12 20h.01" />
       </>
     ),
+
     edit: (
       <>
         <path d="m16 4 4 4" />
         <path d="M4 20h4l11-11a2.8 2.8 0 0 0-4-4L4 16v4Z" />
       </>
     ),
+
     lock: (
       <>
         <rect x="4" y="10" width="16" height="11" rx="2" />
@@ -85,6 +85,11 @@ function Icon({ name, size = 18 }) {
   );
 }
 
+
+/* =========================================================
+   HELPERS
+========================================================= */
+
 function formatDate(value) {
   if (!value) return "Never";
 
@@ -100,29 +105,38 @@ function formatDate(value) {
   });
 }
 
+
 function getOwnerEmail(device) {
-  if (device.owner && typeof device.owner === "object") {
+  if (
+    device.owner &&
+    typeof device.owner === "object"
+  ) {
     return device.owner.email || "Unknown account";
   }
 
   return "Unknown account";
 }
 
+
+/* =========================================================
+   ADMIN DEVICE MANAGEMENT
+========================================================= */
+
 export default function AdminDeviceManagement() {
   const [devices, setDevices] = useState([]);
+
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
-  const [form, setForm] = useState(INITIAL_FORM);
-  const [isRegistering, setIsRegistering] = useState(false);
-  const [showForm, setShowForm] = useState(false);
+  const [updatingDeviceId, setUpdatingDeviceId] =
+    useState(null);
 
-  const [updatingDeviceId, setUpdatingDeviceId] = useState(null);
   const [notice, setNotice] = useState(null);
 
-  // --------------------------------------------------
-  // LOAD DEVICES
-  // --------------------------------------------------
+
+  /* =====================================================
+     LOAD REGISTERED DEVICES
+  ===================================================== */
 
   async function loadDevices() {
     setIsLoading(true);
@@ -136,6 +150,7 @@ export default function AdminDeviceManagement() {
           headers: {
             Accept: "application/json",
           },
+          cache: "no-store",
         }
       );
 
@@ -145,21 +160,32 @@ export default function AdminDeviceManagement() {
 
       if (!response.ok) {
         throw new Error(
-          result.message || "Unable to load registered devices."
+          result.message ||
+          "Unable to load registered devices."
         );
       }
 
       setDevices(
-        Array.isArray(result.data) ? result.data : []
+        Array.isArray(result.data)
+          ? result.data
+          : []
       );
+
     } catch (error) {
       setLoadError(
-        error.message || "Unable to connect to CURA."
+        error.message ||
+        "Unable to connect to CURA."
       );
+
     } finally {
       setIsLoading(false);
     }
   }
+
+
+  /* =====================================================
+     INITIAL LOAD
+  ===================================================== */
 
   useEffect(() => {
     let cancelled = false;
@@ -173,6 +199,7 @@ export default function AdminDeviceManagement() {
             headers: {
               Accept: "application/json",
             },
+            cache: "no-store",
           }
         );
 
@@ -182,22 +209,29 @@ export default function AdminDeviceManagement() {
 
         if (!response.ok) {
           throw new Error(
-            result.message || "Unable to load registered devices."
+            result.message ||
+            "Unable to load registered devices."
           );
         }
 
         if (!cancelled) {
           setDevices(
-            Array.isArray(result.data) ? result.data : []
+            Array.isArray(result.data)
+              ? result.data
+              : []
           );
+
           setLoadError("");
         }
+
       } catch (error) {
         if (!cancelled) {
           setLoadError(
-            error.message || "Unable to connect to CURA."
+            error.message ||
+            "Unable to connect to CURA."
           );
         }
+
       } finally {
         if (!cancelled) {
           setIsLoading(false);
@@ -212,114 +246,10 @@ export default function AdminDeviceManagement() {
     };
   }, []);
 
-  // --------------------------------------------------
-  // FORM HANDLING
-  // --------------------------------------------------
 
-  function updateForm(field, value) {
-    setForm((current) => ({
-      ...current,
-      [field]: value,
-    }));
-  }
-
-  function openRegistrationForm() {
-    setForm(INITIAL_FORM);
-    setNotice(null);
-    setShowForm(true);
-  }
-
-  function closeRegistrationForm() {
-    if (isRegistering) return;
-    setShowForm(false);
-  }
-
-  // --------------------------------------------------
-  // REGISTER DEVICE
-  // --------------------------------------------------
-
-  async function handleRegister(event) {
-    event.preventDefault();
-    setNotice(null);
-
-    const payload = {
-      deviceId: form.deviceId.trim(),
-      name: form.name.trim(),
-      ownerEmail: form.ownerEmail.trim().toLowerCase(),
-      hardwareRevision: form.hardwareRevision.trim(),
-      applicationVersion: form.applicationVersion.trim(),
-      runtimeVersion: form.runtimeVersion.trim(),
-      deviceFamily: "esp8266-micropython",
-      otaCapabilities: ["application"],
-    };
-
-    if (
-      !payload.deviceId ||
-      !payload.name ||
-      !payload.ownerEmail
-    ) {
-      setNotice({
-        type: "error",
-        message: "Device ID, name and owner email are required.",
-      });
-      return;
-    }
-
-    setIsRegistering(true);
-
-    try {
-      const response = await fetch(
-        `${API_URL}/api/admin/devices`,
-        {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify(payload),
-        }
-      );
-
-      const result = await response
-        .json()
-        .catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(
-          result.message || "Unable to register device."
-        );
-      }
-
-      if (result.data) {
-        setDevices((current) => [
-          result.data,
-          ...current.filter(
-            (item) => item.deviceId !== result.data.deviceId
-          ),
-        ]);
-      }
-
-      setForm(INITIAL_FORM);
-      setShowForm(false);
-
-      setNotice({
-        type: "success",
-        message: "Device registered and assigned successfully.",
-      });
-    } catch (error) {
-      setNotice({
-        type: "error",
-        message: error.message || "Device registration failed.",
-      });
-    } finally {
-      setIsRegistering(false);
-    }
-  }
-
-  // --------------------------------------------------
-  // REASSIGN DEVICE OWNER
-  // --------------------------------------------------
+  /* =====================================================
+     REASSIGN DEVICE OWNER
+  ===================================================== */
 
   async function reassignDevice(device) {
     const currentOwner = getOwnerEmail(device);
@@ -331,9 +261,14 @@ export default function AdminDeviceManagement() {
 
     if (newOwner === null) return;
 
-    const ownerEmail = newOwner.trim().toLowerCase();
+    const ownerEmail = newOwner
+      .trim()
+      .toLowerCase();
 
-    if (!ownerEmail || ownerEmail === currentOwner.toLowerCase()) {
+    if (
+      !ownerEmail ||
+      ownerEmail === currentOwner.toLowerCase()
+    ) {
       return;
     }
 
@@ -352,7 +287,9 @@ export default function AdminDeviceManagement() {
             "Content-Type": "application/json",
             Accept: "application/json",
           },
-          body: JSON.stringify({ ownerEmail }),
+          body: JSON.stringify({
+            ownerEmail,
+          }),
         }
       );
 
@@ -362,7 +299,8 @@ export default function AdminDeviceManagement() {
 
       if (!response.ok) {
         throw new Error(
-          result.message || "Unable to reassign device."
+          result.message ||
+          "Unable to reassign device."
         );
       }
 
@@ -376,29 +314,37 @@ export default function AdminDeviceManagement() {
 
       setNotice({
         type: "success",
-        message: "Device ownership updated successfully.",
+        message:
+          "Device ownership updated successfully.",
       });
+
     } catch (error) {
       setNotice({
         type: "error",
-        message: error.message || "Unable to reassign device.",
+        message:
+          error.message ||
+          "Unable to reassign device.",
       });
+
     } finally {
       setUpdatingDeviceId(null);
     }
   }
 
-  // --------------------------------------------------
-  // CHANGE DEVICE STATUS
-  // --------------------------------------------------
+
+  /* =====================================================
+     ENABLE / DISABLE DEVICE
+  ===================================================== */
 
   async function toggleDeviceStatus(device) {
     const nextStatus =
-      device.status === "disabled" ? "active" : "disabled";
+      device.status === "disabled"
+        ? "active"
+        : "disabled";
 
     const confirmed = window.confirm(
       nextStatus === "disabled"
-        ? `Disable ${device.name}? The consumer will no longer be able to start OTA deployments for it.`
+        ? `Disable ${device.name}? The device will no longer be allowed to authenticate with CURA.`
         : `Reactivate ${device.name}?`
     );
 
@@ -419,7 +365,9 @@ export default function AdminDeviceManagement() {
             "Content-Type": "application/json",
             Accept: "application/json",
           },
-          body: JSON.stringify({ status: nextStatus }),
+          body: JSON.stringify({
+            status: nextStatus,
+          }),
         }
       );
 
@@ -429,7 +377,8 @@ export default function AdminDeviceManagement() {
 
       if (!response.ok) {
         throw new Error(
-          result.message || "Unable to update device status."
+          result.message ||
+          "Unable to update device status."
         );
       }
 
@@ -443,42 +392,56 @@ export default function AdminDeviceManagement() {
 
       setNotice({
         type: "success",
-        message: `Device ${nextStatus === "active" ? "reactivated" : "disabled"}.`,
+        message: `Device ${
+          nextStatus === "active"
+            ? "reactivated"
+            : "disabled"
+        } successfully.`,
       });
+
     } catch (error) {
       setNotice({
         type: "error",
-        message: error.message || "Unable to update device status.",
+        message:
+          error.message ||
+          "Unable to update device status.",
       });
+
     } finally {
       setUpdatingDeviceId(null);
     }
   }
 
-  // --------------------------------------------------
-  // STATISTICS
-  // --------------------------------------------------
+
+  /* =====================================================
+     STATISTICS
+  ===================================================== */
 
   const onlineCount = devices.filter(
     (device) => device.isOnline
   ).length;
 
-  const offlineCount = devices.length - onlineCount;
+  const offlineCount =
+    devices.length - onlineCount;
 
   const disabledCount = devices.filter(
     (device) => device.status === "disabled"
   ).length;
 
-  // --------------------------------------------------
-  // UI
-  // --------------------------------------------------
+
+  /* =====================================================
+     UI
+  ===================================================== */
 
   return (
     <section className="cura-admin-devices">
 
-      {/* HEADER */}
+      {/* =============================================
+          HEADER
+      ============================================= */}
 
       <header className="cura-admin-devices-header">
+
         <div>
           <div className="cura-admin-devices-eyebrow">
             <span />
@@ -488,22 +451,23 @@ export default function AdminDeviceManagement() {
           <h1>Device Management</h1>
 
           <p>
-            Register hardware, assign devices to CURA
-            accounts and manage device availability.
+            Monitor registered hardware, check device
+            connectivity and manage device ownership
+            and availability.
           </p>
         </div>
 
-        <button
-          type="button"
-          className="cura-admin-devices-primary"
-          onClick={openRegistrationForm}
-        >
-          <Icon name="plus" size={17} />
-          Register device
-        </button>
+        <div className="cura-admin-devices-primary">
+          <Icon name="lock" size={16} />
+          Automatic Provisioning
+        </div>
+
       </header>
 
-      {/* STATISTICS */}
+
+      {/* =============================================
+          STATISTICS
+      ============================================= */}
 
       <div className="cura-admin-devices-stats">
 
@@ -529,7 +493,10 @@ export default function AdminDeviceManagement() {
 
       </div>
 
-      {/* FEEDBACK */}
+
+      {/* =============================================
+          NOTIFICATIONS
+      ============================================= */}
 
       {notice && (
         <div
@@ -537,7 +504,11 @@ export default function AdminDeviceManagement() {
           role="status"
         >
           <Icon
-            name={notice.type === "success" ? "check" : "alert"}
+            name={
+              notice.type === "success"
+                ? "check"
+                : "alert"
+            }
             size={17}
           />
 
@@ -548,180 +519,28 @@ export default function AdminDeviceManagement() {
             onClick={() => setNotice(null)}
             aria-label="Dismiss message"
           >
-            <Icon name="close" size={15} />
+            ×
           </button>
         </div>
       )}
 
-      {/* REGISTRATION FORM */}
 
-      {showForm && (
-        <div className="cura-admin-device-form-card">
-
-          <div className="cura-admin-device-form-header">
-            <div>
-              <span>NEW HARDWARE</span>
-              <h2>Register a device</h2>
-              <p>
-                Assign an ESP8266 to an existing CURA user.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={closeRegistrationForm}
-              disabled={isRegistering}
-              aria-label="Close registration form"
-            >
-              <Icon name="close" size={18} />
-            </button>
-          </div>
-
-          <form
-            className="cura-admin-device-form"
-            onSubmit={handleRegister}
-          >
-            <div className="cura-admin-device-form-grid">
-
-              <label>
-                Device ID *
-                <input
-                  type="text"
-                  value={form.deviceId}
-                  onChange={(event) =>
-                    updateForm("deviceId", event.target.value)
-                  }
-                  placeholder="esp8266-001"
-                  maxLength={64}
-                  pattern="[a-zA-Z0-9_-]+"
-                  required
-                />
-              </label>
-
-              <label>
-                Display name *
-                <input
-                  type="text"
-                  value={form.name}
-                  onChange={(event) =>
-                    updateForm("name", event.target.value)
-                  }
-                  placeholder="Living Room Sensor"
-                  maxLength={80}
-                  required
-                />
-              </label>
-
-              <label className="is-full">
-                Consumer account email *
-                <input
-                  type="email"
-                  value={form.ownerEmail}
-                  onChange={(event) =>
-                    updateForm("ownerEmail", event.target.value)
-                  }
-                  placeholder="customer@example.com"
-                  maxLength={254}
-                  required
-                />
-                <small>
-                  The email must belong to an existing CURA account.
-                </small>
-              </label>
-
-              <label>
-                Hardware revision
-                <input
-                  type="text"
-                  value={form.hardwareRevision}
-                  onChange={(event) =>
-                    updateForm(
-                      "hardwareRevision",
-                      event.target.value
-                    )
-                  }
-                  placeholder="ESP-12E"
-                  maxLength={64}
-                />
-              </label>
-
-              <label>
-                Installed app version
-                <input
-                  type="text"
-                  value={form.applicationVersion}
-                  onChange={(event) =>
-                    updateForm(
-                      "applicationVersion",
-                      event.target.value
-                    )
-                  }
-                  placeholder="1.0.0"
-                  pattern="\d+\.\d+\.\d+([-+][0-9A-Za-z.-]+)?"
-                  title="Use semantic versioning, e.g. 1.0.0"
-                  maxLength={32}
-                />
-              </label>
-
-              <label className="is-full">
-                MicroPython runtime version
-                <input
-                  type="text"
-                  value={form.runtimeVersion}
-                  onChange={(event) =>
-                    updateForm("runtimeVersion", event.target.value)
-                  }
-                  placeholder="e.g. 1.24.1"
-                  maxLength={64}
-                />
-              </label>
-
-            </div>
-
-            <div className="cura-admin-device-form-info">
-              <Icon name="alert" size={15} />
-              <span>
-                This creates the CURA device record and assigns
-                ownership. It does not provision new MQTT credentials
-                or physically configure the ESP8266.
-              </span>
-            </div>
-
-            <div className="cura-admin-device-form-actions">
-              <button
-                type="button"
-                className="cura-admin-device-cancel"
-                onClick={closeRegistrationForm}
-                disabled={isRegistering}
-              >
-                Cancel
-              </button>
-
-              <button
-                type="submit"
-                className="cura-admin-device-submit"
-                disabled={isRegistering}
-              >
-                <Icon name="plus" size={16} />
-                {isRegistering
-                  ? "Registering..."
-                  : "Register device"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* DEVICE LIST */}
+      {/* =============================================
+          DEVICE LIST
+      ============================================= */}
 
       <div className="cura-admin-device-list-card">
 
         <div className="cura-admin-device-list-header">
+
           <div>
             <span>HARDWARE INVENTORY</span>
+
             <h2>Registered devices</h2>
+
             <p>
-              Devices currently assigned to CURA accounts.
+              Devices automatically registered after
+              authenticating with valid CURA credentials.
             </p>
           </div>
 
@@ -734,48 +553,69 @@ export default function AdminDeviceManagement() {
             <Icon name="refresh" size={16} />
             Refresh
           </button>
+
         </div>
 
+
+        {/* LOADING */}
+
         {isLoading ? (
+
           <div className="cura-admin-device-state">
             <div className="cura-admin-device-spinner" />
             Loading registered devices...
           </div>
+
         ) : loadError ? (
+
+          /* ERROR */
+
           <div className="cura-admin-device-state is-error">
+
             <Icon name="alert" size={24} />
+
             <strong>Unable to load devices</strong>
+
             <p>{loadError}</p>
 
-            <button type="button" onClick={loadDevices}>
+            <button
+              type="button"
+              onClick={loadDevices}
+            >
               Try again
             </button>
+
           </div>
+
         ) : devices.length === 0 ? (
+
+          /* EMPTY STATE */
+
           <div className="cura-admin-device-empty">
+
             <div>
               <Icon name="cpu" size={26} />
             </div>
 
-            <h3>No registered devices</h3>
+            <h3>No devices connected yet</h3>
 
             <p>
-              Register your first ESP8266 and assign it
-              to a consumer account.
+              Devices will automatically appear here
+              after a user generates a CURA API key,
+              configures the hardware and establishes
+              its first authenticated MQTT connection.
             </p>
 
-            <button
-              type="button"
-              className="cura-admin-devices-primary"
-              onClick={openRegistrationForm}
-            >
-              <Icon name="plus" size={16} />
-              Register first device
-            </button>
           </div>
+
         ) : (
+
+          /* DEVICE TABLE */
+
           <div className="cura-admin-device-table-wrap">
+
             <table className="cura-admin-device-table">
+
               <thead>
                 <tr>
                   <th>DEVICE</th>
@@ -788,15 +628,22 @@ export default function AdminDeviceManagement() {
                 </tr>
               </thead>
 
+
               <tbody>
+
                 {devices.map((device) => {
+
                   const busy =
                     updatingDeviceId === device.deviceId;
 
                   return (
                     <tr key={device.deviceId}>
+
+                      {/* DEVICE */}
+
                       <td>
                         <div className="cura-admin-device-name">
+
                           <span className="cura-admin-device-icon">
                             <Icon name="cpu" size={17} />
                           </span>
@@ -805,8 +652,12 @@ export default function AdminDeviceManagement() {
                             <strong>{device.name}</strong>
                             <small>{device.deviceId}</small>
                           </div>
+
                         </div>
                       </td>
+
+
+                      {/* OWNER */}
 
                       <td>
                         <span className="cura-admin-device-owner">
@@ -815,22 +666,36 @@ export default function AdminDeviceManagement() {
                         </span>
                       </td>
 
+
+                      {/* APPLICATION VERSION */}
+
                       <td>
                         <code>
                           {device.applicationVersion || "Unknown"}
                         </code>
                       </td>
 
+
+                      {/* CONNECTION */}
+
                       <td>
                         <span
                           className={`cura-admin-device-connection ${
-                            device.isOnline ? "is-online" : "is-offline"
+                            device.isOnline
+                              ? "is-online"
+                              : "is-offline"
                           }`}
                         >
                           <i />
-                          {device.isOnline ? "Online" : "Offline"}
+
+                          {device.isOnline
+                            ? "Online"
+                            : "Offline"}
                         </span>
                       </td>
+
+
+                      {/* STATUS */}
 
                       <td>
                         <span
@@ -840,17 +705,26 @@ export default function AdminDeviceManagement() {
                         </span>
                       </td>
 
+
+                      {/* LAST SEEN */}
+
                       <td>
                         <span className="cura-admin-device-date">
                           {formatDate(device.lastSeenAt)}
                         </span>
                       </td>
 
+
+                      {/* ACTIONS */}
+
                       <td>
                         <div className="cura-admin-device-actions">
+
                           <button
                             type="button"
-                            onClick={() => reassignDevice(device)}
+                            onClick={() =>
+                              reassignDevice(device)
+                            }
                             disabled={busy}
                             title="Reassign owner"
                             aria-label={`Reassign ${device.name}`}
@@ -858,9 +732,12 @@ export default function AdminDeviceManagement() {
                             <Icon name="edit" size={15} />
                           </button>
 
+
                           <button
                             type="button"
-                            onClick={() => toggleDeviceStatus(device)}
+                            onClick={() =>
+                              toggleDeviceStatus(device)
+                            }
                             disabled={busy}
                             title={
                               device.status === "disabled"
@@ -882,23 +759,36 @@ export default function AdminDeviceManagement() {
                               size={15}
                             />
                           </button>
+
                         </div>
                       </td>
+
                     </tr>
                   );
                 })}
+
               </tbody>
+
             </table>
+
           </div>
         )}
 
       </div>
 
+
+      {/* =============================================
+          FOOTER INFORMATION
+      ============================================= */}
+
       <div className="cura-admin-device-footer">
+
         <Icon name="wifi" size={15} />
-        Connection status is based on CURA's live telemetry
-        service. A registered device may remain offline until
-        it connects and sends telemetry.
+
+        Device registration is initiated by a valid
+        hardware API key. Connection status is based
+        on CURA's live telemetry service.
+
       </div>
 
     </section>
