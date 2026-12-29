@@ -25,11 +25,6 @@ const navigationItems = [
     description: "Intelligent sensor monitoring",
   },
   {
-    label: "OTA Updates",
-    icon: "cloud-upload",
-    description: "Firmware and device updates",
-  },
-  {
     label: "API Key Management",
     icon: "key-round",
     description: "Manage API credentials",
